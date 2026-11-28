@@ -41,13 +41,18 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { r
       <div className={styles.visual} key={`visual-${active}`}>
         {active===0 && <div className={styles.releaseScene} data-hero-visual="releases">
           <div className={styles.globeStage}>
-            <span className={styles.worldTitle} aria-hidden="true">WORLDWIDE.</span>
+            <span className={styles.worldTitle} aria-hidden="true"><span>TAKE YOUR SOUND</span><strong>WORLDWIDE.</strong></span>
             <div className={styles.earth}><Image src="/assets/home/earth-silver-v1.webp" alt="Earth, representing worldwide music distribution" width={768} height={768} priority/></div>
           </div>
 
         </div>}
         {active===1 && <div className={styles.beatScene} data-hero-visual="beats">
-          <div className={styles.beatWindow}><div className={styles.beatTrack}>{[false,true].map(duplicate=><div className={styles.beatSet} key={String(duplicate)} aria-hidden={duplicate||undefined}>{soundCovers.map(item=><Link key={item.title} href="/beat-store" tabIndex={duplicate?-1:undefined} className={styles.beatCard} aria-label={`Explore ${item.title} by ${item.artist}`}><CoverArt src={item.cover} alt={duplicate?'':item.title} width={240} height={240} previewWidth={320}/><div><span><strong>{item.title}</strong><small>{item.artist}</small></span><span className={styles.playIcon}><Play size={12}/></span></div></Link>)}</div>)}</div></div>
+          {[0,1].map(row=>{
+            const rowCovers = soundCovers.length ? Array.from({length:Math.max(soundCovers.length,6)},(_,index)=>soundCovers[(index+row*2)%soundCovers.length]) : [];
+            return <div className={styles.beatWindow} key={row} data-beat-row={row}>
+              <div className={styles.beatTrack}>{[false,true].map(duplicate=><div className={styles.beatSet} key={String(duplicate)} aria-hidden={duplicate||undefined}>{rowCovers.map((item,index)=><Link key={`${item.title}-${index}`} href="/beat-store" tabIndex={duplicate?-1:undefined} className={styles.beatCard} aria-label={`Explore ${item.title} by ${item.artist}`}><CoverArt src={item.cover} alt={duplicate?'':item.title} width={180} height={180} previewWidth={240}/><div><span><strong>{item.title}</strong><small>{item.artist}</small></span><span className={styles.playIcon}><Play size={12}/></span></div></Link>)}</div>)}</div>
+            </div>;
+          })}
         </div>}
         {active===2 && <div className={styles.playlistScene} data-hero-visual="playlists">
           <div className={styles.playlistBundle}>{playlistCovers.map((item,index)=><a key={item.title} href={item.href} target="_blank" rel="noreferrer" aria-label={`Listen to ${item.title} on Spotify`} style={{'--card':index} as CSSProperties}><CoverArt src={item.cover} alt={item.title} width={320} height={320} previewWidth={400}/><span><strong>{item.title}</strong><Play size={14}/></span></a>)}</div>

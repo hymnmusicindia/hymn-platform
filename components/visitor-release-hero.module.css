@@ -33,3 +33,23 @@
 
 .beatWindow{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
 @media(prefers-reduced-motion:reduce){.beatWindow{overflow-x:auto;mask-image:none}.beatSet[aria-hidden=true]{display:none}}
+
+/* Let the hero clip the globe at its own edge, never at the visual column. */
+.hero[data-hero-slide="0"] .visual{position:relative;align-self:stretch;height:auto;max-height:none;margin-bottom:-76px}
+.releaseScene{position:absolute;inset:0;height:auto;max-height:none;overflow:visible}
+.globeStage{position:absolute;inset:0;height:auto;overflow:visible}
+.worldTitle{top:0;display:grid;gap:5px;text-align:center;line-height:1.03;font-size:clamp(33px,4.4vw,64px);font-weight:750}
+.worldTitle>span{font-size:.42em;letter-spacing:.03em;font-weight:500;color:#c6d4e5}.worldTitle>strong{font:inherit;letter-spacing:-.055em}
+.earth{top:27%;width:116%;left:-8%;mask-image:none}
+/* Both duplicated sets are horizontal, so translating by half is seamless. */
+.beatScene{gap:18px;overflow:hidden;justify-content:center}
+.beatWindow{position:relative;flex-shrink:0;padding:4px 0;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.beatWindow:before,.beatWindow:after{content:"";position:absolute;top:0;bottom:0;width:12%;pointer-events:none;z-index:2}.beatWindow:before{left:0;background:linear-gradient(90deg,#0e1116,transparent)}.beatWindow:after{right:0;background:linear-gradient(270deg,#0e1116,transparent)}
+.beatTrack{display:flex;width:max-content;animation:drift 65s linear infinite;will-change:transform}
+.beatWindow[data-beat-row="1"] .beatTrack{animation-direction:reverse;animation-duration:72s}
+.beatSet{display:flex;flex-shrink:0;gap:16px;padding-right:16px}
+.beatCard{width:146px;flex-shrink:0}.beatCard>img{border-radius:12px}.beatCard>div{padding:9px 1px;gap:7px}.beatCard strong{font-size:11px}.beatCard small{font-size:9px}.beatCard>div>span:first-child{gap:4px}.beatCard .playIcon{width:25px;height:25px}
+@media(max-width:760px){.hero[data-hero-slide="0"] .visual{height:255px;margin-bottom:-66px}.worldTitle{top:0;font-size:clamp(32px,9.5vw,48px);gap:6px}.worldTitle>span{font-size:.43em}.earth{top:29%;width:116%;left:-8%}.hero[data-hero-slide="1"] .visual{height:320px}.beatScene{gap:12px}.beatCard{width:112px}.beatSet{gap:12px;padding-right:12px}.beatCard strong{font-size:10px}.beatCard small{font-size:8px}.beatCard>div{padding:8px 0}.beatCard .playIcon{width:21px;height:21px}.beatCard .playIcon svg{width:10px}}
+@media(max-width:360px){.hero[data-hero-slide="0"] .visual{margin-bottom:-62px;height:230px}.hero[data-hero-slide="1"] .visual{height:292px}.beatCard{width:100px}.beatCard strong{font-size:9px}}
+@media(max-height:600px) and (min-width:761px){.hero[data-hero-slide="0"] .visual{margin-bottom:-62px}.worldTitle{font-size:38px}.earth{top:28%}.beatScene{gap:9px}.beatCard{width:112px}.beatCard strong{font-size:9px}.beatCard small{font-size:8px}.beatCard>div{padding:6px 0}.beatCard .playIcon{width:22px;height:22px}}
+@media(prefers-reduced-motion:reduce){.beatTrack{animation:none!important;will-change:auto}.beatWindow{overflow-x:auto;mask-image:none}.beatWindow:before,.beatWindow:after{display:none}.beatSet[aria-hidden=true]{display:none}}
