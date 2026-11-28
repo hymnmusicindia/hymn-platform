@@ -5,7 +5,7 @@ import { VisitorReleaseHero } from '@/components/visitor-release-hero';
 import { PublicHomeInformation } from "@/components/public-home-information";
 import { publicPageMetadata } from '@/lib/seo';
 import Link from 'next/link';
-import Image from 'next/image';
+import { DistributionStoreSlider } from '@/components/distribution-store-slider';
 import { ShieldCheck, ArrowUpRight } from 'lucide-react';
 import { getTrackPricingQuote } from '@/lib/distribution-pricing';
 import { ArrowRight, Instagram, Youtube } from 'lucide-react';
@@ -34,13 +34,7 @@ export default async function HomePage() {
  return <main id="home" className="hymn-landing landing-visitor"><LandingWorkspace workspaceHref="/login">
   <VisitorReleaseHero liveTrackCount={liveTrackCount} releases={featuredReleases.slice(0, 12)} beats={catalog.slice(0, 5).map(beat => ({ id: beat.id, title: beat.title, coverImage: beat.coverImage, producerName: beat.producer.name }))}/>
   <section className="visitor-trust" aria-label="Our commitments"><div><ShieldCheck size={21}/><span><strong>Your music stays yours.</strong></span></div></section>
-  <section className="visitor-destinations" aria-label="Music distribution destinations"><p><strong>Distribute to</strong><span>Where your listeners already are.</span></p><div>{[
-    {name:'Spotify',src:'/assets/store-logos/wordmark-spotify.png'},
-    {name:'Apple Music',src:'/assets/store-logos/wordmark-apple.png'},
-    {name:'YouTube Music',src:'/assets/store-logos/wordmark-youtube.png'},
-    {name:'Amazon Music',src:'/assets/store-logos/wordmark-amazon.png'},
-    {name:'JioSaavn',src:'/assets/store-logos/wordmark-jiosaavn.png'}
-  ].map(store => <span key={store.name}><Image src={store.src} alt={store.name} width={132} height={40} loading="lazy"/></span>)}</div></section>
+  <DistributionStoreSlider/>
   <HomeReviewsCarousel reviews={featuredReviews} compact/>
   {banners.releases}
   <ArtistFeatureShowcase releases={featuredReleases.slice(0, 8)} beats={catalog.slice(0, 8).map(beat => ({ title: beat.title, coverImage: beat.coverImage, producerName: beat.producer.name }))}/>
