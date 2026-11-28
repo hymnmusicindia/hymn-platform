@@ -317,6 +317,13 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (!isAuthenticated) {
+      setCartOpen(false);
+      setCartItems([]);
+      setCartCount(0);
+      previousCartCountRef.current = null;
+      return;
+    }
 
     const readCartCount = () => {
       try {
@@ -356,7 +363,7 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
       window.removeEventListener("hymn-cart-updated", onCartUpdated);
       window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [isAuthenticated]);
 
   const openCart = () => {
     setOpen(false);
@@ -694,7 +701,7 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
             {isAuthenticated ? <ProfileMenu /> : <Link prefetch={false} href={loginHref} className="mobile-login-link"><UserRound size={17} aria-hidden="true" /><span>Login</span></Link>}
           </div>
 
-          {!adminWorkspaceHeader ? <>
+          {isAuthenticated && !adminWorkspaceHeader ? <>
           <button
             type="button"
             aria-label={cartCount ? `Shopping cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}` : "Shopping cart, empty"}
@@ -736,7 +743,7 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
         </div>
       ) : null}
 
-      {cartMounted ? createPortal(<div className={clsx("hymn-overlay site-cart-layer fixed inset-0 isolate overflow-hidden transition", cartOpen ? "pointer-events-auto" : "pointer-events-none")} aria-hidden={!cartOpen} inert={!cartOpen}>
+      {isAuthenticated && !adminWorkspaceHeader && cartMounted ? createPortal(<div className={clsx("hymn-overlay site-cart-layer fixed inset-0 isolate overflow-hidden transition", cartOpen ? "pointer-events-auto" : "pointer-events-none")} aria-hidden={!cartOpen} inert={!cartOpen}>
         <button type="button" className={clsx("absolute inset-0 z-0 bg-black/60 transition-opacity", cartOpen ? "opacity-100" : "opacity-0")} onClick={() => setCartOpen(false)} aria-label="Close cart" />
         <aside ref={cartDialogRef} tabIndex={-1} className={clsx("site-cart-drawer fixed right-0 top-0 z-10 flex h-[100dvh] w-full max-w-[410px] flex-col border-l p-5 shadow-2xl transition-transform duration-300", cartOpen ? "translate-x-0" : "translate-x-full")} role="dialog" aria-modal="true" aria-label="Shopping cart">
           <div className="site-cart-drawer-heading flex items-center justify-between border-b border-[var(--border)] pb-4">

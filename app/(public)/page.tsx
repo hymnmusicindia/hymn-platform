@@ -26,13 +26,13 @@ export const metadata = {
  twitter: { ...homeMetadata.twitter, title: 'Your music. Ready for the world. | HYMN Music' }
 };
 export default async function HomePage() {
- const [session, { beats, producerProfiles, featuredReviews, featuredReleases }] = await Promise.all([getSession(), getPublicHomePreview()]);
+ const [session, { beats, producerProfiles, featuredReviews, featuredReleases, liveTrackCount }] = await Promise.all([getSession(), getPublicHomePreview()]);
  const { catalog } = buildBeatStorefront(beats, producerProfiles);
  const singleReleasePrice = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(getTrackPricingQuote(1).finalPrice);
  const banners = buildHomePathBanners({ featuredReleases, catalog, signedIn: Boolean(session) });
  if (session) return <main id="home" className="hymn-landing"><LandingWorkspace workspaceHref={destinationForRole(session.role)}><HomeGoalWorkspace userId={session.sub} name={session.name} banners={banners}/><HomeReviewsCarousel reviews={featuredReviews} signedIn/><PublicHomeInformation/></LandingWorkspace></main>;
  return <main id="home" className="hymn-landing landing-visitor"><LandingWorkspace workspaceHref="/login">
-  <VisitorReleaseHero releases={featuredReleases.slice(0, 6)} beats={catalog.slice(0, 5).map(beat => ({ id: beat.id, title: beat.title, coverImage: beat.coverImage, producerName: beat.producer.name }))}/>
+  <VisitorReleaseHero liveTrackCount={liveTrackCount} releases={featuredReleases.slice(0, 12)} beats={catalog.slice(0, 5).map(beat => ({ id: beat.id, title: beat.title, coverImage: beat.coverImage, producerName: beat.producer.name }))}/>
   <section className="visitor-trust" aria-label="Our commitments"><div><ShieldCheck size={21}/><span><strong>Your music stays yours.</strong></span></div></section>
   <section className="visitor-destinations" aria-label="Music distribution destinations"><p><strong>Distribute to</strong><span>Where your listeners already are.</span></p><div>{[
     {name:'Spotify',src:'/assets/store-logos/wordmark-spotify.png'},

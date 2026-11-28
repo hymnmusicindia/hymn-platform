@@ -33,18 +33,34 @@ export async function homeReleaseShowcase(selected: number[] = []) {
   return rows.slice(0, HOME_RELEASE_SHOWCASE_LIMIT).map(row => ({ id: row.id, title: row.releaseTitle || row.trackName, artistName: row.artistName, artworkUrl: row.artworkUrl, releaseType: row.releaseType, status: row.status }));
 }
 
+// Count the whole live catalogue, independently of the curated artwork limit.
+// Legacy single releases without child track rows still represent one track.
+export async function homeLiveTrackCount() {
+  if (/^postgres(?:ql)?:\/\//i.test(process.env.DATABASE_URL || '')) {
+    const [row] = await prisma.$queryRaw<Array<{ total: bigint }>>(Prisma.sql`
+      SELECT COALESCE(SUM(GREATEST(track_count, 1)), 0)::bigint AS total
+      FROM (SELECT COUNT(t.id) AS track_count FROM releases r
+        LEFT JOIN tracks t ON t.release_id = r.id
+        WHERE r.status = 'LIVE' AND r.archived_at IS NULL GROUP BY r.id) live`);
+    return Number(row?.total ?? 0);
+  }
+  return (await listAllReleases()).filter(row => row.status === 'live')
+    .reduce((total, row) => total + Math.max(row.tracks?.length ?? 0, 1), 0);
+}
+
 export const getPublicHomePreview = unstable_cache(
   async () => {
-    const [beats, producerProfiles, googleAvatarUrls, featuredReviews, featuredReleases] = await Promise.all([
+    const [beats, producerProfiles, googleAvatarUrls, featuredReviews, featuredReleases, liveTrackCount] = await Promise.all([
       listAllBeats(HOME_BEAT_LIMIT),
       listProducerProfiles(HOME_PRODUCER_LIMIT),
       listRecentGoogleAvatarUrls(4),
       prisma.purchaseReview.findMany({ where: { status: "approved", rating: { gte: 4 } }, orderBy: [{ featured: 'desc' }, { featuredOrder: 'asc' }, { moderatedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }], take: 12, select: { id: true, rating: true, body: true, featured: true, featuredOrder: true, purchaseType: true, user: { select: { id: true, name: true, avatar: true } } } }).catch(() => []),
-      getSiteSettings().then(settings => homeReleaseShowcase(settings.homeFeaturedReleaseIds)).catch(() => [])
+      getSiteSettings().then(settings => homeReleaseShowcase(settings.homeFeaturedReleaseIds)).catch(() => []),
+      homeLiveTrackCount().catch(() => null)
     ]);
     featuredReviews.sort((a, b) => Number(b.featured) - Number(a.featured) || a.featuredOrder - b.featuredOrder);
-    return { beats, producerProfiles, googleAvatarUrls, featuredReviews, featuredReleases };
+    return { beats, producerProfiles, googleAvatarUrls, featuredReviews, featuredReleases, liveTrackCount };
   },
-  ["public-home-preview-v12"],
+  ["public-home-preview-v13"],
   { revalidate: 300, tags: ["public-home-preview"] }
 );
