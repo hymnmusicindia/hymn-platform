@@ -12,7 +12,7 @@ import styles from './visitor-release-hero.module.css';
 type ShowcaseRelease = { id: number; title: string; artistName: string; artworkUrl: string };
 type ShowcaseBeat = { id: number; title: string; coverImage: string; producerName: string };
 const slides = [
-  { name: 'Distribution', title: 'Get your music ready.', promise: 'Release it worldwide.', copy: 'Distribution, beats, studio support and playlist reviews. One home for your next release.', action: 'Start my first release', href: '/first-release', secondary: 'See release costs', secondaryHref: '/pricing', Icon: Globe2 },
+  { name: 'Distribution', title: 'Release your track.', promise: 'Worldwide.', copy: 'Your sound. On the platforms your listeners love.', action: 'Start my first release', href: '/first-release', secondary: 'See release costs', secondaryHref: '/pricing', Icon: Globe2 },
   { name: 'Your sound', title: 'Find your sound.', promise: 'Make it release-ready.', copy: 'Discover independent beats. Work with a mixing or mastering engineer. Bring your recording together.', action: 'Find my next beat', href: '/beat-store', secondary: 'Explore studio services', secondaryHref: '/studio', Icon: AudioLines },
   { name: 'Discovery', title: 'Your music.', promise: 'Its next introduction.', copy: 'Explore playlists, get personal feedback and find a useful next step for your track.', action: 'Explore playlist reviews', href: '/login?next=%2Fdashboard%2Fplaylists', secondary: 'How reviews work', secondaryHref: '/playlist-review-terms', Icon: ListMusic },
   { name: 'Creators', title: 'Work with HYMN.', promise: 'Make room to grow.', copy: 'Sell your beats, deliver your best mixes or discover new artists. Build your presence with tools that take care of the details.', action: 'Find my creator path', href: '#creator-invitation', secondary: 'Open my beat store', secondaryHref: '/producer-onboarding', Icon: Headphones }
@@ -21,7 +21,7 @@ const slides = [
 export function VisitorReleaseHero({ releases, beats = [] }: { releases: ShowcaseRelease[]; beats?: ShowcaseBeat[] }) {
   const { root, index: active, select, paused, tapped, handlers } = useShowcaseRotation(slides.length, 8000);
   const slide = slides[active];
-  const releaseCovers = releases.slice(0, 5).map(item=>({title:item.title,artist:item.artistName,cover:item.artworkUrl,href:'#released'}));
+  const releaseCovers = releases.slice(0, 12).map(item=>({title:item.title,artist:item.artistName,cover:item.artworkUrl,href:'#released'}));
   const beatCovers = beats.slice(0, 5).map(item=>({title:item.title,artist:item.producerName,cover:item.coverImage,href:'/beat-store'}));
   const playlistCovers = homePlaylists.map(item=>({title:item.title,artist:'Curated by HYMN',cover:item.cover,href:item.href}));
   const soundCovers = beatCovers.length ? beatCovers : releaseCovers;
@@ -35,13 +35,19 @@ export function VisitorReleaseHero({ releases, beats = [] }: { releases: Showcas
         <h1 id="visitor-hero-title">{slide.title}<br/><span className="home-hero-promise">{slide.promise}</span></h1>
         <p>{slide.copy}</p>
         <div className={styles.actions}><Link href={slide.href} className={styles.primary}>{slide.action}<ArrowRight size={15}/></Link><Link href={slide.secondaryHref} className={styles.secondary}>{slide.secondary}<ArrowRight size={15}/></Link></div>
-        <div className={styles.impact} aria-label="HYMN-reported impact"><div><strong>2.4k</strong><span>Tracks influenced</span></div><i/><div><strong>45 lakh</strong><span>Views gathered</span></div><small>HYMN-reported cumulative totals.</small></div>
+
       </div>
       <div className={styles.visual} key={`visual-${active}`}>
         {active===0 && <div className={styles.releaseScene} data-hero-visual="releases">
-          <div className={styles.earth}><Image src="/assets/home/earth-silver-v1.webp" alt="" width={768} height={768} priority/></div>
-          <div className={styles.releasePopups}>{releaseCovers.map((item,index)=><a key={item.title} href={item.href} aria-label={`Explore ${item.title} by ${item.artist}`} className={styles.releasePopup} style={{'--popup':index} as CSSProperties}><CoverArt src={item.cover} alt={item.title} width={180} height={180} previewWidth={240}/><span><strong>{item.title}</strong><small>{item.artist}</small></span><Globe2 size={11}/></a>)}</div>
-          <div className={styles.sceneLabel}><Globe2 size={12}/> ONE RELEASE. A WORLD OF POSSIBILITY.</div>
+          <div className={styles.globeStage}>
+            <span className={styles.worldTitle} aria-hidden="true">WORLDWIDE.</span>
+            <div className={styles.earth}><Image src="/assets/home/earth-silver-v1.webp" alt="Earth, representing worldwide music distribution" width={768} height={768} priority/></div>
+            <span className={styles.globeCaption}><Globe2 size={12}/> FROM YOUR ROOM. TO THE WORLD.</span>
+          </div>
+          {releaseCovers.length > 0 && <div className={styles.liveReleases}>
+            <div className={styles.liveHeading}><span><i/> LIVE WITH HYMN</span><a href="#released">Meet the artists <ArrowRight size={11}/></a></div>
+            <div className={styles.releaseWindow}><div className={styles.releaseRail}>{[false,true].map(duplicate=><div className={styles.releaseSet} key={String(duplicate)} aria-hidden={duplicate||undefined}>{releaseCovers.map((item,index)=><a key={`${item.title}-${index}`} href={item.href} tabIndex={duplicate?-1:undefined} aria-label={duplicate?undefined:`Explore ${item.title} by ${item.artist}`} className={styles.liveCard} style={{'--popup':index} as CSSProperties}><CoverArt src={item.cover} alt="" width={100} height={100} previewWidth={160}/><span><strong>{item.title}</strong><small>{item.artist}</small></span></a>)}</div>)}</div></div>
+          </div>}
         </div>}
         {active===1 && <div className={styles.beatScene} data-hero-visual="beats">
           <div className={styles.sceneHeading}><AudioLines size={15}/><span>THE NEXT SOUND IS YOURS.</span></div>
