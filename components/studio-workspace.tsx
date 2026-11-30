@@ -63,7 +63,8 @@ export function StudioWorkspace({ workspace: initial, userId }: { workspace: Stu
    source.addEventListener("unavailable", () => { source?.close(); connected = false; setOffline(true); });
   };
   let elapsed = 0;
-  const timer = setInterval(() => { elapsed++; if (!connected || elapsed % 15 === 0) void reload(); }, 1000);
+  // Stream covers messages; the full workspace is only a periodic reconciliation.
+  const timer = setInterval(() => { elapsed++; if (!connected || elapsed % 6 === 0) void reload(); }, 10_000);
   const visible = () => { if (document.hidden) source?.close(); else { void reload(); connect(); } };
   connect(); document.addEventListener("visibilitychange", visible); window.addEventListener("online", visible);
   return () => { stopped = true; source?.close(); clearInterval(timer); document.removeEventListener("visibilitychange", visible); window.removeEventListener("online", visible); };

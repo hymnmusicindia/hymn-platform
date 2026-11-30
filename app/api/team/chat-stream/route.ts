@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   try { initial = await read(); }
   catch (error) { return Response.json({ error: 'Conversation unavailable.' }, { status: error instanceof TeamError ? error.status : 503 }); }
   const encoder = new TextEncoder();
-  let stopped = false, reading = false, queued = false;
+  let stopped = false, reading = false, queued = false, idleChecks = 0;
   let timer: ReturnType<typeof setTimeout> | undefined, deadline: ReturnType<typeof setTimeout> | undefined;
   let unsubscribe = () => {};
   let close = () => {};
@@ -41,9 +41,11 @@ export async function GET(request: Request) {
         try {
           const data = JSON.stringify((await read()).data);
           if (stopped) return;
-          controller.enqueue(encoder.encode(data !== previous ? `data: ${data}\n\n` : ': heartbeat\n\n'));
+          const changed = data !== previous;
+          idleChecks = changed ? 0 : idleChecks + 1;
+          controller.enqueue(encoder.encode(changed ? `data: ${data}\n\n` : ': heartbeat\n\n'));
           previous = data;
-          timer = setTimeout(tick, queued ? 100 : 2500);
+          timer = setTimeout(tick, queued ? 100 : Math.min(15_000, 5000 * 2 ** Math.min(idleChecks, 2)));
           queued = false;
         } catch (error) {
           if (!stopped) controller.enqueue(encoder.encode(`event: unavailable\ndata: ${JSON.stringify({ status: error instanceof TeamError ? error.status : 503 })}\n\n`));
@@ -56,7 +58,7 @@ export async function GET(request: Request) {
         else { clearTimeout(timer); timer = setTimeout(tick, 100); }
       });
       // Cross-worker catch-up and permission revocation checks, even without an event.
-      timer = setTimeout(tick, 2500);
+      timer = setTimeout(tick, 5000);
       deadline = setTimeout(close, 50000);
     },
     cancel() { cleanup(); }

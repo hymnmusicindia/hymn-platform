@@ -77,7 +77,7 @@ export function TeamLiveChat({ actor, channels, canCreate, onCreate }: Props) {
       source.onerror = () => {
         if (!live) return;
         setConnection("Reconnecting…");
-        if (!fallback) fallback = setInterval(poll, 3000);
+        if (!fallback) fallback = setInterval(poll, 10_000);
       };
       source.addEventListener("unavailable", () => {
         source?.close(); clearInterval(fallback);
