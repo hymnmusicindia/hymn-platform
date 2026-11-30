@@ -31,7 +31,9 @@ export function cronHandler(id: CronJobId, handler: (request: Request) => Promis
     const runId = randomUUID(), key = `cron-runtime:${id}`, started = Date.now();
     // Only a caller with the cron credential can request explicit recovery.
     const manual = request.headers.get("x-hymn-cron-mode") === "manual" ||
-      (id === "distribution-automation" && ["releaseId", "recoverReviewVersion"].some(key => new URL(request.url).searchParams.has(key)));
+      (id === "distribution-automation" && ["releaseId", "recoverReviewVersion"].some(key => new URL(request.url).searchParams.has(key))) ||
+      (id === "team-briefings" && new URL(request.url).searchParams.has("emailLogId")) ||
+      (id === "release-emails" && ["releaseId", "subscriptionReceiptLogId"].some(key => new URL(request.url).searchParams.has(key)));
     if (localRunning.has(id)) return skipped(id, "already_running");
     if (!manual && (localDue.get(id) ?? 0) > started) return skipped(id, "not_due", ((localDue.get(id) ?? started) - started) / 1000);
     localRunning.add(id);
@@ -54,7 +56,9 @@ export function cronHandler(id: CronJobId, handler: (request: Request) => Promis
       // Store counts/state only, never recipient lists, tokens or provider payloads.
       await prisma.auditLog.create({ data: { actorType: "system", action: "CRON_RUN_FINISHED", entity: "cron_job", entityId: id, metadata: { runId, state: failed ? "failed" : "completed", httpStatus: response.status, durationMs: Date.now() - started, disabled: !!body && typeof body === "object" && ((body as { enabled?: boolean }).enabled === false || (body as { skipped?: string }).skipped === "disabled") } } });
       const continuation = Number(response.headers.get("x-hymn-cron-continue-after"));
-      const nextAt = cronNextRunAt(job.seconds, started, Date.now(), continuation, failed);
+      const retryAfter = Number(response.headers.get("retry-after"));
+      const nextAt = Math.max(cronNextRunAt(job.seconds, started, Date.now(), continuation, failed),
+        Number.isFinite(retryAfter) && retryAfter > 0 ? Date.now() + Math.min(86400, retryAfter) * 1000 : 0);
       nextDelay = Math.max(0, nextAt - Date.now());
       localDue.set(id, nextAt);
       const headers = new Headers(response.headers);

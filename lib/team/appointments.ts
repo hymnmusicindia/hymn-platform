@@ -43,7 +43,8 @@ export async function processAppointments(eventId?: string, limit = 20, deliver 
       // Notification is independent of SMTP configuration and deduplicated with
       // the job in one transaction. Initial assignment is notified on save.
       if (job.kind === "REP_REMINDER" && !job.notifiedAt) await prisma.$transaction(async tx => {
-        const reminderTitle = `${e.kind === "FOLLOW_UP" ? "Callback" : "Client call"} with ${client.name} in 30 minutes · ${when}`;
+        const minutesUntil = Math.max(1, Math.ceil((e.startsAt.getTime() - now.getTime()) / 60000));
+        const reminderTitle = `${e.kind === "FOLLOW_UP" ? "Callback" : "Client call"} with ${client.name} in ${minutesUntil} minute${minutesUntil === 1 ? "" : "s"} · ${when}`;
         if ((await tx.teamAppointmentMessage.updateMany({ where: { id: job.id, notifiedAt: null }, data: { notifiedAt: now } })).count) await notify(tx, e.assigneeId, reminderTitle, href);
       });
       // Staff reminders stay in-app; the nightly plan consolidates schedules.

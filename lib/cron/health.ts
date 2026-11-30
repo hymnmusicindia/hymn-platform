@@ -8,9 +8,10 @@ export async function cronHealthResponse() {
       EXTRACT(EPOCH FROM (LOCALTIMESTAMP-created_at)) AS age_seconds FROM audit_logs
     WHERE entity='cron_job' AND action IN ('CRON_RUN_FINISHED','CRON_RUN_STARTED')
     ORDER BY entity_id, action, created_at DESC, id DESC`;
-  const leases = await prisma.$queryRaw<Array<{ leaseKey: string; leasedUntil: Date; running: boolean }>>`
+  const leases = await prisma.$queryRaw<Array<{ leaseKey: string; leasedUntil: Date; running: boolean; waiting: boolean }>>`
     SELECT lease_key AS "leaseKey", leased_until AT TIME ZONE current_setting('TimeZone') AS "leasedUntil",
-      (leased_until > LOCALTIMESTAMP AND run_id NOT LIKE 'completed:%') AS running FROM cron_leases WHERE lease_key LIKE 'cron-runtime:%'`;
+      (leased_until > LOCALTIMESTAMP AND run_id NOT LIKE 'completed:%') AS running,
+      (leased_until > LOCALTIMESTAMP AND run_id LIKE 'completed:%') AS waiting FROM cron_leases WHERE lease_key LIKE 'cron-runtime:%'`;
   const jobs = CRON_JOBS.map(job => {
     const record = records.find(item => item.entity_id === job.id && item.action === "CRON_RUN_FINISHED");
     const start = records.find(item => item.entity_id === job.id && item.action === "CRON_RUN_STARTED");
@@ -20,8 +21,8 @@ export async function cronHealthResponse() {
     const interrupted = !!start && start.metadata.runId !== record?.metadata.runId;
     // A job that reports itself switched off by configuration is disabled, not
     // failing; treating it as "attention" kept health red permanently.
-    const status = !cronEnabled(job) || record?.metadata.disabled ? "disabled" : running ? "running" : interrupted ? "interrupted" : !record ? "never_observed" : record.metadata.state !== "completed" ? "attention" : stale ? "stale" : "healthy";
-    return { ...job, status, lastFinishedAt: record?.created_at ?? null, lastRun: record?.metadata ?? null, leasedUntil: running ? lease?.leasedUntil : null };
+    const status = !cronEnabled(job) || record?.metadata.disabled ? "disabled" : running ? "running" : interrupted ? "interrupted" : !record ? "never_observed" : record.metadata.state !== "completed" ? "attention" : stale && !lease?.waiting ? "stale" : "healthy";
+    return { ...job, status, lastFinishedAt: record?.created_at ?? null, lastRun: record?.metadata ?? null, leasedUntil: running ? lease?.leasedUntil : null, nextEligibleAt: lease?.waiting ? lease.leasedUntil : null };
   });
   const [appointments, clientIntroductions, uncertainEmails, failedEmails, financialTasks, releaseEmailReview] = await Promise.all([
     prisma.teamAppointmentMessage.count({ where: { status: "REVIEW" } }),
@@ -32,7 +33,7 @@ export async function cronHealthResponse() {
     prisma.emailLog.count({ where: { status: "review", payload: { path: ["channel"], equals: "release_outbox" } } })
   ]);
   const review = { appointments, clientIntroductions, uncertainEmails, failedEmails, financialTasks, releaseEmailReview };
-  // The in-process worker runs a job at least every 60s. Without this check a
+  // The in-process worker runs routine jobs in quarter-hour batches. Without this check a
   // dead worker was invisible: GitHub fallback runs kept jobs looking alive.
   const [worker] = await prisma.$queryRaw<Array<{ age_seconds: number | null }>>`
     SELECT EXTRACT(EPOCH FROM (LOCALTIMESTAMP - created_at)) AS age_seconds FROM audit_logs
@@ -43,7 +44,7 @@ export async function cronHealthResponse() {
     SELECT action, metadata, EXTRACT(EPOCH FROM (NOW() - created_at)) AS age_seconds FROM audit_logs
     WHERE entity='cron_worker' ORDER BY created_at DESC, id DESC LIMIT 1`;
   const scheduler = {
-    primaryWorker: workerAge != null && workerAge <= 600 ? "running" : started ? "started_but_not_triggering" : "never_started",
+    primaryWorker: workerAge != null && workerAge <= Math.max(1800, Math.min(...CRON_JOBS.filter(job => cronEnabled(job)).map(job => job.seconds)) * 2 + 300) ? "running" : started ? "started_but_not_triggering" : "never_started",
     lastTriggerSecondsAgo: workerAge,
     lastWorkerEvent: started ? { action: started.action, secondsAgo: Math.round(Number(started.age_seconds)), origin: started.metadata.origin ?? started.metadata.to ?? null } : null,
     note: "In-process worker is primary; GitHub runs are fallback, not evidence of delivery."

@@ -22,8 +22,8 @@ assert.equal(JSON.parse(source("vercel.json")).crons.find((cron: { path: string 
 assert(source("app/api/cron/direnote-release-sync/route.ts").includes('state: { in: ["submitted", "reconciliation_required"] }'), "Accepted DireNote attempts awaiting local reconciliation must remain eligible for status polling.");
 assert(source("app/api/cron/direnote-release-sync/route.ts").includes("const START_WORK_UNTIL_MS = 50_000"), "Status polling must use most of the provider's 60-second request window while reserving time to persist results.");
 assert(source("app/api/cron/direnote-release-sync/route.ts").includes("STATUS_POLL_INTERVAL_MS = 15 * 60 * 1000"), "Under-review releases must be eligible for a fresh provider status at each scheduled 15-minute poll.");
-assert.equal(JSON.parse(source("vercel.json")).crons.find((cron: { path: string }) => cron.path === "/api/cron/direnote-ingest-status").schedule, "* * * * *", "Accepted DireNote ingest jobs must be polled every minute.");
-assert(source("lib/cron/jobs.json").includes('"id": "direnote-ingest-status"') && source(".github/workflows/cron-frequent.yml").includes("direnote-ingest-status"), "The minute-poll job must be covered by Hostinger and the GitHub fallback.");
+assert.equal(JSON.parse(source("vercel.json")).crons.find((cron: { path: string }) => cron.path === "/api/cron/direnote-ingest-status").schedule, "*/15 * * * *", "Quiet ingest queues use aligned 15-minute checks; active work requests a bounded faster continuation.");
+assert(source("lib/cron/jobs.json").includes('"id": "direnote-ingest-status"') && source(".github/workflows/cron-frequent.yml").includes("direnote-ingest-status"), "The ingestion worker must remain covered by Hostinger and the GitHub fallback.");
 
 const revenueCron = source("app/api/cron/direnote-revenue-sync/route.ts");
 assert(revenueCron.includes("checkedIsrcs"), "Revenue sync must skip ISRCs already checked for the reporting month.");

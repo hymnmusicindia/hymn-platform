@@ -40,3 +40,7 @@ No Neon compute setting was changed and no production business mutation was perf
 Rollback the code and deploy the previous version. Completed cooldown rows remain future timestamps until their next eligible period; old code will regard them as running. For an immediate operational rollback, an authorized maintenance transaction may expire only `cron-runtime:%` rows whose run_id begins `completed:`; never expire plain-UUID active leases. No rollback cleanup was run in production. Audit and business records must remain intact.
 
 Read-only inspection: `node scripts/inspect-database-load.cjs --env=.env.hostinger --production-read-only`. It reads configured connection credentials locally and prints only aggregate diagnostics; its generated local output is excluded from the commit. Provider response payloads and customer data are not part of the report.
+
+## Subsequent schedule optimization
+
+The later [job schedule optimization](neon-job-schedule-optimization.md) replaces routine minute-level idle checks with aligned quarter-hour batches and productive-work continuations. Its cadence and idle-suspension discussion supersede the minute-level rollout limitation above.

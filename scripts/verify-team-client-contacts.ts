@@ -96,7 +96,10 @@ async function main() {
   await processAppointments(call.id, 10, delivery, new Date(callStart.getTime() - 41 * 60000)); assert.equal(mail.length, 1);
   await processAppointments(call.id, 10, delivery, new Date(callStart.getTime() - 40 * 60000)); assert.equal(mail.length, 1);
   assert.equal(await prisma.teamNotification.count({ where: { memberId: actor.id, title: { startsWith: "Client call " } } }), 0, "The in-app reminder waits until 30 minutes before the call.");
-  await processAppointments(call.id, 10, delivery, new Date(callStart.getTime() - 30 * 60000)); assert.equal(mail.length, 2);
+  await processAppointments(call.id, 10, delivery, new Date(callStart.getTime() - 30 * 60000 - 1)); assert.equal(mail.length, 1, "Never send reminders before their due time.");
+  await processAppointments(call.id, 10, delivery, new Date(callStart.getTime() - 16 * 60000)); assert.equal(mail.length, 2, "A batched reminder remains useful before the call starts.");
+  assert.equal(await prisma.teamNotification.count({ where: { memberId: actor.id, title: { contains: "in 16 minutes" } } }), 1, "Delayed reminder text must reflect actual time remaining.");
+  await processAppointments(call.id, 10, delivery, new Date(callStart.getTime() - 15 * 60000)); assert.equal(mail.length, 2, "A later batch must not send the same reminder again.");
   assert.equal(await prisma.teamNotification.count({ where: { memberId: actor.id, title: { startsWith: "Client call " } } }), 1);
   assert.equal(mail[1].to, registered.email);
   await processAppointments(call.id, 10, delivery, new Date(callStart.getTime() - 25 * 60000)); assert.equal(mail.length, 2);

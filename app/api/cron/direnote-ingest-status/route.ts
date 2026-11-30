@@ -1,3 +1,4 @@
+import { cronWorkResponse } from '@/lib/cron/work-response';
 import { processPendingAutomaticAmendments } from '@/lib/release-amendment-automation';
 import { syncPendingSupportCorrections } from '@/lib/release-support-corrections';
 import { cronHandler } from "@/lib/cron/runtime";
@@ -20,5 +21,5 @@ export const GET = cronHandler("direnote-ingest-status", async () => {
   const artistHubActivity=Date.now()+4000<hubDeadline?await processArtistHubActivity().catch(() => { artistHubErrors.push('Artist activity will retry.'); return 0; }):0;
   const artistHubMail=Date.now()+6000<hubDeadline?await processArtistHubMail(1).catch(() => { artistHubErrors.push('Artist mail will retry.'); return 0; }):0;
   const checkedArtistHub=Date.now()+35000<hubDeadline?await processArtistHubInterventions(1).catch(() => { artistHubErrors.push('Artist intervention requires reconciliation.'); return 0; }):0;
-  return Response.json({...ingestion,processedAmendments,checkedCorrections,checkedServices,checkedWebhooks,checkedArtistHub,artistHubMail,artistHubActivity,artistHubErrors});
+  return cronWorkResponse({...ingestion,processedAmendments,checkedCorrections,checkedServices,checkedWebhooks,checkedArtistHub,artistHubMail,artistHubActivity,artistHubErrors}, ingestion.checked > 0 || ingestion.deferred > 0 || artistHubMail > 0, ingestion.retryAfterSeconds);
 });

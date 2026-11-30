@@ -2,21 +2,21 @@
   {
     "id": "team-release-qc",
     "method": "GET",
-    "seconds": 60,
+    "seconds": 900,
     "purpose": "Assigned release QC work and automatic delivery after explicit QC approval",
     "flag": "TEAM_AUTOMATION_ENABLED"
   },
   {
     "id": "team-briefings",
     "method": "GET",
-    "seconds": 60,
+    "seconds": 900,
     "purpose": "Owner-authorised internal team instructions with private PDF attachments",
     "flag": "TEAM_AUTOMATION_ENABLED"
   },
   {
     "id": "team-appointments",
     "method": "GET",
-    "seconds": 60,
+    "seconds": 900,
     "purpose": "Client/representative call confirmations and reminders",
     "flag": "TEAM_AUTOMATION_ENABLED"
   },
@@ -30,20 +30,20 @@
   {
     "id": "team-os",
     "method": "GET",
-    "seconds": 300,
+    "seconds": 900,
     "purpose": "Team tasks, digests, calendar notifications and client introductions",
     "flag": "TEAM_AUTOMATION_ENABLED"
   },
   {
     "id": "team-push",
     "method": "GET",
-    "seconds": 60,
+    "seconds": 900,
     "purpose": "Deliver queued team workspace notifications to opted-in Android and web devices"
   },
   {
     "id": "team-performance",
     "method": "GET",
-    "seconds": 60,
+    "seconds": 900,
     "purpose": "21:00 IST consolidated next-day plans, weekly performance reports and their email outboxes",
     "flag": "TEAM_AUTOMATION_ENABLED"
   },
@@ -57,7 +57,7 @@
   {
     "id": "direnote-ingest-status",
     "method": "GET",
-    "seconds": 60,
+    "seconds": 900,
     "purpose": "Deliver validated amendments, poll accepted ingest jobs and persist final identifiers",
     "flag": "DIRENOTE_RELEASE_SYNC_ENABLED"
   },
@@ -83,27 +83,27 @@
   {
     "id": "growth-sync",
     "method": "GET",
-    "seconds": 3600,
+    "seconds": 21600,
     "purpose": "Recover missing growth observations and nudges"
   },
   {
     "id": "draft-reminders",
     "method": "GET",
-    "seconds": 3600,
+    "seconds": 21600,
     "purpose": "One-time four-day draft email with verified offer eligibility",
     "flag": "DRAFT_REMINDERS_ENABLED"
   },
   {
     "id": "release-emails",
     "method": "GET",
-    "seconds": 300,
+    "seconds": 900,
     "purpose": "Deliver queued release status and draft emails",
     "flag": "RELEASE_EMAILS_ENABLED"
   },
   {
     "id": "engineer-reminders",
     "method": "GET",
-    "seconds": 3600,
+    "seconds": 21600,
     "purpose": "One-time abandoned engineer booking follow-up",
     "flag": "ENGINEER_REMINDERS_ENABLED"
   },
@@ -171,20 +171,20 @@
   {
     "id": "team-outreach",
     "method": "GET",
-    "seconds": 60,
+    "seconds": 900,
     "purpose": "Reviewed individual Team OS email outbox and sending status",
     "flag": "TEAM_AUTOMATION_ENABLED"
   },
   {
     "id": "support-mail",
     "method": "GET",
-    "seconds": 60,
+    "seconds": 900,
     "purpose": "Send reviewed support solutions and missed-call rescheduling emails"
   },
   {
     "id": "distribution-automation",
     "method": "GET",
-    "seconds": 60,
+    "seconds": 900,
     "purpose": "Revision-bound automatic QC, safe technical corrections and guarded distribution delivery",
     "flag": "DISTRIBUTION_AUTOMATION_ENABLED"
   }

@@ -136,7 +136,7 @@ async function main() {
     resolveUrgent!(Response.json({ success: true }));
     await running;
     await new Promise(resolve => setImmediate(resolve));
-    clock = 359999;
+    clock = 899999;
     await worker.tick();
     assert.equal(invoked.filter(id => id === "team-appointments").length, 1);
     clock += 1;

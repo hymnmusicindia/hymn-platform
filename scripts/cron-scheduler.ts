@@ -1,4 +1,4 @@
-import { CRON_JOBS, cronEnabled, cronHasFailures } from "../lib/cron/registry";
+import { CRON_JOBS, cronEnabled, cronHasFailures, cronNextRunAt } from "../lib/cron/registry";
 
 /** Loopback still traverses the canonical-host proxy. Supply the configured
  * public host/protocol without following a redirect with the cron credential. */
@@ -70,10 +70,13 @@ export function startCronScheduler(options: { port: number; secret: string; orig
           const count = onCadence ? 0 : Math.min(10, (failures.get(job.id) ?? 0) + 1);
           failures.set(job.id, count);
           const delay = onCadence ? job.seconds * 1000 : Math.min(job.seconds * 1000, 30_000 * 2 ** Math.min(count, 6));
-          const nextStart = onCadence ? Math.max(now() + 1000, attemptStarted + delay) : now() + delay;
-          next.set(job.id, healthy && continueAfter ? now() + continueAfter : Math.max(nextStart + random() * Math.min(5000, delay / 10), now() + retryAfter));
+          const nextStart = onCadence ? Math.max(now() + 1000, cronNextRunAt(job.seconds, attemptStarted, now(), 0, domainFailure)) : now() + delay;
+          next.set(job.id, Math.max(healthy && continueAfter ? now() + continueAfter : nextStart + random() * Math.min(5000, delay / 10), now() + retryAfter));
           active.delete(job.id);
         }
+        // Drain due bulk work serially in the same wake window rather than
+        // spacing empty checks 15 seconds apart. Urgent work keeps its own lane.
+        if (!urgent && !stopped) await tick();
       })());
     }
     await Promise.allSettled(work);

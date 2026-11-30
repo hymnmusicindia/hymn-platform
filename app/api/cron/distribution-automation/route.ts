@@ -1,3 +1,4 @@
+import { cronWorkResponse } from '@/lib/cron/work-response';
 ﻿import { cronHandler } from '@/lib/cron/runtime';
 import { processDistributionAutomation } from '@/lib/distribution-automation';
 import { recoverQueuedReviewSignature } from '@/lib/distribution-reviewed-queue';
@@ -11,5 +12,6 @@ export const GET=cronHandler("distribution-automation",async request=>{
     try{return Response.json({...await recoverQueuedReviewSignature(releaseId,version),...await processDistributionAutomation(undefined,releaseId)});}
     catch{return Response.json({error:'Review recovery was not completed. Inspect the current audited review, source files and delivery attempt before retrying.'},{status:409});}
   }
-  return Response.json(await processDistributionAutomation());
+  const result = await processDistributionAutomation();
+  return cronWorkResponse(result, result.submitted > 0);
 });

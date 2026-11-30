@@ -1,10 +1,10 @@
 const assert=require('node:assert/strict'),{build}=require('esbuild'),Module=require('node:module'),{PrismaClient}=require('@prisma/client'),{randomUUID}=require('node:crypto');
-const url='postgresql://fixture:fixture@127.0.0.1:55481/customer_fixture';
+const url='postgresql://fixture:fixture@127.0.0.1:55481/customer_fixture?options=-c%20timezone%3DUTC';
 const db=new PrismaClient({datasources:{db:{url}}});
 const prefix=`cost-fixture:${randomUUID()}:`;let dbCalls=0,auditFailure=false,finalizationFailure=false;
 const remap=values=>values.map(v=>typeof v==='string'&&/^cron-(runtime|cadence):/.test(v)?prefix+v:v);
-const tagged=(method,strings,values)=>db[method](strings,...remap(values));
-global.__cronCostDb={
+const tagged=(method,strings,values)=>{const parts=strings.map(s=>s.replaceAll("entity='cron_job'",`entity='${prefix}'`).replaceAll("LIKE 'cron-runtime:%'",`LIKE '${prefix}cron-runtime:%'`));parts.raw=parts;return db[method](parts,...remap(values)).then(rows=>Array.isArray(rows)?rows.map(row=>row.leaseKey?.startsWith(prefix)?{...row,leaseKey:row.leaseKey.slice(prefix.length)}:row):rows);};
+global.__cronCostDb={teamAppointmentMessage:db.teamAppointmentMessage,teamClientWelcome:db.teamClientWelcome,emailLog:db.emailLog,adminTask:db.adminTask,
  $queryRaw:async(strings,...values)=>{dbCalls++;return tagged('$queryRaw',strings,values)},
  $executeRaw:async(strings,...values)=>{dbCalls++;if(finalizationFailure)throw Error('fixture finalization failure');return tagged('$executeRaw',strings,values)},
  auditLog:{create:async({data})=>{dbCalls++;if(auditFailure)throw Error('fixture audit failure');return db.auditLog.create({data:{...data,entity:prefix}})}}
@@ -37,7 +37,11 @@ async function main(){
  assert(leases.filter(row=>!row.lease_key.endsWith('team-push')).every(row=>row.run_id.startsWith('completed:')&&row.future),'completed cooldowns must remain distinct from running leases');
  assert(leases.find(row=>row.lease_key.endsWith('team-push')).future,'failed finalization must retain its original safety lease');
  const scoped=factory().cronHandler('distribution-automation',work);await scoped(req());const beforeScoped=runs;await scoped(new Request('https://fixture.invalid/api/cron/distribution-automation?releaseId=1',{headers:{authorization:'Bearer local-cost-fixture'}}));assert.equal(runs,beforeScoped+1,'explicit scoped release recovery bypasses only cooldown');
- console.log('PASS real PostgreSQL: credential/disabled guards, database-free local skip, cross-worker due guard, manual recovery, concurrent exclusion, completion race, continuation, domain failure, audit failure, finalization failure, scoped recovery and lease health.');
+ const backoff=factory().cronHandler('team-outreach',async()=>Response.json({success:true},{headers:{'X-HYMN-Cron-Continue-After':'60','Retry-After':'1800'}}));await backoff(req());
+ const [cooldown]=await db.$queryRaw`SELECT EXTRACT(EPOCH FROM (leased_until-LOCALTIMESTAMP)) AS remaining FROM cron_leases WHERE lease_key=${prefix+'cron-runtime:team-outreach'}`;assert(Number(cooldown.remaining)>1795,'durable cooldown must retain Retry-After across workers');
+ await db.auditLog.updateMany({where:{entity:prefix,entityId:'team-outreach'},data:{createdAt:new Date(Date.now()-45*60000)}});
+ const health=(await bundled('lib/cron/health.ts'))();const healthBody=await (await health.cronHealthResponse()).json();assert.equal(healthBody.jobs.find(j=>j.id==='team-appointments').status,'healthy');assert.equal(healthBody.jobs.find(j=>j.id==='team-push').status,'running');assert.equal(healthBody.jobs.find(j=>j.id==='support-mail').status,'attention');assert.equal(healthBody.jobs.find(j=>j.id==='team-outreach').status,'healthy','expected provider backoff must not become a stale-job alert');assert(healthBody.jobs.find(j=>j.id==='team-outreach').nextEligibleAt);
+ console.log('PASS real PostgreSQL: credential/disabled guards, database-free local skip, cross-worker due guard, manual recovery, concurrent exclusion, completion race, continuation, domain failure, audit failure, finalization failure, scoped recovery, provider cooldown and actual health states.');
  // Execute actual report queue functions against this disposable DB, never SMTP.
  global.__cronCostDb=db;
  const nightly=(await bundled('lib/team/nightly-plan.ts'))();const members=await db.teamMember.findMany({where:{status:'ACTIVE',user:{status:'ACTIVE'}},select:{userId:true,preferences:true}});

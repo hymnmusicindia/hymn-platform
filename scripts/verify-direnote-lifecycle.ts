@@ -159,7 +159,7 @@ async function main() {
   assert.equal((await ensureCurrentDireNoteAttempt(release.id)).id, firstAttempt.id);
   await prisma.release.update({ where: { id: release.id }, data: { direNoteLastAttemptedAt: new Date(0) } });
   await prisma.distributionSubmissionAttempt.update({ where: { id: firstAttempt.id }, data: { lastCheckedAt: new Date(0) } });
-  const pendingCycle = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+  const pendingCycle = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
   const pendingCycleResult = await pendingCycle.json();
   assert.equal(pendingCycleResult.checked, 1, JSON.stringify(pendingCycleResult));
   assert.equal((await prisma.release.findUniqueOrThrow({ where: { id: release.id } })).status, "DISTRIBUTOR_PROCESSING");
@@ -168,7 +168,7 @@ async function main() {
     await prisma.release.update({ where: { id: release.id }, data: { direNoteLastAttemptedAt: new Date(0) } });
     await prisma.distributionSubmissionAttempt.update({where:{id:firstAttempt.id},data:{lastCheckedAt:new Date(0)}});
     await prisma.direNoteLog.updateMany({ where: { releaseId: release.id, action: { in: ["release_information", "upc_lookup"] } }, data: { createdAt: new Date(0) } });
-    const result = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+    const result = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
     const cycleResult = await result.json();
     assert.equal(cycleResult.checked, 1, JSON.stringify(cycleResult));
     assert.equal(cycleResult.results[0].success, true, JSON.stringify(cycleResult));
@@ -281,7 +281,7 @@ async function main() {
   assert.equal(await prisma.release.count({ where: { userId: user.id } }), browser ? 2 : 1, "The browser journey creates one additional saved draft.");
   mode = "pending";
   await prisma.release.update({ where: { id: release.id }, data: { direNoteLastAttemptedAt: new Date(0) } });
-  await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+  await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
   assert.equal(statusUpcs.at(-1), newUpc);
   for (const failure of ["401", "500", "malformed", "conflicting-isrc", "invalid-isrc"]) {
     mode = failure;
@@ -313,7 +313,7 @@ async function main() {
   });
   await prisma.$executeRaw`INSERT INTO "cron_leases" ("lease_key", "run_id", "leased_until", "updated_at") VALUES ('direnote-release-sync', 'fixture-other-worker', NOW() + INTERVAL '5 minutes', NOW()) ON CONFLICT ("lease_key") DO UPDATE SET "run_id" = 'fixture-other-worker', "leased_until" = NOW() + INTERVAL '5 minutes'`;
   try {
-    const response = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+    const response = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
     assert.equal((await response.json()).skipped, "already_running");
   } finally {
     await prisma.$executeRaw`UPDATE "cron_leases" SET "leased_until" = NOW() WHERE "run_id" = 'fixture-other-worker'`;
@@ -417,7 +417,7 @@ async function main() {
   const beforeAutoQc = ingests;
   const localAppOrigin=process.env.NEXT_PUBLIC_APP_URL;
   process.env.NEXT_PUBLIC_APP_URL='https://hymn.fixture';
-  const autoQcCycle = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+  const autoQcCycle = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
   process.env.NEXT_PUBLIC_APP_URL=localAppOrigin;
   const autoQcSummary = await autoQcCycle.json();
   assert.equal(autoQcSummary.autoQcResults?.some((item: { releaseId: number; outcome: string }) => item.releaseId === single.id && item.outcome === "submitted"), true, JSON.stringify({results:autoQcSummary.autoQcResults,qc:(await prisma.release.findUniqueOrThrow({where:{id:single.id}})).metadata}));
@@ -431,7 +431,7 @@ async function main() {
     await prisma.release.update({ where: { id: release.id }, data: { direNoteLastAttemptedAt: new Date(0), status: "DISTRIBUTOR_PROCESSING" } });
     await prisma.distributionSubmissionAttempt.updateMany({where:{releaseId:release.id,isCurrent:true},data:{lastCheckedAt:new Date(0)}});
     await prisma.direNoteLog.updateMany({ where: { releaseId: release.id }, data: { createdAt: new Date(0) } });
-    const response = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+    const response = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
     assert.equal((await response.json()).checked, 1);
     return prisma.artistCard.findUniqueOrThrow({ where: { id: artist.id } });
   };
@@ -475,7 +475,7 @@ async function main() {
   assert.equal((await prisma.release.findUniqueOrThrow({ where: { id: release.id } })).status, "DISTRIBUTOR_PROCESSING", "Historical track approval without an approved schedule remains provider processing.");
   assert.equal(((await prisma.distributionSubmissionAttempt.findUniqueOrThrow({ where: { id: current.id } })).corrections as any).status, "closed");
   await prisma.distributionSubmissionAttempt.update({ where: { id: current.id }, data: { isCurrent: false,lastCheckedAt:new Date(0) } });
-  const repaired = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+  const repaired = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
   assert.equal((await repaired.json()).checked, 1, "Cron must recover a missing current flag from accepted evidence.");
   assert.equal((await prisma.distributionSubmissionAttempt.findUniqueOrThrow({ where: { id: current.id } })).isCurrent, true);
   assert.equal(ingests, beforeAutoQc + 1, "All status fallbacks must remain read-only at DireNote.");
