@@ -21,10 +21,13 @@ import { Disc3, ExternalLink, ListMusic, Pause, Play, Share2, ShoppingBag, Shuff
 import { beatLicenseCatalog, beatLicensePrice, normalizeBeatLicenseType, type BeatStoreLicenseType, type StorefrontBeat } from "@/lib/beat-store";
 
 import { recordListening, type ListeningRecord } from "@/lib/beat-listening";
+import { useBeatReplays } from './use-beat-replays';
 
 type LicenseChoice = BeatStoreLicenseType;
 
 type BeatPreviewContextValue = {
+  replayBins: number[];
+  replayStatus: 'loading' | 'ready' | 'unavailable';
   listening: Record<number, ListeningRecord>;
   queue: StorefrontBeat[];
   autoNext: boolean;
@@ -310,7 +313,7 @@ function BottomPlayer({ value, licensingOpen }: { value: BeatPreviewContextValue
         <button type="button" className="hymn-player-icon" onClick={value.previous} aria-label="Previous beat"><SkipBack size={17}/></button>
         <button type="button" className="hymn-player-icon" onClick={value.next} aria-label="Next beat"><SkipForward size={17}/></button>
       </div>
-      <div className="hymn-player-timeline"><PlaybackWaveform dataUrl={`/api/beats/${beat.id}/waveform?source=${(value.sourceUrl || safePreviewUrl(beat)) === beat.previewUrl ? "preview" : "master"}&revision=${encodeURIComponent(value.sourceUrl || safePreviewUrl(beat))}`} title={beat.title} currentTime={value.currentTime} duration={value.duration} seek={value.seek}/><div className="hymn-player-time"><span>{formatTime(value.currentTime)}</span><span>{formatTime(value.duration)}</span></div></div>
+      <div className="hymn-player-timeline"><PlaybackWaveform dataUrl={`/api/beats/${beat.id}/waveform?source=${(value.sourceUrl || safePreviewUrl(beat)) === beat.previewUrl ? "preview" : "master"}&revision=${encodeURIComponent(value.sourceUrl || safePreviewUrl(beat))}`} title={beat.title} currentTime={value.currentTime} duration={value.duration} seek={time=>{const bin=Math.floor(time/5);const repeated=(value.replayBins[bin]??0)>0;value.seek(repeated?bin*5:time);if(repeated&&!value.playing)value.togglePlay();}} replayBins={value.replayBins}/><div className="hymn-player-time"><span>{formatTime(value.currentTime)}</span><span>{formatTime(value.duration)}</span></div></div>
       <div className="hymn-player-actions">
         <div className="hymn-player-volume"><button type="button" className="hymn-player-icon" onClick={() => value.setMuted(!value.muted)} aria-label={value.muted ? "Unmute audio" : "Mute audio"}>{value.muted ? <VolumeX/> : <Volume2/>}</button><input className="hymn-player-volume-slider" style={{ backgroundImage: `linear-gradient(to right, #fff ${value.volume * 100}%, #ffffff30 ${value.volume * 100}%)` }} type="range" min="0" max="1" step="0.01" value={value.volume} onChange={event => value.setVolume(Number(event.target.value))} aria-label="Preview volume"/></div>
         <button type="button" className="hymn-player-icon" onClick={() => void share()} aria-label={`Share ${beat.title}`}><Share2/></button>
@@ -377,6 +380,8 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [sourceUrl, setSourceUrl] = useState("");
+  const replaySource = sourceUrl === activeBeat?.previewUrl ? 'preview' : 'master';
+  const replays = useBeatReplays(sourceUrl ? activeBeat?.id ?? null : null, replaySource, activeBeat ? listening[activeBeat.id] : undefined);
   const [loop, setLoopState] = useState(false);
   const [shuffle, setShuffleState] = useState(false);
   const [volume, setVolumeState] = useState(1);
@@ -533,6 +538,7 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
   }, [playBeat, playQueueOffset, shuffle]);
 
   const value = useMemo<BeatPreviewContextValue>(() => ({
+    replayBins: replays.bins, replayStatus: replays.status,
     listening, queue, autoNext, setAutoNext,
     activeBeat,
     activeBeatId: activeBeat?.id ?? null,
@@ -568,7 +574,7 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
       setLicensingOpen(true);
     },
     closeLicensing: () => setLicensingOpen(false)
-  }), [listening, queue, autoNext, activeBeat, currentTime, duration, sourceUrl, ensureAudio, error, loop, muted, playBeat, playQueueOffset, playing, shuffle, volume]);
+  }), [replays.bins, replays.status, listening, queue, autoNext, activeBeat, currentTime, duration, sourceUrl, ensureAudio, error, loop, muted, playBeat, playQueueOffset, playing, shuffle, volume]);
 
   const showPlayer = Boolean(activeBeat && (inBeatStore || playing));
   return (

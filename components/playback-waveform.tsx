@@ -3,11 +3,12 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { cachedPlaybackWaveform, savePlaybackWaveform } from "@/lib/playback-waveform-cache";
 import { validWaveform, type WaveformData } from "@/lib/waveform-data";
+import { replayColour } from '@/lib/beat-replay-policy';
 
 const barsCount = 88;
 
 /** Only the selected beat loads a compact envelope; no audio fetching or browser decoding. */
-export function PlaybackWaveform({ dataUrl, title, currentTime, duration, seek }: { dataUrl: string; title: string; currentTime: number; duration: number; seek: (time: number) => void }) {
+export function PlaybackWaveform({ dataUrl, title, currentTime, duration, seek, replayBins = [] }: { dataUrl: string; title: string; currentTime: number; duration: number; seek: (time: number) => void; replayBins?: number[] }) {
   const clip = useId().replaceAll(":", "");
   const surface = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -95,7 +96,10 @@ export function PlaybackWaveform({ dataUrl, title, currentTime, duration, seek }
     const start = Math.floor(index * (bars?.length || barsCount) / visibleBars), end = Math.floor((index + 1) * (bars?.length || barsCount) / visibleBars);
     const height = bars ? Math.max(...bars.slice(start, end)) / 255 : 0;
     const pixels = 2 + height * 46;
-    return <rect key={index} x={index * 6 + 1.7} y={(56 - pixels) / 2} width="2.6" height={pixels} rx="1.3"/>;
+    const firstBin = Math.floor(index / visibleBars * duration / 5), lastBin = Math.floor((index + 1) / visibleBars * duration / 5);
+    const repeats = Math.max(0, ...replayBins.slice(firstBin, lastBin + 1));
+    const colour = replayColour(repeats);
+    return <rect key={index} x={index * 6 + 1.7} y={(56 - pixels) / 2} width="2.6" height={pixels} rx="1.3" style={colour ? { fill: colour } : undefined} data-repeats={repeats || undefined}/>;
   });
   return <div ref={surface} className="hymn-player-waveform" data-waveform-ready={Boolean(bars)} data-waveform-state={state} aria-busy={state === "loading"}>
     <svg className="hymn-player-song-waveform" viewBox={`0 0 ${visibleBars * 6} 56`} preserveAspectRatio="none" aria-hidden="true">

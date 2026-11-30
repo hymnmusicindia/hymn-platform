@@ -49,6 +49,7 @@ async function main() {
   try {
     await pg.createDatabase("direnote_virtual");
     await run(["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"]);
+    if(process.argv.includes('--beat-replays-only')){await run(['--conditions=react-server','--import','tsx','scripts/verify-beat-replays.ts']);return;}
     if(process.argv.includes('--beat-delivery-only')){
       await run(['--conditions=react-server','--import','tsx','scripts/verify-beat-delivery.ts']);
       return;
