@@ -35,13 +35,15 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { r
         <h1 id="visitor-hero-title">{slide.title}<br/><span className="home-hero-promise">{slide.promise}</span></h1>
         <p>{slide.copy}</p>
         <div className={styles.actions}><Link href={slide.href} className={styles.primary}>{slide.action}<ArrowRight size={15}/></Link><Link href={slide.secondaryHref} className={styles.secondary}>{slide.secondary}<ArrowRight size={15}/></Link></div>
-        {active===0 && <div className={styles.liveHeading}><span><i/> {liveTrackCount != null ? <><strong>{liveTrackCount.toLocaleString('en-IN')}</strong> tracks live with HYMN</> : 'Live with HYMN'}</span><a href="#released">Meet the artists <ArrowRight size={13}/></a></div>}
 
       </div>
       <div className={styles.visual} key={`visual-${active}`}>
         {active===0 && <div className={styles.releaseScene} data-hero-visual="releases">
           <div className={styles.globeStage}>
+            <div className={styles.worldHeading}>
             <span className={styles.worldTitle} aria-hidden="true"><span>TAKE YOUR SOUND</span><strong>WORLDWIDE.</strong></span>
+            <div className={styles.liveHeading}><span><i/> {liveTrackCount != null ? <><strong>{liveTrackCount.toLocaleString('en-IN')}</strong> tracks live with HYMN</> : 'Live with HYMN'}</span><a href="#released">Meet the artists <ArrowRight size={13}/></a></div>
+            </div>
             <div className={styles.earth}><Image src="/assets/home/earth-silver-v1.webp" alt="Earth, representing worldwide music distribution" width={768} height={768} priority/></div>
           </div>
 

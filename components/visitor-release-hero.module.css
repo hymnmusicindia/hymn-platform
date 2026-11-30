@@ -53,3 +53,19 @@
 @media(max-width:360px){.hero[data-hero-slide="0"] .visual{margin-bottom:-62px;height:230px}.hero[data-hero-slide="1"] .visual{height:292px}.beatCard{width:100px}.beatCard strong{font-size:9px}}
 @media(max-height:600px) and (min-width:761px){.hero[data-hero-slide="0"] .visual{margin-bottom:-62px}.worldTitle{font-size:38px}.earth{top:28%}.beatScene{gap:9px}.beatCard{width:112px}.beatCard strong{font-size:9px}.beatCard small{font-size:8px}.beatCard>div{padding:6px 0}.beatCard .playIcon{width:22px;height:22px}}
 @media(prefers-reduced-motion:reduce){.beatTrack{animation:none!important;will-change:auto}.beatWindow{overflow-x:auto;mask-image:none}.beatWindow:before,.beatWindow:after{display:none}.beatSet[aria-hidden=true]{display:none}}
+
+/* Keep the distribution headline and live count on the globe's centre axis. */
+.worldHeading{position:absolute;top:0;left:50%;translate:-50% 0;width:100%;z-index:2;text-align:center;animation:reveal 1.2s ease both}
+.worldHeading .worldTitle{position:static;translate:none;font-size:clamp(42px,5.2vw,80px);white-space:normal;animation:none;gap:7px}
+.worldHeading .worldTitle>span{font-size:.46em;letter-spacing:.04em}
+.worldHeading .liveHeading{margin:14px 0 0;padding:0;border:0;max-width:none;justify-content:center;flex-wrap:wrap;gap:3px 16px;font-size:11px}
+.worldHeading .liveHeading strong{font-size:17px}
+.worldHeading .liveHeading>a{font-size:10px;min-height:28px}
+.earth{top:35%}
+.earth img{animation:earthOrbit 180s linear infinite;will-change:transform}
+.hero[data-rotation-paused=true] .earth img{animation-play-state:paused}
+@keyframes earthOrbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media(max-width:760px){.hero[data-hero-slide="0"] .visual{height:310px}.worldHeading .worldTitle{font-size:clamp(33px,10.1vw,51px);gap:6px}.worldHeading .liveHeading{margin-top:10px;font-size:9px;gap:0 12px}.worldHeading .liveHeading strong{font-size:15px}.worldHeading .liveHeading>a{font-size:9px}.earth{top:36%}}
+@media(max-width:360px){.hero[data-hero-slide="0"] .visual{height:285px}.worldHeading .worldTitle{font-size:32px}}
+@media(max-height:600px) and (min-width:761px){.worldHeading .worldTitle{font-size:clamp(38px,4.3vw,60px)}.worldHeading .liveHeading{margin-top:8px}.earth{top:38%}}
+@media(prefers-reduced-motion:reduce){.earth img{animation:none;will-change:auto}.worldHeading{animation:none}}
