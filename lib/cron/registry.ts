@@ -19,3 +19,12 @@ export function cronHasFailures(value: unknown, depth = 0): boolean {
   if (typeof row.error === "string" && row.error.trim()) return true;
   return Object.values(row).some(child => cronHasFailures(child, depth + 1));
 }
+
+/** Calendar-aligned periods avoid moving a daily job past tomorrow's scheduled
+ * run just because today's process restarted. Explicit bounded batches can resume sooner. */
+export function cronNextRunAt(seconds: number, started: number, finished: number, continuation: number, failed: boolean) {
+  if (!failed && Number.isFinite(continuation) && continuation > 0) {
+    return finished + Math.max(15_000, Math.min(continuation * 1000, seconds * 1000));
+  }
+  return (Math.floor(started / (seconds * 1000)) + 1) * seconds * 1000;
+}

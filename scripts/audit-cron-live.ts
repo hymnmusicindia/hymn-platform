@@ -5,7 +5,7 @@ async function main() {
   const db = new PrismaClient();
   try {
     const [leases, recentReleaseRuns, appointmentQueue, clientIntroductions, emailStates, observedJobs] = await Promise.all([
-      db.$queryRaw`SELECT lease_key, leased_until>LOCALTIMESTAMP AS running FROM cron_leases ORDER BY lease_key`,
+      db.$queryRaw`SELECT lease_key, (leased_until>LOCALTIMESTAMP AND NOT (lease_key LIKE 'cron-runtime:%' AND run_id LIKE 'completed:%')) AS running FROM cron_leases ORDER BY lease_key`,
       db.direNoteSyncRun.findMany({ orderBy: { startedAt: "desc" }, take: 3, select: { status: true, startedAt: true, processedCount: true, errorCount: true, deferredCount: true } }),
       db.teamAppointmentMessage.groupBy({ by: ["status"], _count: true }),
       db.teamClientWelcome.groupBy({ by: ["status"], _count: true }),

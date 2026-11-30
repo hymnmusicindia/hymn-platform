@@ -4,7 +4,7 @@ const jobs = JSON.parse(readFileSync(new URL("../lib/cron/jobs.json", import.met
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function runCronJobs(ids, { baseUrl, secret, fetcher = fetch, attempts = 3, delay = wait, sleepMs = 1000 } = {}) {
+export async function runCronJobs(ids, { baseUrl, secret, fetcher = fetch, attempts = 3, delay = wait, sleepMs = 1000, manual = false } = {}) {
   if (!secret?.trim()) throw new Error("CRON_SECRET is missing; no jobs were invoked.");
   const origin = new URL(baseUrl || "https://hymnmusic.fun");
   if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/") throw new Error("An HTTPS origin without credentials or a path is required.");
@@ -17,7 +17,7 @@ export async function runCronJobs(ids, { baseUrl, secret, fetcher = fetch, attem
     let result = { job: job.id, status: 0, healthy: false, attempts: 0 };
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        const response = await fetcher(new URL(`/api/cron/${job.id}`, origin), { method: job.method, redirect: "error", headers: { authorization: `Bearer ${secret.trim()}`, "x-hymn-cron-source": "github-fallback" }, signal: AbortSignal.timeout(65000) });
+        const response = await fetcher(new URL(`/api/cron/${job.id}`, origin), { method: job.method, redirect: "error", headers: { authorization: `Bearer ${secret.trim()}`, "x-hymn-cron-source": manual ? "github-manual" : "github-fallback", ...(manual ? { "x-hymn-cron-mode": "manual" } : {}) }, signal: AbortSignal.timeout(65000) });
         let data;
         try { data = await response.json(); } catch { data = null; }
         const healthy = !!data && response.ok && data.success !== false && data.ok !== false && data.healthy !== false && !(data.errorCount > 0);
@@ -42,7 +42,8 @@ export async function runCronJobs(ids, { baseUrl, secret, fetcher = fetch, attem
 
 async function main() {
   try {
-    const results = await runCronJobs(process.argv.slice(2), { baseUrl: process.env.BASE_URL, secret: process.env.CRON_SECRET });
+    const args = process.argv.slice(2);
+    const results = await runCronJobs(args.filter(arg => arg !== "--manual"), { baseUrl: process.env.BASE_URL, secret: process.env.CRON_SECRET, manual: args.includes("--manual") || process.env.GITHUB_EVENT_NAME === "workflow_dispatch" });
     console.log(JSON.stringify(results));
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `failed_jobs=${results.filter(result => !result.healthy && result.reason !== "job_reported_errors").map(result => result.job).join(" ")}\n`);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `| Job | Result | HTTP | Attempts |\n|---|---:|---:|---:|\n${results.map(result => `| ${result.job} | ${result.healthy ? "healthy" : "failed"} | ${result.status} | ${result.attempts} |`).join("\n")}\n`);

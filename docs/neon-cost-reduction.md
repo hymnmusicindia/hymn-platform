@@ -29,3 +29,5 @@ These changes reduce queries and repeated message transfer. They are not an asse
 If the period is 30 days, 238.16 CU-hours averages about 0.331 CU continuously. As an illustration only, an always-awake 0.25-CU minimum consumes 180 CU-hours in 30 days. This is why actual min/max settings and idle operation matter as much as query counts. The current invoice is not enough to establish that those are the actual settings.
 
 Official references: [compute lifecycle](https://neon.com/docs/introduction/compute-lifecycle), [scale to zero](https://neon.com/docs/introduction/scale-to-zero), [autoscaling](https://neon.com/docs/introduction/autoscaling), [consumption metrics](https://neon.com/docs/guides/consumption-metrics). Consumption API requests do not wake a suspended compute; database queries do.
+
+The subsequent [core scheduler correction](neon-core-scheduler-fix.md) includes a read-only production inspection and shared cross-worker/restart due guards.

@@ -10,7 +10,7 @@ import { POST as campaignSend } from "../app/api/cron/newsletter-campaign/route"
 assert.match(process.env.DATABASE_URL ?? "", /^postgresql:\/\/fixture:fixture@127\.0\.0\.1:554(?:39|4[0-9])\/direnote_virtual/);
 async function main() {
   process.env.CRON_SECRET = "fixture-cron";
-  const request = () => new Request("http://localhost/api/cron/test", { headers: { authorization: "Bearer fixture-cron" } });
+  const request = () => new Request("http://localhost/api/cron/test", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } });
   assert.equal((await dispatchLocalCron('https://hymn.fixture/api/cron/team-os')).status, 401);
   const auth = {authorization: 'Bearer fixture-cron'};
   assert.equal((await dispatchLocalCron('https://hymn.fixture/api/cron/not-registered', {headers:auth})).status,404);
@@ -26,7 +26,7 @@ async function main() {
   assert.equal(executions, 0);
   assert.equal((await guarded(request())).status, 200);
   assert.equal(await prisma.auditLog.count({ where: { action: "CRON_RUN_FINISHED" } }), 1);
-  await prisma.$executeRaw`UPDATE cron_leases SET leased_until=NOW()+INTERVAL '1 minute' WHERE lease_key='cron-runtime:draft-nudges'`;
+  await prisma.$executeRaw`UPDATE cron_leases SET run_id='fixture-active', leased_until=NOW()+INTERVAL '1 minute' WHERE lease_key='cron-runtime:draft-nudges'`;
   assert.equal((await (await guarded(request())).json()).skipped, "already_running");
   assert.equal(executions, 1);
   await prisma.cronLease.update({ where: { leaseKey: "cron-runtime:draft-nudges" }, data: { leasedUntil: new Date(0) } });

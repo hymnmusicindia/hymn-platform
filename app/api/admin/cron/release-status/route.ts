@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   // Record authorization before starting any provider or release work.
   const audit = await prisma.auditLog.create({ data: { actorId, actorType: "admin", action: "MANUAL_RELEASE_STATUS_CRON", entity: "cron", entityId: "direnote-release-sync", metadata: { state: "requested", role: admin.adminRole } } });
   try {
-    const response = await runSync(new Request(new URL("/api/cron/direnote-release-sync", request.url), { headers: { authorization: `Bearer ${secret}` } }));
+    const response = await runSync(new Request(new URL("/api/cron/direnote-release-sync", request.url), { headers: { authorization: `Bearer ${secret}`, "x-hymn-cron-mode": "manual" } }));
     const result = redactDireNoteDiagnostic(await response.json());
     // Audit rows are immutable. Append a linked outcome without modifying the request.
     const recorded = await prisma.auditLog.create({ data: { actorId, actorType: "admin", action: "MANUAL_RELEASE_STATUS_CRON_FINISHED", entity: "cron", entityId: "direnote-release-sync", metadata: { requestAuditId: audit.id, state: "finished", role: admin.adminRole, httpStatus: response.status, result } as never } }).then(() => true).catch(() => {

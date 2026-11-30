@@ -10,7 +10,7 @@ export async function cronHealthResponse() {
     ORDER BY entity_id, action, created_at DESC, id DESC`;
   const leases = await prisma.$queryRaw<Array<{ leaseKey: string; leasedUntil: Date; running: boolean }>>`
     SELECT lease_key AS "leaseKey", leased_until AT TIME ZONE current_setting('TimeZone') AS "leasedUntil",
-      leased_until > LOCALTIMESTAMP AS running FROM cron_leases WHERE lease_key LIKE 'cron-runtime:%'`;
+      (leased_until > LOCALTIMESTAMP AND run_id NOT LIKE 'completed:%') AS running FROM cron_leases WHERE lease_key LIKE 'cron-runtime:%'`;
   const jobs = CRON_JOBS.map(job => {
     const record = records.find(item => item.entity_id === job.id && item.action === "CRON_RUN_FINISHED");
     const start = records.find(item => item.entity_id === job.id && item.action === "CRON_RUN_STARTED");
@@ -35,8 +35,9 @@ export async function cronHealthResponse() {
   // The in-process worker runs a job at least every 60s. Without this check a
   // dead worker was invisible: GitHub fallback runs kept jobs looking alive.
   const [worker] = await prisma.$queryRaw<Array<{ age_seconds: number | null }>>`
-    SELECT EXTRACT(EPOCH FROM (NOW() - MAX(created_at))) AS age_seconds FROM audit_logs
-    WHERE entity='cron_job' AND action='CRON_RUN_STARTED' AND metadata->>'source'='hostinger-runtime'`;
+    SELECT EXTRACT(EPOCH FROM (LOCALTIMESTAMP - created_at)) AS age_seconds FROM audit_logs
+    WHERE entity='cron_job' AND action='CRON_RUN_STARTED' AND metadata->>'source'='hostinger-runtime'
+    ORDER BY created_at DESC, id DESC LIMIT 1`;
   const workerAge = worker?.age_seconds == null ? null : Math.round(Number(worker.age_seconds));
   const [started] = await prisma.$queryRaw<Array<{ action: string; metadata: Record<string, unknown>; age_seconds: number }>>`
     SELECT action, metadata, EXTRACT(EPOCH FROM (NOW() - created_at)) AS age_seconds FROM audit_logs

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { CRON_JOBS, cronEnabled, cronHasFailures } from "../lib/cron/registry";
+import { CRON_JOBS, cronEnabled, cronHasFailures, cronNextRunAt } from "../lib/cron/registry";
 import { startCronScheduler } from "./cron-scheduler";
 import { runCronJobs } from "./run-cron-jobs.mjs";
 import { recoverFailedCronJobs } from "./recover-failed-cron-jobs.mjs";
@@ -26,6 +26,16 @@ async function main() {
   assert.equal(cronEnabled(CRON_JOBS.find(job => job.id === "release-emails")!, { RELEASE_EMAILS_ENABLED: "false" }), false);
   for (const body of [{ success: false }, { errors: ["error"] }, { child: { failed: 1 } }, { messages: [{ status: "REVIEW" }] }, { issues: [{ autoRepaired: false }] }, { issues: ["Gateway unavailable"] }]) assert.equal(cronHasFailures(body), true);
   for (const body of [{ errors: [] }, { skipped: "already_running" }, { child: { sent: 1 } }, { issues: [{ autoRepaired: true }] }]) assert.equal(cronHasFailures(body), false);
+  assert.equal(cronNextRunAt(60, 59_999, 60_010, 0, false), 60_000, "A long run must not postpone the next due period.");
+  assert.equal(cronNextRunAt(60, 60_000, 60_010, 0, false), 120_000);
+  assert.equal(cronNextRunAt(86400, 86_399_000, 86_399_010, 0, false), 86_400_000, "Restarting today must not suppress tomorrow's calendar run.");
+  assert.equal(cronNextRunAt(86400, 1000, 2000, 60, false), 62_000);
+  assert.equal(cronNextRunAt(60, 1000, 2000, 1, false), 17_000, "Continuation has a 15-second minimum.");
+  assert.equal(cronNextRunAt(60, 1000, 2000, 9999, false), 62_000);
+  assert.equal(cronNextRunAt(86400, 1000, 2000, 60, true), 86_400_000, "Domain failures do not request fast side-effect replays.");
+  let manualHeaders: HeadersInit | undefined;
+  await runCronJobs(["team-appointments"], { secret: "fixture", manual: true, fetcher: async (_input, init) => { manualHeaders = init?.headers; return Response.json({ success: true }); } });
+  assert.equal(new Headers(manualHeaders).get("x-hymn-cron-mode"), "manual");
   let calls = 0;
   const fetcher = async (_input: unknown, init?: RequestInit) => { calls++; assert.equal(init?.redirect, "error"); return Response.json({ healthy: false }, { status: 503 }); };
   await assert.rejects(() => runCronJobs(["health"], { secret: "", fetcher }), /missing/);

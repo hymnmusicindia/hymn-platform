@@ -48,13 +48,19 @@ export async function queueNightlyPlans(now = new Date(), db: Database = prisma)
   const window = nextDayPlanWindow(now);
   if (!window) return { queued: 0 };
   const members = await db.teamMember.findMany({ where: { status: 'ACTIVE', user: { status: 'ACTIVE' } }, select: { userId: true, preferences: true, user: { select: { email: true } } } });
-  let queued = 0;
-  for (const userId of new Set(members.filter(member => object(member.preferences).nightlyPlan !== false).map(member => member.userId))) {
-    const member = members.find(item => item.userId === userId)!;
-    const result = await db.emailLog.createMany({ data: [{ userId, toEmail: member.user.email, subject: `Your HYMN plan - ${window.day}`, template, eventKey: `team-next-day:${userId}:${window.day}`, entityType: 'team_next_day', entityId: window.day, provider: 'smtp', status: 'pending', payload: json({ channel, day: window.day }) }], skipDuplicates: true });
-    queued += result.count;
-  }
-  return { queued };
+  const recipients = new Map(members.filter(member => object(member.preferences).nightlyPlan !== false).map(member => [member.userId, member]));
+  if (!recipients.size) return { queued: 0 };
+  const eventKeys = [...recipients.keys()].map(userId => `team-next-day:${userId}:${window.day}`);
+  const existing = new Set((await db.emailLog.findMany({ where: { eventKey: { in: eventKeys } }, select: { eventKey: true } })).map(row => row.eventKey));
+  const data = [...recipients.values()].filter(member => !existing.has(`team-next-day:${member.userId}:${window.day}`)).map(member => ({
+    userId: member.userId, toEmail: member.user.email, subject: `Your HYMN plan - ${window.day}`, template,
+    eventKey: `team-next-day:${member.userId}:${window.day}`, entityType: 'team_next_day', entityId: window.day,
+    provider: 'smtp', status: 'pending', payload: json({ channel, day: window.day })
+  }));
+  if (!data.length) return { queued: 0 };
+  // Unique event keys and skipDuplicates keep concurrent workers idempotent.
+  const result = await db.emailLog.createMany({ data, skipDuplicates: true });
+  return { queued: result.count };
 }
 
 export async function deliverNightlyPlans(now = new Date(), deliver?: Delivery, db: Database = prisma) {

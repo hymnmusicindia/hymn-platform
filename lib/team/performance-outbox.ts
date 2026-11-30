@@ -11,8 +11,10 @@ const channel = 'team_performance';
 const object = (v: unknown): Record<string, unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 export async function queuePerformanceReports(now = new Date(), limit = 20) {
-  const members = await prisma.teamMember.findMany({ where: { status: 'ACTIVE', role: { owner: false }, user: { status: 'ACTIVE' } }, select: { id: true, joinedAt: true, userId: true, user: { select: { email: true } } }, orderBy: { id: 'asc' } });
   const windows = duePerformanceWindows(now).filter(window => window.period === 'weekly');
+  if (!windows.length) return { queued: 0 };
+  const members = await prisma.teamMember.findMany({ where: { status: 'ACTIVE', role: { owner: false }, user: { status: 'ACTIVE' } }, select: { id: true, joinedAt: true, userId: true, user: { select: { email: true } } }, orderBy: { id: 'asc' } });
+  if (!members.length) return { queued: 0 };
   const keys = members.flatMap(member => windows.map(window => `team-performance:${member.id}:${window.period}:${indiaDay(window.start)}`));
   const existing = new Set((await prisma.emailLog.findMany({ where: { eventKey: { in: keys } }, select: { eventKey: true } })).map(row => row.eventKey));
   let queued = 0;
