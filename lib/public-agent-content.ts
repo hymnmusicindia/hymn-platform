@@ -2,7 +2,7 @@ import { publicBusiness, publicServices } from "./public-business";
 import { distributionPlanCards } from "./distribution-plans";
 import { getTrackPricingQuote, UGC_ADDON_PRICE } from "./distribution-pricing";
 import { CONTENT_ID_REQUEST_FEE } from "./content-id-access";
-const publicRoyaltyTermsNotice = "HYMN adds zero royalty commission. The distribution partner's share applies. Review the Distribution Terms and Royalty & Payout Policy for royalty calculations, the distribution partner share and payout conditions. Applicable terms are presented for approval before submission.";
+const publicRoyaltyTermsNotice = "HYMN adds zero royalty commission. Review the Distribution Terms and Royalty & Payout Policy for royalty calculations, contractual deductions and payout conditions. Applicable terms are presented for approval before submission.";
 
 export const publicPricingNotes = `One-time distribution is priced per track, with bulk discounts. UGC platforms cost INR ${UGC_ADDON_PRICE} extra on one-time purchases when selected. YouTube Content ID access requests cost INR ${CONTENT_ID_REQUEST_FEE} when applicable and require eligibility and approval. Optional add-ons and extra Yearly+ artist slots may increase the total. Eligible first releases can receive the base-track discount; review the eligibility rules. Checkout confirms the final payable amount and terms before payment.`;
 export const publicFaqs = [

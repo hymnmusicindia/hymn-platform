@@ -21,7 +21,7 @@ export async function PublicEntryProof({offer=true}:{offer?:boolean}){
   {banners.platforms}
   <section className={styles.assurance} aria-label="A clearer release experience">{[
    {Icon:FileCheck2,title:'Your release, kept in view',body:'Prepare your audio, artwork and credits, respond to review requests and follow delivery updates in your workspace.'},
-   {Icon:ShieldCheck,title:'Clear terms before you commit',body:'Review fees, rights and royalty terms before submitting. HYMN charges zero additional royalty commission; the distribution partner’s share applies.'},
+   {Icon:ShieldCheck,title:'Clear terms before you commit',body:'Review fees, rights and royalty terms before submitting. Royalty balances follow the applicable agreement and matched statements.'},
    {Icon:Headphones,title:'People to help you move forward',body:'Find release guidance, answers and a way to contact HYMN when you need support.'}
   ].map(({Icon,title,body})=><article key={title}><Icon size={24}/><h3>{title}</h3><p>{body}</p></article>)}</section>
   <HomeReviewsCarousel reviews={featuredReviews} compact/>
