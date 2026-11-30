@@ -72,6 +72,9 @@ const nextConfig: NextConfig = {
       "Temp Uploads/**/*",
 
       ".git/**/*",
+      ".cache/**/*",
+      ".tmp/**/*",
+      "artifacts/**/*",
       "node_modules/.prisma/client/libquery_engine-darwin-arm64.dylib.node",
       "node_modules/.prisma/client/libquery_engine-darwin-x64.dylib.node",
       "node_modules/.prisma/client/libquery_engine-windows.dll.node",

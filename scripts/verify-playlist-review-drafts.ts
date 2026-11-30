@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { prisma } from '../lib/prisma';
+import { reviewDraft } from '../lib/playlist-review-drafts';
+import { playlistReviewSnapshot } from '../lib/playlist-reviews';
+import { workspaceMatch,rankWorkspaceItems } from '../lib/workspace-search';
+import { loginForTask,reportReturnPath } from '../lib/routes';
+import { spotifyEmbed,reviewQueue } from '../lib/playlist-review-workspace';
+async function main(){
+ assert.match(process.env.DATABASE_URL||'',/@127\.0\.0\.1:\d+\/playlist_fixture$/);
+ const a=await prisma.user.create({data:{googleId:'draft-curator',name:'Draft curator',email:'draft-curator@fixture.invalid'}}),b=await prisma.user.create({data:{googleId:'draft-other',name:'Other curator',email:'draft-other@fixture.invalid'}});
+ const listing=await prisma.playlistReviewListing.create({data:{ownerId:a.id,name:'Draft queue',slug:'draft-queue',playlistUrl:'https://open.spotify.com/playlist/1234567890123456789012',description:'Draft isolation fixture.',genres:'Pop',feeMinor:5000,capacity:10,status:'APPROVED'}});
+ const review=await prisma.playlistReviewRequest.create({data:{customerId:b.id,listingId:listing.id,requestKey:'draft-fixture',trackTitle:'Independent recording',artistName:'Artist',trackUrl:'https://open.spotify.com/track/1234567890123456789012',pitch:'Fixture pitch',amountMinor:5000,termsVersion:'fixture',status:'IN_REVIEW',dueAt:new Date(Date.now()+86400000)}});
+ assert.equal(await reviewDraft(a.id,review.id),null);
+ const value={version:0,decision:'NOT_A_FIT',remark:'Private working notes that must not be in artist snapshots.',nextStep:'Try a reflective playlist.'};
+ const saved=await reviewDraft(a.id,review.id,false,value);assert.equal(saved?.version,1);assert.ok(!JSON.stringify(await playlistReviewSnapshot(b.id)).includes(value.remark),'Artist snapshots never contain private curator notes');
+ await assert.rejects(reviewDraft(b.id,review.id),/unavailable/);await assert.rejects(reviewDraft(b.id,review.id,false,value),/unavailable/);
+ await assert.rejects(reviewDraft(b.id,review.id,true,value),/permission/);
+ await assert.rejects(reviewDraft(a.id,review.id,false,value),/Another tab/);
+ const results=await Promise.allSettled([reviewDraft(a.id,review.id,false,{...value,version:1}),reviewDraft(a.id,review.id,false,{...value,version:1})]);assert.equal(results.filter(row=>row.status==='fulfilled').length,1);
+ const row=await prisma.playlistReviewRequest.findUniqueOrThrow({where:{id:review.id}});assert.equal(row.status,'IN_REVIEW');assert.equal(row.remark,null);assert.equal(row.payoutStatus,'NOT_EARNED');
+ await prisma.user.update({where:{id:a.id},data:{status:'SUSPENDED'}});await assert.rejects(reviewDraft(a.id,review.id),/unavailable/);await prisma.user.update({where:{id:a.id},data:{status:'ACTIVE'}});
+ await prisma.playlistReviewRequest.update({where:{id:review.id},data:{dueAt:new Date(Date.now()-1000)}});await assert.rejects(reviewDraft(a.id,review.id,false,{...value,version:2}),/deadline/);
+ await assert.rejects(reviewDraft(a.id,review.id,false,{...value,remark:'x'.repeat(2001)}));
+ assert.ok(workspaceMatch('releses','Releases'));assert.ok(workspaceMatch('cafe','Caf\u00e9 artist'));assert.equal(workspaceMatch('payout','Private chat'),0);assert.deepEqual(rankWorkspaceItems(['Team','Releases'],'releses',v=>v),['Releases']);
+ assert.equal(reportReturnPath('/dashboard/playlists?reviewView=curator&reviewId=12'),'/dashboard/playlists?reviewView=curator&reviewId=12');assert.ok(loginForTask('/dashboard/playlists?reviewView=submissions').includes('reviewView'));assert.equal(reportReturnPath('/dashboard/playlists?reviewView=evil'),undefined);assert.equal(reportReturnPath('/dashboard/playlists?reviewId=-1'),undefined);assert.equal(reportReturnPath('//evil.example'),undefined);
+ assert.equal(spotifyEmbed('https://evil.example/track/1234567890123456789012'),null);assert.equal(spotifyEmbed('https://open.spotify.com/intl-hi/track/1234567890123456789012'),'https://open.spotify.com/embed/track/1234567890123456789012');
+ assert.equal(reviewQueue([{...row,dueAt:row.dueAt?.toISOString(),listing}], 'Independent','IN_REVIEW','all','deadline').length,1);
+ console.log('PASS private review drafts: actor isolation, fresh status, no financial/decision changes, stale/concurrent saves, deadlines, bounds; fuzzy search, safe resume links and Spotify embed allowlist.');
+}
+main().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>prisma.$disconnect());

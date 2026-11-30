@@ -1,0 +1,478 @@
+[
+  {
+    "workspace": "admin",
+    "section": "Overview",
+    "module": "overview",
+    "entry": "/admin?tab=overview",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Overview",
+    "module": "notifications",
+    "entry": "/admin?tab=notifications",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Overview",
+    "module": "analytics",
+    "entry": "/admin?tab=analytics",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Distribution",
+    "module": "manual-catalogue",
+    "entry": "/admin?tab=manual-catalogue",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Distribution",
+    "module": "releases",
+    "entry": "/admin?tab=releases",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Distribution",
+    "module": "content-id-requests",
+    "entry": "/admin?tab=content-id-requests",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Distribution",
+    "module": "delivery",
+    "entry": "/admin?tab=delivery",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Distribution",
+    "module": "updates",
+    "entry": "/admin?tab=updates",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Distribution",
+    "module": "distribution-services",
+    "entry": "/admin?tab=distribution-services",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Distribution",
+    "module": "fraud",
+    "entry": "/admin?tab=fraud",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Distribution",
+    "module": "contracts",
+    "entry": "/admin?tab=contracts",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Distribution",
+    "module": "managed-services",
+    "entry": "/admin?tab=managed-services",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Finance",
+    "module": "revenue",
+    "entry": "/admin?tab=revenue",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Finance",
+    "module": "royalties",
+    "entry": "/admin?tab=royalties",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Finance",
+    "module": "earnings-entry",
+    "entry": "/admin?tab=earnings-entry",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Finance",
+    "module": "reconciliation",
+    "entry": "/admin?tab=reconciliation",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Finance",
+    "module": "kyc",
+    "entry": "/admin?tab=kyc",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "users",
+    "entry": "/admin?tab=users",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "artists",
+    "entry": "/admin?tab=artists",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "client-cards-admin",
+    "entry": "/admin?tab=client-cards-admin",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "contributors-admin",
+    "entry": "/admin?tab=contributors-admin",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "referrals-admin",
+    "entry": "/admin?tab=referrals-admin",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "growth",
+    "entry": "/admin?tab=growth",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "promotions",
+    "entry": "/admin?tab=promotions",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "campaign-redemptions",
+    "entry": "/admin?tab=campaign-redemptions",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "playlist-reviews",
+    "entry": "/admin?tab=playlist-reviews",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "timed-playlists",
+    "entry": "/admin?tab=timed-playlists",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "newsletter",
+    "entry": "/admin?tab=newsletter",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Customers & growth",
+    "module": "leads-admin",
+    "entry": "/admin?tab=leads-admin",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Marketplace & Studio",
+    "module": "producers",
+    "entry": "/admin?tab=producers",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Marketplace & Studio",
+    "module": "operations",
+    "entry": "/admin?tab=operations",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Marketplace & Studio",
+    "module": "reviews",
+    "entry": "/admin?tab=reviews",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Marketplace & Studio",
+    "module": "studio-admin",
+    "entry": "/admin?tab=studio-admin",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Platform & team",
+    "module": "content",
+    "entry": "/admin?tab=content",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Platform & team",
+    "module": "support",
+    "entry": "/admin?tab=support",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Platform & team",
+    "module": "audit-admin",
+    "entry": "/admin?tab=audit-admin",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Platform & team",
+    "module": "email-admin",
+    "entry": "/admin?tab=email-admin",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Platform & team",
+    "module": "webhooks-admin",
+    "entry": "/admin?tab=webhooks-admin",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Platform & team",
+    "module": "team",
+    "entry": "/admin?tab=team",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Platform & team",
+    "module": "activity",
+    "entry": "/admin?tab=activity",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Platform & team",
+    "module": "integrations",
+    "entry": "/admin?tab=integrations",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "admin",
+    "section": "Platform & team",
+    "module": "settings",
+    "entry": "/admin?tab=settings",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "My day",
+    "module": "work-station",
+    "entry": "/team?module=work-station",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "My day",
+    "module": "work",
+    "entry": "/team?module=work",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "My day",
+    "module": "tasks",
+    "entry": "/team?module=tasks",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "My day",
+    "module": "customer-calls",
+    "entry": "/team?module=customer-calls",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Customers",
+    "module": "contacts",
+    "entry": "/team?module=contacts",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Team queue",
+    "module": "team-queue",
+    "entry": "/team?module=team-queue",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Schedule",
+    "module": "calendar",
+    "entry": "/team?module=calendar",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Schedule",
+    "module": "availability",
+    "entry": "/team?module=availability",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Messages",
+    "module": "inbox",
+    "entry": "/team?module=inbox",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Messages",
+    "module": "chat",
+    "entry": "/team?module=chat",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Messages",
+    "module": "emails",
+    "entry": "/team?module=emails",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "owner-operations",
+    "entry": "/team?module=owner-operations",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "overview",
+    "entry": "/team?module=overview",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "projects",
+    "entry": "/team?module=projects",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "approvals",
+    "entry": "/team?module=approvals",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "acquisition",
+    "entry": "/team?module=acquisition",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "crm",
+    "entry": "/team?module=crm",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "consultations",
+    "entry": "/team?module=consultations",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "referral",
+    "entry": "/team?module=referral",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "creator-applications",
+    "entry": "/team?module=creator-applications",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "release-qc",
+    "entry": "/team?module=release-qc",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "reports",
+    "entry": "/team?module=reports",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "leadership",
+    "entry": "/team?module=leadership",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "directory",
+    "entry": "/team?module=directory",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "audit",
+    "entry": "/team?module=audit",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  },
+  {
+    "workspace": "team",
+    "section": "Manage",
+    "module": "settings",
+    "entry": "/team?module=settings",
+    "authority": "Existing navigation registry and server guards remain authoritative; entry may be an alias to a dedicated route."
+  }
+]

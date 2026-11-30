@@ -147,6 +147,7 @@ enum StudioPaymentPurpose {
 }
 
 model User {
+  playlistReviewDrafts PlaylistReviewDraft[]
   partnershipInvitation PartnershipInvitation?
   teamMemberships TeamMember[]
   clientCards TeamClient[]
@@ -4283,6 +4284,7 @@ model PlaylistReviewListing {
 }
 
 model PlaylistReviewRequest {
+  drafts PlaylistReviewDraft[]
   customer User @relation("PlaylistReviewCustomer", fields: [customerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   id Int @id @default(autoincrement())
   requestKey String @unique @map("request_key")
@@ -4595,4 +4597,21 @@ model ProducerFollow {
   @@id([followerUserId,producerProfileId])
   @@index([producerProfileId])
   @@map("producer_follows")
+}
+
+// Private, actor-scoped working notes. Final feedback remains on the request.
+model PlaylistReviewDraft {
+  id Int @id @default(autoincrement())
+  reviewId Int @map("review_id")
+  actorId Int @map("actor_id")
+  version Int @default(1)
+  decision String @default("NOT_A_FIT")
+  remark String @default("")
+  nextStep String @default("") @map("next_step")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  review PlaylistReviewRequest @relation(fields:[reviewId],references:[id],onDelete:Cascade)
+  actor User @relation(fields:[actorId],references:[id],onDelete:Cascade)
+  @@unique([reviewId,actorId])
+  @@index([actorId,updatedAt])
+  @@map("playlist_review_drafts")
 }

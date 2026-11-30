@@ -1,0 +1,15 @@
+const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),assert=require('node:assert/strict');
+let authenticated=true,adminAllowed=true,calls=[];
+class DraftError extends Error{constructor(message,status){super(message);this.status=status;}}
+const mocks={'next/server':{NextResponse:{json:(data,init)=>new Response(JSON.stringify(data),init)}},'./access':{requireUser:async()=>authenticated?{user:{id:9}}:{error:new Response('{}',{status:401})},requireAdminPermission:async()=>adminAllowed?{sub:12}:{error:new Response('{}',{status:403})}},'./public-app-url':{getPublicAppUrl:()=> 'https://hymn.fixture'},'./rate-limit':{consumeRateLimit:async()=>({allowed:true})},'./playlist-review-drafts':{ReviewDraftError:DraftError,reviewDraft:async(...args)=>{calls.push(args);if(args[1]===99)throw new DraftError('Another tab saved a newer draft.',409);return {version:1};}},'zod':require('zod')};
+function load(file){const sandbox={exports:{},require:name=>{assert.ok(name in mocks,name);return mocks[name];},Request,Response,URL,TextDecoder,TextEncoder,console};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,sandbox);return sandbox.exports;}
+mocks['./request-body']=load('lib/request-body.ts');const {playlistDraftHttp}=load('lib/playlist-review-draft-http.ts');
+const req=(body={},origin='https://hymn.fixture')=>new Request('https://hymn.fixture/api/playlist-reviews/drafts/1',{method:'PUT',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)});
+(async()=>{authenticated=false;let r=await playlistDraftHttp(new Request('https://hymn.fixture'),'1');assert.equal(r.status,401);assert.match(r.headers.get('cache-control'),/no-store/);authenticated=true;
+for(const id of ['-1','0','abc','1.2','99999999999999999999999'])assert.equal((await playlistDraftHttp(req(),id)).status,400);
+assert.equal((await playlistDraftHttp(req({},'https://evil.example'),'1')).status,403);assert.equal(calls.length,0);
+assert.equal((await playlistDraftHttp(req('x'.repeat(17000)),'1')).status,413);assert.equal(calls.length,0);
+assert.equal((await playlistDraftHttp(new Request('https://hymn.fixture',{method:'PUT',headers:{origin:'https://hymn.fixture','content-type':'application/json'},body:'{broken'}),'1')).status,400);
+r=await playlistDraftHttp(req({version:0}),'1');assert.equal(r.status,200);assert.equal(calls.at(-1)[0],9);assert.equal(calls.at(-1)[2],false);assert.match(r.headers.get('cache-control'),/no-store/);
+adminAllowed=false;assert.equal((await playlistDraftHttp(req(),'1',true)).status,403);adminAllowed=true;assert.equal((await playlistDraftHttp(req(),'1',true)).status,200);assert.equal(calls.at(-1)[0],12);assert.equal(calls.at(-1)[2],true);assert.equal((await playlistDraftHttp(req(),'99')).status,409);
+console.log('PASS draft HTTP: auth, administrator permission, server-derived actor, CSRF, bounded/malformed JSON, bad IDs, private no-store and conflict status.');})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,0 +1,128 @@
+{
+  "baseline": [
+    {
+      "name": "curator",
+      "path": "/dashboard/playlists?reviewView=curator",
+      "measurement": {
+        "domContentLoadedMs": 1268,
+        "resources": 53,
+        "scriptBytes": 277313
+      },
+      "views": [
+        {
+          "width": 1440,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "overflow": false
+        }
+      ],
+      "errors": []
+    },
+    {
+      "name": "customer",
+      "path": "/studio",
+      "measurement": {
+        "domContentLoadedMs": 877,
+        "resources": 63,
+        "scriptBytes": 360409
+      },
+      "views": [
+        {
+          "width": 1440,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "overflow": false
+        }
+      ],
+      "errors": [
+        "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ]
+    },
+    {
+      "name": "admin",
+      "path": "/admin/playlist-reviews?reviewView=curator",
+      "measurement": {
+        "domContentLoadedMs": 375,
+        "resources": 65,
+        "scriptBytes": 367643
+      },
+      "views": [
+        {
+          "width": 1440,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "overflow": false
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "after": [
+    {
+      "name": "curator",
+      "path": "/dashboard/playlists?reviewView=curator",
+      "measurement": {
+        "domContentLoadedMs": 265,
+        "resources": 57,
+        "scriptBytes": 286678
+      },
+      "views": [
+        {
+          "width": 1440,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "overflow": false
+        }
+      ],
+      "errors": []
+    },
+    {
+      "name": "customer",
+      "path": "/studio",
+      "measurement": {
+        "domContentLoadedMs": 358,
+        "resources": 64,
+        "scriptBytes": 364986
+      },
+      "views": [
+        {
+          "width": 1440,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "overflow": false
+        }
+      ],
+      "errors": []
+    },
+    {
+      "name": "admin",
+      "path": "/admin/playlist-reviews?reviewView=curator",
+      "measurement": {
+        "domContentLoadedMs": 275,
+        "resources": 69,
+        "scriptBytes": 377009
+      },
+      "views": [
+        {
+          "width": 1440,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "overflow": false
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

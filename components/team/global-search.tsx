@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "next/link";
+import { workspaceMatch, rankWorkspaceItems } from "@/lib/workspace-search";
 import { Search } from "lucide-react";
 import styles from "./global-search.module.css";
 
@@ -25,8 +26,8 @@ export function TeamGlobalSearch({ api, commands = [], onCreateTask }: { api: Ap
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<string[]>([]);
-  const matches = (title: string) => { const words = query.trim().toLowerCase().split(/\s+/); return words.every(word => title.toLowerCase().includes(word)); };
-  const commandItems = commands.filter(item => matches(item.title)).sort((a, b) => recent.indexOf(b.id) - recent.indexOf(a.id));
+  const matches = (title: string) => workspaceMatch(query,title)>0;
+  const commandItems = rankWorkspaceItems(commands,query,item=>item.title+' '+item.detail).sort((a,b)=>query.trim()?0:recent.indexOf(b.id)-recent.indexOf(a.id));
   const results = [...(onCreateTask && matches('Create task') ? [{ id: 'create-task', kind: 'command', title: 'Create task', detail: 'Start a new delegated task', href: '#' }] : []), ...commandItems, ...items];
   useEffect(() => { try { const saved: unknown = JSON.parse(localStorage.getItem('hymn-team-command-history') || '[]'); if (Array.isArray(saved)) setRecent(saved.filter((value): value is string => typeof value === 'string').slice(0, 6)); } catch {} }, []);
   const input = useRef<HTMLInputElement>(null);
