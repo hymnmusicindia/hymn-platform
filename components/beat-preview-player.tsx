@@ -1,6 +1,7 @@
 "use client";
 import "./beat-licence-dialog.css";
 import "./beat-player.css";
+import {claimAudio} from "@/lib/audio-focus";
 import { PlaybackWaveform } from "./playback-waveform";
 import {exclusiveBeatEligible} from "@/lib/beat-rights-policy";
 
@@ -383,6 +384,7 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
   const ensureAudio = useCallback(() => {
     if (!audioRef.current) {
       const audio = new Audio();
+      audio.addEventListener("play",()=>claimAudio(audio));
       audio.preload = "none";
       audioRef.current = audio;
     }
@@ -436,6 +438,7 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
       const url = sources[index++];
       if (!url) { setPlaying(false); setError("Preview unavailable for this beat. Tap play to retry."); return; }
       const audio = new Audio();
+      audio.addEventListener("play",()=>claimAudio(audio));
       audio.preload = "metadata";
       audio.volume = previous.volume;
       audio.muted = previous.muted;

@@ -1,4 +1,5 @@
 "use client";
+import { TrackMetadataOverview } from "./distribution/track-metadata-overview";
 import {subscriptionPaymentFailureMessage} from "@/lib/subscription-recurrence";
 import { DistributionReferenceBrowser } from "./distribution-insights-panel";
 import { correctionSocialRestricted } from "@/lib/correction-social-policy";
@@ -3760,6 +3761,7 @@ export function ReleaseForm({
                 <span><GripVertical /> Drag rows to reorder</span>
               </div>
             </header>
+<TrackMetadataOverview rows={tracks.map((track,index)=>({id:track.id,title:track.trackTitle,language:track.titleLanguage,isrc:track.existingIsrcCode,audio:Boolean(track.existingAudioUrl||(track.audioPreviewUrl&&track.audioUploadStatus==='uploaded')),writers:track.songwriters.length,composers:track.composers.length,producers:track.producers.length,explicit:track.explicitContent,issue:trackIssue(track,index)?.message||null}))} onOpen={index=>{const issue=trackIssue(tracks[index],index);triggerFieldFocus(issue||{key:`track-${index}-title`,step:3,message:'Track details',trackIndex:index});}}/>
 {!amendmentMode ? (<div className="card-base release-existing-identifiers mb-5">
             <p className="text-sm font-semibold">Already released?</p>
             <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>

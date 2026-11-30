@@ -30,6 +30,7 @@ export const studioDestinations = [
 ] as const;
 
 export const studioTools = [
+  { title: 'Artist calendar', detail: 'Release dates, project deadlines and playlist reviews', href: '/calendar', icon: 'chart' },
   { title: 'My playlist submissions', detail: 'Track review status and artist feedback', href: '/dashboard/playlists?reviewView=submissions', icon: 'music' },
   { title: 'Curator review queue', detail: 'Listen and respond to your assigned submissions', href: '/dashboard/playlists?reviewView=curator', icon: 'headphones' },
   { title: 'YouTube Official Artist Channel', detail: 'Check eligibility and manage your OAC application', href: '/promotion/youtube-oac', icon: 'music' },

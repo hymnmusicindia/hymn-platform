@@ -34,8 +34,8 @@ export function ReleasePlanExplorer() {
       <figcaption><div><span>YOUR CATALOGUE, OVER A YEAR</span><strong>Your catalogue, visualised.</strong></div><span className={styles.example}>Your plan</span></figcaption>
       <div className={styles.graphCaption}><span><i/>Planned singles, cumulative</span><small>Starting from zero</small></div>
       <svg viewBox="0 0 500 255" className={styles.chart} role="img" aria-labelledby={`${id}-title ${id}-description`}>
-        <title id={`${id}-title`}>{cadence} planned {cadence === 1 ? 'single' : 'singles'} across a year</title>
-        <desc id={`${id}-description`}>Cumulative planned releases: {months.map((month, index) => `${month}: ${values[index]}`).join(', ')}. This shows a release schedule, not audience growth.</desc>
+        <title id={`${id}-title`}>{`${cadence} planned ${cadence === 1 ? 'single' : 'singles'} across a year`}</title>
+        <desc id={`${id}-description`}>{`Cumulative planned releases: ${months.map((month, index) => `${month}: ${values[index]}`).join(', ')}. This shows a release schedule, not audience growth.`}</desc>
         <defs><linearGradient id={`${id}-area`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="var(--hymn-material-ink)" stopOpacity=".25"/><stop offset="1" stopColor="var(--hymn-material-ink)" stopOpacity="0"/></linearGradient></defs>
         {[...new Set([0, Math.ceil(cadence / 2), cadence])].map(tick => <g key={tick}><line x1="30" x2="470" y1={222 - tick / cadence * 170} y2={222 - tick / cadence * 170} stroke="var(--hymn-border-strong)" strokeOpacity=".17" strokeDasharray="3 6"/><text x="13" y={226 - tick / cadence * 170} fontSize="10" fill="var(--hymn-text-muted)" textAnchor="middle">{tick}</text></g>)}
         <path d={`${line} V222 H30 Z`} fill={`url(#${id}-area)`}/><path d={line} fill="none" stroke="var(--hymn-material-ink)" strokeWidth="3" strokeLinejoin="round"/>

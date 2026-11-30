@@ -1,3 +1,5 @@
+import {MediaFocus} from "@/components/media-focus";
+import {PrivateWorkspaceBoundary} from "@/components/private-workspace-boundary";
 import './styles/desktop-workspaces.css';
 import {headers} from 'next/headers';
 import { BeatPreviewPlayerProvider } from '@/components/beat-preview-player';
@@ -113,7 +115,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           }}
         />
       </head>
-      <body suppressHydrationWarning>{!desktop?<PublicNoScriptInformation/>:null}<BeatPreviewPlayerProvider><SubscriptionLabelProvider label={subscriptionLabel}><PersistentSiteWorkspace desktop={desktop} user={session} header={<SiteHeader user={session} desktop={desktop}/>}>{children}</PersistentSiteWorkspace></SubscriptionLabelProvider></BeatPreviewPlayerProvider>{!desktop?<><CustomerServiceInterestTracker /><SmartHelpLayer /><SupportChatWidget userId={session?.sub??null}/><ReferralWelcome />{process.env.GROWTH_ANALYTICS_ENABLED === "true" ? <GrowthTracker /> : null}</>:null}</body>
+      <body suppressHydrationWarning><PrivateWorkspaceBoundary accountId={session?.sub}/>{!desktop?<PublicNoScriptInformation/>:null}<BeatPreviewPlayerProvider><MediaFocus/><SubscriptionLabelProvider label={subscriptionLabel}><PersistentSiteWorkspace key={session?.sub||"guest"} desktop={desktop} user={session} header={<SiteHeader user={session} desktop={desktop}/>}>{children}</PersistentSiteWorkspace></SubscriptionLabelProvider></BeatPreviewPlayerProvider>{!desktop?<><CustomerServiceInterestTracker /><SmartHelpLayer /><SupportChatWidget userId={session?.sub??null}/><ReferralWelcome />{process.env.GROWTH_ANALYTICS_ENABLED === "true" ? <GrowthTracker /> : null}</>:null}</body>
     </html>
   );
 }

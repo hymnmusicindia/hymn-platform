@@ -1,0 +1,21 @@
+'use client';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import type { Notification } from '@/lib/types';
+import { notificationCategory, safeNotificationHref } from '@/lib/notification-context';
+import { customerMessage } from '@/lib/customer-message';
+import { workspaceMatch } from '@/lib/workspace-search';
+import { WorkspaceRecords } from './workspace-records';
+
+export function NotificationInbox({ items, onChanged, externalSearch = '' }: { items: Notification[]; onChanged: (ids:number[])=>void; externalSearch?:string }) {
+  const router=useRouter(),[category,setCategory]=useState('all'),[unread,setUnread]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+  const rows=items.filter(row=>(category==='all'||notificationCategory(row)===category)&&(!unread||!row.readAt)&&workspaceMatch(externalSearch,`${row.title} ${row.body}`)>0);
+  async function mark(ids:number[]){if(busy)return;setBusy(true);setError('');setNotice('');try{const response=await fetch('/api/notifications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'mark-selected-read',ids})});const body=await response.json();if(!response.ok)throw Error(body.error||'Notifications could not update.');onChanged(body.updated);setNotice(`${body.updated.length} notifications marked read.${body.notUpdated?' Some selected records were no longer available.':''}`);return true;}catch(cause){setError(cause instanceof Error?cause.message:'Could not update notifications.');return false;}finally{setBusy(false);}}
+  return <div>{error&&<p role="alert" className="workspace-error">{error}</p>}{notice&&<p role="status" className="workspace-caption">{notice}</p>}
+    <WorkspaceRecords rows={rows} noun="loaded notifications" viewKey="customer-notification-inbox" rowKey={row=>row.id} searchText={row=>`${row.title} ${row.body} ${notificationCategory(row)}`} searchPlaceholder="Find an update or record" initialSort="date" actions={<><label className="text-xs">Category <select className="field" value={category} onChange={event=>setCategory(event.target.value)}><option value="all">All updates</option>{[...new Set(items.map(notificationCategory))].map(value=><option key={value}>{value}</option>)}</select></label><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={unread} onChange={event=>setUnread(event.target.checked)}/>Unread only</label></>}
+      bulkActions={(selected,clear)=><button type="button" disabled={busy||!selected.some(row=>!row.readAt)} onClick={()=>void mark(selected.filter(row=>!row.readAt).map(row=>row.id)).then(success=>{if(success)clear();})}>{busy?'Updating...':'Mark selected read'}</button>}
+      detail={row=>({title:customerMessage(row.title),description:notificationCategory(row),href:safeNotificationHref(row.href)?row.href!:undefined,content:<><p className="py-4 text-sm leading-7">{customerMessage(row.body)}</p><p className="workspace-caption">{row.priority==='high'?'High priority. ':''}{new Date(row.createdAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>{!row.readAt&&<button type="button" className="btn-outline" disabled={busy} onClick={()=>void mark([row.id])}>Mark read</button>}</>})}
+      columns={[{key:'title',label:'Update',primary:true,value:row=>row.title,render:row=><><strong>{customerMessage(row.title)}</strong><small>{notificationCategory(row)}</small></>},{key:'status',label:'State',value:row=>row.readAt?'read':'unread',render:row=><span className="status-pill">{row.readAt?'Read':'Unread'}{row.priority==='high'?' / High priority':''}</span>},{key:'date',label:'Received',value:row=>Date.parse(row.createdAt),render:row=>new Date(row.createdAt).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})},{key:'open',label:'Next step',render:row=>safeNotificationHref(row.href)?<button className="btn-outline" onClick={()=>{void (async()=>{if(!row.readAt)await mark([row.id]);router.push(row.href!);})();}}>{row.actionLabel||'Open record'}</button>:'Read update'}]}/>
+    <p className="workspace-caption">Filters apply to loaded updates. Account and security alerts remain labeled separately. <a href="/studio?tab=settings">Manage communication preferences</a></p>
+  </div>;
+}

@@ -40,6 +40,7 @@ const AdminTeamAccessManager = dynamic(() => import("@/components/admin-team-acc
 import overviewStyles from "./dashboard-overview.module.css";
 import { AdminManualCron } from "./admin-manual-cron";
 import { OverviewPanel, OverviewPipeline } from "./simplified-dashboard-home";
+import {RecordRelationships} from "./record-relationships";
 import { AdminCommandOverview } from "./admin-command-overview";
 import { adminNavigation, adminModuleAllowed } from "@/lib/admin-workspace-navigation";
 import { AdminModuleToolbar } from "@/components/admin-module-toolbar";
@@ -1452,7 +1453,7 @@ export function AdminControlCenter({
                     </div>
                   ) : null}
                 </div> : null}
-                <details key={`qc-evidence:${selectedRelease.id}`} className={operationsStyles.auditDisclosure}><summary>QC evidence</summary><DistributionAutomationInsight release={selectedRelease}/></details>
+                <RecordRelationships key={`relations:${selectedRelease.id}`} kind="release" id={selectedRelease.id}/><details key={`qc-evidence:${selectedRelease.id}`} className={operationsStyles.auditDisclosure}><summary>QC evidence</summary><DistributionAutomationInsight release={selectedRelease}/></details>
                 <details key={`submission-history:${selectedRelease.id}`} className={operationsStyles.auditDisclosure}><summary>Submission history</summary><ReleaseSubmissionHistory releaseId={selectedRelease.id} admin /></details>
 
                 {reviewTab === "tracks" ? <div className="grid gap-3">

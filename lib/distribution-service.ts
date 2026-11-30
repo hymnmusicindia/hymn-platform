@@ -368,13 +368,21 @@ async function submitLockedRelease(releaseId: number, options: { actorId?: numbe
   const payload = amendment ? artistAmendmentPayload(originalPayload, amendment, (release.originalReleaseDate || release.releaseDate).slice(0, 10)) : originalPayload;
   const previousAttempt = options.correctionReingest ? await ensureCurrentDireNoteAttempt(releaseId) : null;
   const validation = validationResult(payload, { ...options, replaceProviderIdentifiers: Boolean(options.correctionReingest) });
+  let preflightCapacityError: (Error & {code:string;retryAfterSeconds:number}) | null = null;
   if (validation.ok) {
     // Avoid repeatedly checking an album's first artists when the shared budget
     // cannot cover its mapping batch. Each actual request still reserves its slot.
     const artists = [...payload.artists, ...(payload.featuring_artists ?? []), ...payload.tracks.flatMap(track => [...(track.artists ?? []), ...(track.featuring_artists ?? [])])];
     const uniqueArtists = new Set(artists.map(artist => artist.name.trim().toLocaleLowerCase())).size;
-    await reserveDireNoteRequest('content_ingestion', releaseId, options.actorId, { headroom: uniqueArtists * 2 + 1, reserve: false });
-    validation.issues.push(...await getArtistProvisionIssues(payload));
+    try {
+      await reserveDireNoteRequest('content_ingestion', releaseId, options.actorId, { headroom: uniqueArtists * 2 + 1, reserve: false });
+      validation.issues.push(...await getArtistProvisionIssues(payload));
+    } catch (error) {
+      if (!isDireNoteRateLimit(error) || amendment || !['approved','queued_for_distribution'].includes(release.status)) throw error;
+      // Keep a capacity-only preflight failure on the existing deferred-attempt
+      // path below. Retry must perform all artist checks before any transport.
+      preflightCapacityError = error;
+    }
     validation.ok = validation.issues.length === 0;
   }
   const redactedPayload = redactDireNotePayload(payload);
@@ -414,7 +422,7 @@ async function submitLockedRelease(releaseId: number, options: { actorId?: numbe
     // The reviewed amendment carries a separate, initially unbound artist identity.
     // Check all unchanged mappings against their existing snapshots; never update
     // the historical provider artist to the corrected Spotify URL.
-    await verifyReleaseArtistMappings(release.userId, releaseId, amendment ? originalPayload : payload, options.actorId, amendment && !amendment.wizard ? [amendment.card.id] : []);
+    if (!preflightCapacityError) await verifyReleaseArtistMappings(release.userId, releaseId, amendment ? originalPayload : payload, options.actorId, amendment && !amendment.wizard ? [amendment.card.id] : []);
   } catch (error) {
     const reason = error instanceof Error ? error.message : "Artist mapping needs review before delivery.";
     await flagArtistMappingReview({ releaseId, name: displayName(release), message: reason });
@@ -470,6 +478,7 @@ async function submitLockedRelease(releaseId: number, options: { actorId?: numbe
   // can mistake it for an arbitrary CSS utility while scanning TypeScript.
   const correlationId = `DNM_SUB_${new Date().toISOString().replaceAll("-", "").replaceAll(":", "").replaceAll(".", "").replace("T", "").replace("Z", "").slice(0, 14)}_${claim.attempt.id}`;
   try {
+    if (preflightCapacityError) throw preflightCapacityError;
     // Every operation after claiming must be guarded: a local preparation
     // failure must not strand an attempt as an unresolved network request.
     await snapshotTrackContributions(claim.attempt.id, releaseId);

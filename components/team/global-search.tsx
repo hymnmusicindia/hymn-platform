@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "next/link";
+import type {WorkspacePreferences} from '@/lib/workspace-preferences-policy';
+import {workspaceKey} from '@/lib/workspace-record-policy';
 import { workspaceMatch, rankWorkspaceItems } from "@/lib/workspace-search";
 import { Search } from "lucide-react";
 import styles from "./global-search.module.css";
@@ -18,7 +20,7 @@ const kindLabel: Record<string, string> = {
   member: "Team member",
 };
 
-export function TeamGlobalSearch({ api, commands = [], onCreateTask }: { api: Api; commands?: Result[]; onCreateTask?: () => void }) {
+export function TeamGlobalSearch({ api, commands = [], onCreateTask, workspaceId = "current" }: { workspaceId?:string; api: Api; commands?: Result[]; onCreateTask?: () => void }) {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Result[]>([]);
   const [loading, setLoading] = useState(false);
@@ -29,7 +31,11 @@ export function TeamGlobalSearch({ api, commands = [], onCreateTask }: { api: Ap
   const matches = (title: string) => workspaceMatch(query,title)>0;
   const commandItems = rankWorkspaceItems(commands,query,item=>item.title+' '+item.detail).sort((a,b)=>query.trim()?0:recent.indexOf(b.id)-recent.indexOf(a.id));
   const results = [...(onCreateTask && matches('Create task') ? [{ id: 'create-task', kind: 'command', title: 'Create task', detail: 'Start a new delegated task', href: '#' }] : []), ...commandItems, ...items];
-  useEffect(() => { try { const saved: unknown = JSON.parse(localStorage.getItem('hymn-team-command-history') || '[]'); if (Array.isArray(saved)) setRecent(saved.filter((value): value is string => typeof value === 'string').slice(0, 6)); } catch {} }, []);
+  const commandHistory=useRef<WorkspacePreferences|null>(null),[historyNotice,setHistoryNotice]=useState('');
+  const historyNamespace=workspaceKey(workspaceId,'team-command-history',[]);
+  useEffect(()=>{try{localStorage.removeItem('hymn-team-command-history');}catch{}},[]);
+  useEffect(()=>{if(!open)return;const abort=new AbortController();fetch(`/api/workspace-preferences/${historyNamespace}`,{cache:'no-store',signal:abort.signal}).then(async response=>{const body=await response.json();if(!response.ok)throw Error();return body;}).then(body=>{commandHistory.current=body;setRecent(body.commands||[]);setHistoryNotice('');}).catch(()=>{if(!abort.signal.aborted)setHistoryNotice('Recent tools are available for this session; saved history could not load.');});return()=>abort.abort();},[open,historyNamespace]);
+  function rememberCommand(id:string){const next=[...recent.filter(value=>value!==id),id].slice(-6);setRecent(next);const previous=commandHistory.current;if(!previous)return;void fetch(`/api/workspace-preferences/${historyNamespace}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...previous,commands:next})}).then(async response=>{const body=await response.json();if(!response.ok)throw Error();commandHistory.current=body;setHistoryNotice('');}).catch(()=>setHistoryNotice('Recent tools could not save. Reopen search to reload your saved history.'));}
   const input = useRef<HTMLInputElement>(null);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
   const listId = "team-global-search-results";
@@ -116,7 +122,7 @@ export function TeamGlobalSearch({ api, commands = [], onCreateTask }: { api: Ap
     <kbd>Ctrl K</kbd>
     {open ? <div id={listId} className={styles.results} role="listbox" aria-label="Search results">
       {loading ? <p role="status">Searching…</p> : null}
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+      {error ? <p className={styles.error} role="alert">{error}</p> : null}{historyNotice&&<p role="status">{historyNotice}</p>}
       {!loading && !error && !results.length ? <p>No accessible workspaces or records matched that search.</p> : null}
       {results.map((item, index) => <Link
         key={`${item.kind}:${item.id}`}
@@ -127,7 +133,7 @@ export function TeamGlobalSearch({ api, commands = [], onCreateTask }: { api: Ap
         aria-selected={active === index}
         onMouseEnter={() => setActive(index)}
         onKeyDown={onKeyDown}
-        onClick={event => { setOpen(false); if (item.id === 'create-task') { event.preventDefault(); onCreateTask?.(); } else if (item.kind === 'command') { const next = [...recent.filter(id => id !== item.id), item.id].slice(-6); setRecent(next); try { localStorage.setItem('hymn-team-command-history', JSON.stringify(next)); } catch {} } }}
+        onClick={event => { setOpen(false); if (item.id === 'create-task') { event.preventDefault(); onCreateTask?.(); } else if (item.kind === 'command') { rememberCommand(item.id); } }}
       >
         <span className={styles.kind}>{kindLabel[item.kind] || "Record"}</span>
         <span className={styles.copy}><strong>{item.title}</strong><small>{item.detail}</small></span>

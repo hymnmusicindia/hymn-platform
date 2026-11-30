@@ -7,6 +7,7 @@ import {indiaDay} from '../../lib/team/performance-model';
 import {roleTemplates} from '../../lib/team/policy';
 async function main(){
 assert.equal(process.env.DATABASE_URL,'postgresql://fixture:fixture@127.0.0.1:55481/customer_fixture');
+await prisma.growthRewardPolicy.upsert({where:{id:1},create:{id:1},update:{}});
 const admin=await prisma.user.findUnique({where:{email:'ui-admin@audit.fixture.invalid'}})||await prisma.user.create({data:{name:'UI Audit Administrator',email:'ui-admin@audit.fixture.invalid',googleId:'ui-audit-admin',role:'ADMIN'}});
 const role=await prisma.adminRole.upsert({where:{key:'super_admin'},create:{key:'super_admin',name:'Super administrator'},update:{}});
 for(const key of ALL_ADMIN_PERMISSIONS){const permission=await prisma.adminPermission.upsert({where:{key},create:{key},update:{}});await prisma.adminRolePermission.upsert({where:{roleId_permissionId:{roleId:role.id,permissionId:permission.id}},create:{roleId:role.id,permissionId:permission.id},update:{}});}

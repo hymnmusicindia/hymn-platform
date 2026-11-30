@@ -2,6 +2,7 @@
 import { isAdminAuthority } from "@/lib/admin-role-policy";
 import styles from "./admin-user-directory.module.css";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, Loader2, ShieldCheck, UserRound, UsersRound, X } from "lucide-react";
 import { AdminUserDrawer } from "@/components/admin-user-drawer";
@@ -26,11 +27,12 @@ export function AdminUserManagement({ initialUsers, releaseCounts, latestActivit
   const [users, setUsers] = useState(initialUsers);
   const [directorySearch, setDirectorySearch] = useState("");
   const [detailsVersion, setDetailsVersion] = useState(0);
+  const requestedUserId=useSearchParams().get("userId");
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   useEffect(() => {
-    const read = () => { const id=Number(new URLSearchParams(window.location.search).get("userId")); setSelectedUserId(initialUsers.some(user=>user.id===id)?id:null); };
+    const read = () => { const id=Number(new URLSearchParams(window.location.search).get("userId")); setSelectedUserId(Number.isSafeInteger(id)&&id>0&&id<=2147483647?id:null); };
     read(); window.addEventListener("popstate",read); return()=>window.removeEventListener("popstate",read);
-  }, [initialUsers]);
+  }, [requestedUserId]);
   function openUser(id: number | null) { setSelectedUserId(id); const url=new URL(window.location.href); if(id)url.searchParams.set("userId",String(id));else url.searchParams.delete("userId");window.history.pushState({},"",url); }
 
   const [access, setAccess] = useState<AccessData>({ roles: [], memberships: [], legacyAdmins: [] });
@@ -114,7 +116,7 @@ export function AdminUserManagement({ initialUsers, releaseCounts, latestActivit
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[["Total users", counts.all], ["Producers", counts.producers], ["Admin members", counts.admins], ["Restricted", counts.restricted]].map(([label, value]) => <div key={label} className="metric-card p-4"><p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">{label}</p><p className="mt-2 text-2xl font-semibold">{value}</p></div>)}</div></>
     <div className="surface-card p-4 sm:p-5"><label className="mb-4 grid gap-2 text-sm font-semibold">Search users<input type="search" className="field" placeholder="Name, email, account ID or administrator role" value={directorySearch} onChange={event=>setDirectorySearch(event.target.value)}/></label><div className="grid gap-3 sm:grid-cols-[1fr,1fr,auto]"><select className="field" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} aria-label="Filter by access"><option value="all">All access</option><option value="customer">Artist</option><option value="producer">Producer</option><option value="admin">Any administrator</option>{access.roles.map((role) => <option key={role.key} value={role.key}>{role.name}</option>)}</select><select className="field" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter by account status"><option value="all">All statuses</option><option value="active">Good standing</option><option value="paused">Paused</option><option value="under_review">Under review</option><option value="suspended">Suspended</option><option value="deletion_scheduled">Deletion scheduled</option><option value="banned">Banned</option></select><button type="button" className="btn-outline" onClick={() => { onResetSearch?.(); setDirectorySearch(""); setRoleFilter("all"); setStatusFilter("all"); }}>Reset</button></div><div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted"><span>{visibleUsers.length} of {users.length} users</span><span>{loadingAccess ? "Loading administrator roles..." : `${access.roles.length} administrator roles available`}</span></div></div>
     {notice ? <div role="status" className={`flex items-start justify-between gap-3 rounded-xl border p-4 text-sm ${notice.kind === "error" ? "border-red-400/30 bg-red-500/10" : "border-emerald-400/30 bg-emerald-500/10"}`}><span>{notice.text}</span><button type="button" className="rounded-lg p-1" aria-label="Dismiss message" onClick={() => setNotice(null)}><X className="h-4 w-4"/></button></div> : null}
-    <WorkspaceRecords searchable={false} rows={visibleUsers} rowKey={user=>user.id} searchText={user=>`${user.name} ${user.email} ${user.id}`} noun="users" searchPlaceholder="Search directory" columns={[
+    <WorkspaceRecords exportable viewKey="admin-users" searchable={false} rows={visibleUsers} rowKey={user=>user.id} searchText={user=>`${user.name} ${user.email} ${user.id}`} noun="users" searchPlaceholder="Search directory" columns={[
       {key:"identity",label:"User",primary:true,value:user=>user.name,render:user=><div className="record-identity"><UserAvatar user={user}/><div><strong>{user.name}</strong><small>{user.email}</small></div></div>},
       {key:"role",label:"Workspace",value:user=>user.role,render:user=><span className="status-pill">{membershipByUser.get(user.id)?.active?membershipByUser.get(user.id)?.roleName:user.role==="customer"?"Artist":user.role}</span>},
       {key:"status",label:"Account",value:user=>user.status||"active",render:user=><span className="status-pill">{accountLabel(user.status)}</span>},

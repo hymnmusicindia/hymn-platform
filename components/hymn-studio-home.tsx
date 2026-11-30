@@ -1,5 +1,7 @@
 "use client";
 import Link from 'next/link';
+import {WorkspaceLayout} from './workspace-layout';
+import {PersonalWorkspace} from './personal-workspace';
 import { ArrowRight, ArrowUpRight, Bell, Disc3, Headphones, Music2, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Beat, Notification, Release, User } from '@/lib/types';
@@ -42,7 +44,8 @@ export function HymnStudioHome({ user, releases, notifications, projects = [], p
     <header className={s.heading}><div><p className={s.eyebrow}>{producer ? 'Your producer workspace' : 'Your creative workspace'}</p><h1>Good to see you, {user.name.split(' ')[0]}.</h1><p>{producer ? 'Your catalogue, customers and next big idea.' : 'Everything you need to take your music further.'}</p></div><span>Let’s make something great.</span></header>
     {Object.entries(errors).filter(([key]) => ['payout','notifications'].includes(key)).map(([key,message]) => <div className={s.notice} role="alert" key={key}>{message}{onRetry && <button type="button" onClick={onRetry} style={{marginLeft:8,border:0,background:'transparent',color:'var(--studio-accent)'}}>Retry</button>}</div>)}
     <section className={s.metrics} aria-label="Studio quick stats">{metrics.map(metric => <div className={s.metric} key={metric.label}><span>{metric.icon}{metric.label}</span><strong>{metric.value}</strong><small>{metric.detail}</small></div>)}</section>
-    <div className={s.overviewGrid}>
+    <PersonalWorkspace key={user.id}/>
+    <WorkspaceLayout key={user.id} namespace={producer?"producer-home-layout":"artist-home-layout"} labels={["Music & tools","Updates & next steps"]}>
       <div className={s.stack}>
         <section className={s.feature}><div><p>MAKE YOUR NEXT MOVE</p><h2>{producer ? 'Make room for your next hit.' : 'From an idea to your next release.'}</h2><p>{producer ? 'Upload your sound. Set your terms. Build your music business.' : 'Find your sound, finish your master and get your music out into the world.'}</p>{producer ? <a href="/producer/dashboard?tab=upload">Upload a beat <ArrowRight size={14}/></a> : <Link prefetch={false} href="/distribution/start">Create a release <ArrowRight size={14}/></Link>}</div><div className={s.featureArt} aria-hidden="true"><span><Music2/></span></div></section>
         <StudioPanel title="Quick tools"><div className={s.quickTools}>{studioTools.map(tool => <Link prefetch={false} key={tool.title} href={tool.href}><StudioIcon name={tool.icon}/><strong>{tool.title}</strong><small>{tool.detail}</small></Link>)}</div></StudioPanel>
@@ -54,6 +57,6 @@ export function HymnStudioHome({ user, releases, notifications, projects = [], p
         {!producer && <StudioPanel title="Release pipeline" href="/dashboard/releases"><div className={s.progress}>{stages.map(stage => <span key={stage.label} style={{width:`${releases.length ? stage.count/releases.length*100 : 0}%`,background:stage.color}}/>)}</div><div className={s.legend}>{stages.map(stage => <span key={stage.label}><i style={{background:stage.color}}/>{stage.label}<b>{stage.count}</b></span>)}</div></StudioPanel>}
         {!producer && <StudioPanel title="Your workspace"><div className={s.record}><div><strong>{plan || 'No active plan'}</strong><small>{purchaseCount ?? 0} beat purchases in your library</small></div><Link prefetch={false} href="/studio?tab=subscription">Manage ↗</Link></div><div className={s.record}><div><strong>Mixing & mastering</strong><small>{projectsError ? 'Projects could not be loaded' : `${activeProjects.length} active projects`}</small></div><Link prefetch={false} href="/studio?view=projects">Open ↗</Link></div></StudioPanel>}
       </aside>
-    </div>
+    </WorkspaceLayout>
   </div>;
 }

@@ -1,10 +1,11 @@
 "use client";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Menu, Search, ShieldCheck, X } from "lucide-react";
 import { adminNavigation } from "@/lib/admin-workspace-navigation";
 import { adminRoleGuidance } from "@/lib/admin-role-policy";
+import { WorkspaceCommandPalette } from "./workspace-command-palette";
 import { AdminNavigationGroups } from "./admin-navigation-groups";
 import { adminModuleKey } from "@/lib/navigation-sections";
 import { InternalWorkspaceSwitcher } from "./internal-workspace-switcher";
@@ -19,7 +20,7 @@ export function AdminPortalLayout({ children, permissions, role = "unassigned", 
     void refresh(); const timer = setInterval(() => void refresh(), 30000); window.addEventListener('focus', refresh);
     return () => { active = false; clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [permissions]);
-  const pathname = usePathname(), query = useSearchParams();
+  const pathname = usePathname(), query = useSearchParams(), router=useRouter();
   const [collapsed, setCollapsed] = useState(false), [mobile, setMobile] = useState(false), [search, setSearch] = useState(""); const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => { const saved = localStorage.getItem("hymn-admin-sidebar"); setCollapsed(saved === "collapsed"); }, []);
   useEffect(() => { setMobile(false); }, [pathname, query]);
@@ -28,7 +29,7 @@ export function AdminPortalLayout({ children, permissions, role = "unassigned", 
     window.addEventListener("hymn-toggle-navigation", toggle);
     return () => window.removeEventListener("hymn-toggle-navigation", toggle);
   }, []);
-  useEffect(() => { const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); setCollapsed(false); if (innerWidth <= 1000) setMobile(true); requestAnimationFrame(() => searchRef.current?.focus()); } if (e.key === "Escape") setMobile(false); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, []);
+
   if (pathname === "/admin/login") return children;
   if (!permissions.length) return <section className={styles.denied}><ShieldCheck /><h1>Admin Workspace access required</h1><p>An active platform administrator role is required. Team OS membership does not grant admin access.</p><Link href="/admin/login">Sign in as administrator</Link><Link href="/team">Return to Team OS</Link></section>;
   const nav = adminNavigation(permissions).map(n => ({ ...n, href: n.href || `/admin?tab=${n.key}` }));
@@ -37,6 +38,6 @@ export function AdminPortalLayout({ children, permissions, role = "unassigned", 
   return <div className={`${team.workspace} ${styles.workspace} ${collapsed ? team.collapsed : ""}`} data-admin-workspace data-dashboard-surface="admin">
     {mobile ? <button className={styles.backdrop} aria-label="Close admin navigation" onClick={() => setMobile(false)} /> : null}
     <aside data-dashboard-sidebar className={`${team.sidebar} ${styles.sidebar} ${mobile ? team.mobileOpen : ""}`}><button className={team.railClose} aria-label="Close navigation" onClick={() => setMobile(false)}><X size={18} /></button><div className={styles.switcher}><InternalWorkspaceSwitcher current="admin" name="HYMN Admin OS" /></div><div data-dashboard-search className={styles.finder}><Search size={15} /><input ref={searchRef} aria-label="Find admin module" placeholder="Find a module · ⌘K" value={search} onChange={e => { setSearch(e.target.value); setCollapsed(false); }} /></div><nav aria-label="Admin workspace"><AdminNavigationGroups items={nav} active={active} search={search} counts={counts}/></nav><Link href="/" className={team.return}><ArrowUpRight size={16} /><span>Back to HYMN</span></Link></aside>
-    <div data-dashboard-main className={team.main}><header className={team.topbar}><button className={team.mobileMenu} aria-label="Open admin navigation" onClick={() => setMobile(true)}><Menu size={20} /></button><div><span className={team.eyebrow}>Admin Workspace / {current?.group}</span><p>{current?.label || "Administration"}</p></div><div className={styles.identity}><ShieldCheck size={16} /><div><strong>{name}</strong><span>{role.replaceAll("_", " ")} · {permissions.length} permissions</span></div></div></header><div data-dashboard-content className={`${team.content} ${styles.content}`}><div className={styles.access}><ShieldCheck size={15} /><p><strong>{guidance?.purpose || "Explicit administrator permissions"}</strong> {guidance?.boundary || "Only the modules and actions assigned to your role are available."}</p>{permissions.includes("system.manage") ? <Link href="/admin?tab=team">View access map</Link> : null}</div>{children}</div></div>
+    <div data-dashboard-main className={team.main}><header className={team.topbar}><button className={team.mobileMenu} aria-label="Open admin navigation" onClick={() => setMobile(true)}><Menu size={20} /></button><div><span className={team.eyebrow}>Admin Workspace / {current?.group}</span><p>{current?.label || "Administration"}</p></div><WorkspaceCommandPalette commands={nav.map(item=>({id:item.key,title:item.label,detail:item.group,href:item.href}))} recordEndpoint="/api/admin/search" onSelect={id=>{const item=nav.find(value=>value.key===id);if(item)router.push(item.href);}}/><div className={styles.identity}><ShieldCheck size={16} /><div><strong>{name}</strong><span>{role.replaceAll("_", " ")} · {permissions.length} permissions</span></div></div></header><div data-dashboard-content className={`${team.content} ${styles.content}`}><div className={styles.access}><ShieldCheck size={15} /><p><strong>{guidance?.purpose || "Explicit administrator permissions"}</strong> {guidance?.boundary || "Only the modules and actions assigned to your role are available."}</p>{permissions.includes("system.manage") ? <Link href="/admin?tab=team">View access map</Link> : null}</div>{children}</div></div>
   </div>;
 }

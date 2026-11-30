@@ -1,3 +1,5 @@
+> Continuation: see [the all-phase delivery report](product-transformation-all-phases.md) for the subsequent platform-wide work and requirement-by-requirement verification. This file preserves the first delivery baseline.
+
 # HYMN product transformation: first integrated delivery
 
 Date: 30 November 2026. Branch: `main`.

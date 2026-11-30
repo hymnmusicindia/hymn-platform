@@ -1,0 +1,192 @@
+{
+  "deliveryDate": "2026-12-01",
+  "baseCommit": "9637e4788e5cf1d3d52dc35706a66a0152599f2b",
+  "build": {
+    "startedAt": "2026-11-30T15:03:47.018Z",
+    "endedAt": "2026-11-30T15:12:36.485Z",
+    "exitCode": 0,
+    "signal": null
+  },
+  "generatedPages": 401,
+  "inventory": {
+    "entries": 533,
+    "pages": 121,
+    "apis": 412,
+    "workspaceModules": 68
+  },
+  "customerSweep": {
+    "routes": 54,
+    "views": 108,
+    "renderFailures": 0,
+    "apiErrors": 0,
+    "overflow": 0,
+    "unnamedControls": 0,
+    "externalImageAffectedViews": 2
+  },
+  "sitewideSweep": {
+    "roleRouteEntries": 208,
+    "widths": [
+      320,
+      390,
+      1440
+    ],
+    "renderFailures": 0,
+    "overflow": 0,
+    "unnamedControls": 0,
+    "externalImageAffectedEntries": 39
+  },
+  "limitations": [
+    "External images.unsplash.com availability unverified in production",
+    "Read-only route sweeps do not exercise every administrative mutation",
+    "Local performance samples are not controlled production benchmarks",
+    "No hosting deployment claimed"
+  ],
+  "performance": [
+    {
+      "name": "curator",
+      "path": "/dashboard/playlists?reviewView=curator",
+      "measurement": {
+        "domContentLoadedMs": 307,
+        "resources": 58,
+        "scriptBytes": 290241
+      },
+      "views": [
+        {
+          "width": 1440,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "overflow": false
+        }
+      ],
+      "errors": []
+    },
+    {
+      "name": "customer",
+      "path": "/studio",
+      "measurement": {
+        "domContentLoadedMs": 360,
+        "resources": 86,
+        "scriptBytes": 377354
+      },
+      "views": [
+        {
+          "width": 1440,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "overflow": false
+        }
+      ],
+      "errors": []
+    },
+    {
+      "name": "admin",
+      "path": "/admin/playlist-reviews?reviewView=curator",
+      "measurement": {
+        "domContentLoadedMs": 271,
+        "resources": 69,
+        "scriptBytes": 381667
+      },
+      "views": [
+        {
+          "width": 1440,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "overflow": false
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "sourceSha256": {
+    "app/(admin)/admin/studio/orders/[id]/page.tsx": "527a9a294e62f6a66436257d6321ad7c1756a1d0faee5004a661edeed9eecbdd",
+    "app/(authenticated)/calendar/page.tsx": "7031e15531a0125f9164805982dbe4084e82637cf15bf8f4c1464201cdc5b362",
+    "app/api/admin/record-context/route.ts": "caedb98fa90e8848236f5f7f05218a84f654e554a6184f152fac1b59730d089b",
+    "app/api/admin/search/route.ts": "fa47ea198c713020130c99b1101526c3457faabed4629f5dc958a152b005e1cd",
+    "app/api/admin/users/[id]/workspace/route.ts": "daaaef36bab33a97fd0f2ce6ea28bc50da3c6eaec3f9c4716d88fa246497c112",
+    "app/api/notifications/route.ts": "f59fd5c9057769d80a29a4bca92175a95d6a23093683c8cb93b0b6370c920e8a",
+    "app/api/personal-workspace/route.ts": "8da185fe7939c156fceeef7318d1bde366cf18d513be2726c80709dd0c4d09f2",
+    "app/api/support-tickets/route.ts": "ce2d984381d46fbfe4c4106ee222baeb2415b1516339acd4c57b65cf9504ddef",
+    "app/api/workspace-preferences/[namespace]/route.ts": "4a64e4aefa95dfed078c377aed7376aa8081ab98bc0d1eadd54645c719c847b7",
+    "app/layout.tsx": "3bb4bc0cb9b9edfdd72fc4b735ac6f904e487e2d38efce580f3f769e6b0c44a2",
+    "app/styles/studio-conversation.css": "1f3702c683582b0a200a3573bcd56b414c8166a88264110c70075dd00dda70e7",
+    "components/admin-control-center.tsx": "3a7799aaf2073c36bf6a862a8f5294c9bec99ee3730bfe1de66ca5435bb1e3e3",
+    "components/admin-portal-layout.tsx": "6cd5c96c5dfab4fd7a40c54c428d4a33bef68369dcb805f80bcbc467a4aa4dcd",
+    "components/admin-revenue-workspace.tsx": "c6012472deb1706927ec93f95ab43a8f52cfd0932ff657083f55c9dcce71e07d",
+    "components/admin-user-management.tsx": "9ce653a5ca73e77163123a72d0a6ed867dc9ed99a982ea5dd06b3bbe6b630e78",
+    "components/admin-user-workspace.tsx": "59c2c859175f6c8ee30f339dc8bcc7974e3e4568e4a0ceae314b000dfc6c816b",
+    "components/admin-webhook-workspace.tsx": "c91709124b47d3957a5c6be0b1ee3c2d552cf5c6227ad06ea864c7837fb7ab8c",
+    "components/artist-journey.tsx": "de92fb261dcdd2e2483c149b0287e1f5f646c13fdb43de1e570f89517dcf60c9",
+    "components/beat-preview-player.tsx": "314a449374bd4d4afc7e02b935b344256e6c101a9c7dc6b2c68e6b21b9993f1c",
+    "components/customer-dashboard-shell.tsx": "f7206a0c1a1ead7a4768e7282356d45c4259c1a3cf66b57b4ab459154ccebc6c",
+    "components/dashboard-frame.tsx": "cf79cf5b3af1bf745d0f26dcfbf51e35e7b174a52760d2c04efc228cec11f3d1",
+    "components/distribution/track-metadata-overview.module.css": "855ccfcc6d66a1086920f0922cd62c3e93996cd2d606cebe0b6bddba1313d74c",
+    "components/distribution/track-metadata-overview.tsx": "4589dc9305d304ef0ff64111c19b9c2bb0a8c19b9b6b0b8a67963e2d3634f90c",
+    "components/hymn-studio-frame.tsx": "474d89cf933757ff91573599d7e6b02c50e143a3d5b09453579a58d8b6fe3ee2",
+    "components/hymn-studio-home.tsx": "30383383f106a1454a12fdbf2ae0b0c6ec2aec92c3420275777a966adfa4c08e",
+    "components/media-focus.tsx": "40c892f150b98a7b315b1a8ce87b02f2e94b5b880822ad106b237ff0bd622328",
+    "components/notification-inbox.tsx": "21c27a0832508c8058e2e6ad362ab5a48f174b7a553dacb9a4129202204c0cfd",
+    "components/personal-workspace.module.css": "bd9a610e76685c534afe1275504aa1cbbe5c07fc16c612abcdd2013ce43281ca",
+    "components/personal-workspace.tsx": "49c2da8505262cdfc0d9c2dfb9bc08906b0c07784d8fd5679bd64c78e419cb3e",
+    "components/playlist-review-desk.tsx": "5bcd62b5c175d158ad7ded16d2b32e1db34b4ab0dfbe43dcabd160aa30b9eedb",
+    "components/playlist-review-marketplace.css": "bae280f7e3d785014ecb184f1d194ac9b06ccbac6b2c40bd9b96e6d41fcc22a1",
+    "components/playlist-review-marketplace.tsx": "6459d010322ee9082a428179ede556c6c9d02bfcf07e4eb18b077a7c0a0987d9",
+    "components/playlist-submission-timeline.module.css": "c854365118fdbddc653531d508f11e9593ac373e9768867f30167183816c8ff2",
+    "components/playlist-submission-timeline.tsx": "3d35dca65b15a4d2125bc9f8ca6614a5aa13967365f2e8ff897e41413cae8c3b",
+    "components/private-workspace-boundary.tsx": "281606441ac20995ff99dbdbd4c94f7b07c90bda0b617a229a364cc30599de39",
+    "components/producer-dashboard-shell.tsx": "551cf373e0836503cf08549759a407b2bef276328b6a21cfb9e2a0b0dc1f71e2",
+    "components/record-drawer.module.css": "2bb85d00e3d332febd4bbf38d73ea0dabec84af1c56f89462eff2eaffd6cd2df",
+    "components/record-drawer.tsx": "a7c46b79a640c0c6b9e92bd1e1fbfe6badc2f588e87af1dfeac6b8a906849eee",
+    "components/record-relationships.module.css": "2ee05266b7b651001365949cb2b55ed2bffbaa9384e436b38b6fd99c727a9d37",
+    "components/record-relationships.tsx": "93c24ab036a273d86b97a2fe680cfa1d982265323173d3ccac28d3893d4f3668",
+    "components/release-form.tsx": "ba1c9ad7b4e979b423e6b013f399d4d877d01643d45d09e93a0a35cee1549845",
+    "components/release-plan-explorer.tsx": "021a4bca20d503b549035156e6673b5dfa5be85ce34c7327f2d6e45b05cb5d33",
+    "components/release-portal.tsx": "32a775b04f326cd3d99436105c22490889ad7d7326c1dd3825cc87c35d84a5c4",
+    "components/review-snippets.tsx": "4fba521f5e7eb783d30cf053ed28912693602b6ef9cb8bab13147d5c30b7e49c",
+    "components/site-header.tsx": "bc0a0ca82f22264ba8a0a49f5539fc9a65ee200c39c86644fe012b4bb66687a4",
+    "components/studio-audio-comment.tsx": "c288ab4fe310c19160e06bce78607529e70189e9db2dd8fd46ab342d422d0212",
+    "components/studio-audio-review.module.css": "47b2d71ba5e160fc6f9000007c3906d9c96adb24f1b2fa155bc027d602394d31",
+    "components/studio-audio-review.tsx": "f48c5e8c818863b55192fc110e9e0f0b69607478b3b59db6722414fd91741f51",
+    "components/studio-project-records.tsx": "e3594f3f5d62df370b13fcf8f25c56c28b81291685c98dc3c2109a0bea93ae4e",
+    "components/studio-workspace.tsx": "e31b58e4674e43b40acbfcc160d8ac9c5c08d0ac5b88c30ebf31b2903bde4577",
+    "components/support-workspace.tsx": "c00ff92c6b42f03d87a96f8009119113b52060fc2f3b3d2b92ded99d1215b36c",
+    "components/team/global-search.tsx": "2b18cbc524bea3ac5af388923b7b1d48d0cb896c6b5028f75f894e76dc20cbc3",
+    "components/team/workspace.tsx": "a5de45b316a974a9a47a15d580e901f52bbc0c8baca89823e16b4b0d04d1bc5e",
+    "components/use-record-saves.ts": "ad5655bcc5bbc608a6180f91ee1fde4d1574d4ef54678e545ca9c46f97f77e04",
+    "components/workspace-bookmarks.tsx": "5718a033bc13ddc87e25e36e2a0c592d2362baac5140251d79bd1182977b1d1c",
+    "components/workspace-command-palette.module.css": "e36b6363f4525edddbb81e1658ed0b0c5100c5e08a7a5320da920e5f109a8405",
+    "components/workspace-command-palette.tsx": "e3218ce6dab36ab5c6daac15977e46d4d0a32f6f0249bd055094c171fb4728ab",
+    "components/workspace-layout.module.css": "cde6934fbeb0b621e0b9eb7850344990f21d4da8e8a5374163aa9c4fb51817e1",
+    "components/workspace-layout.tsx": "2a8620546c64dcdf74592ddde1ab9cda73996fa197b9306aec3d2075d2696584",
+    "components/workspace-records.css": "b962c61980622345e2d6ae25ab26da0ff4e505d53a84bf254e00ca80ea900e2a",
+    "components/workspace-records.tsx": "40e32c6e4b86a76d68b229619d3431e54f8391d7c362e8c84b2c8acb00c20708",
+    "components/workspace-saved-views.tsx": "329dab29ff919c306083f268362518f7e775b6dda0143b08595840d4a5425fba",
+    "lib/admin-record-context.ts": "598603ee593143896278c7447fa60bccee61246b31beb40f4bf756198b9579c5",
+    "lib/audio-focus.ts": "a9b2ce9b58f2b0eae07dcb015eae9d252e45ac459ab561b7839c4e1fa6c985a5",
+    "lib/db.ts": "26aadaa9fcfd8bcfbde7df74a9f7042299d793b9a76b34aba7f03d03478bf5d2",
+    "lib/distribution-service.ts": "0045b409595ab97387f0f2eceb9e2464fbea4baa5ad4a29f3804bdd41774da06",
+    "lib/notification-context.ts": "7ef23c4dc253d9580f49f66bd4dc52049d7b11b7021d94107976b0458d31311a",
+    "lib/personal-workspace-policy.ts": "9fa7c3602c5aa11278e2bd46145d222ab6acf81269bd0ede5013da51cff86dfb",
+    "lib/personal-workspace.ts": "e4e9f60af1a69d12bdc99cc695a0a0889ab5e36801f8eb554a1754338bf71e54",
+    "lib/private-workspace-storage.ts": "7b70ba0364bc99c4a1dc63acc0f38185095ff64969162b64b3a4c97226a77d91",
+    "lib/routes.ts": "c460be8094e96df76a3b096942499008f4b9d2001eb1ba8e15d1e96211459577",
+    "lib/studio-audio-references.ts": "d02285ec06ee9db3583c690226a90a57069de96719937ee9bf7178120c66e34a",
+    "lib/studio-navigation.ts": "b0b59e3d79f656449381c9ac3b0c16a9e2c6fb7486d5322c360048bd938a60d8",
+    "lib/workspace-preferences-policy.ts": "6e4208ee886c5f3ef9dc5d0d78d4c0ac3512f2584e4480499e5b2c8683324da8",
+    "lib/workspace-preferences.ts": "26ad02c0166aaa650e924d9d413c84e53be0a994df20a3a969b788df463cc7fa",
+    "lib/workspace-record-policy.ts": "4ba0abe9c28d8876ec1f946b882246ea2545fab98a96a8ce4690c323849f11f6"
+  },
+  "screenshots": [
+    "docs/images/product-transformation/all-phases-calendar-390.png",
+    "docs/images/product-transformation/all-phases-studio-390.png",
+    "docs/images/product-transformation/all-phases-admin-relationships-1440.png"
+  ],
+  "postBuildChanges": [
+    "Removed one trailing blank line in workspace-preferences-policy.ts; no executable change."
+  ]
+}

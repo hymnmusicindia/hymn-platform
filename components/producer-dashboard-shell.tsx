@@ -20,6 +20,7 @@ import { BeatCard } from "@/components/beat-card";
 import { Beat, BeatPurchase, Notification, Order, Release, SupportTicket, User } from "@/lib/types";
 import { WorkspaceSwitcher } from "@/components/workspace-switcher";
 import { FirstLoginReferralPrompt } from "@/components/first-login-referral-prompt";
+import {validateBeatReadiness} from "@/lib/beat-readiness";
 import { WorkspaceRecords } from "@/components/workspace-records";
 import { normalizeBeatLicenseType } from "@/lib/beat-store";
 
@@ -359,11 +360,12 @@ export function ProducerDashboardShell({ user, beats, orders, earnings, finance,
               Showing {filteredCatalog.length} / {catalog.length} beats
             </div>
           </div>
-          <Link href="/producer/deliveries" className="btn-outline mb-4 inline-flex">Requested buyer files</Link><WorkspaceRecords searchable={false} rows={filteredCatalog} rowKey={beat=>beat.id} noun="beats" searchText={beat=>`${beat.title} ${beat.genre} ${beat.bpm} ${beat.status}`} searchPlaceholder="Search catalogue" columns={[
+          <Link href="/producer/deliveries" className="btn-outline mb-4 inline-flex">Requested buyer files</Link><WorkspaceRecords viewKey="producer-beat-catalogue" exportable searchable={false} rows={filteredCatalog} rowKey={beat=>beat.id} noun="beats" searchText={beat=>`${beat.title} ${beat.genre} ${beat.bpm} ${beat.status}`} searchPlaceholder="Search catalogue" columns={[
             {key:"beat",label:"Beat",primary:true,value:beat=>beat.title,render:beat=><div className="record-identity">{beat.artworkUrl?<img src={artworkPreviewUrl(beat.artworkUrl, 320)} alt=""/>:<span className="record-art"/>}<div><strong>{beat.title}</strong><small>{beat.genre} / {beat.bpm} BPM</small>{beat.reviewIssues?.reason&&<small style={{color:"var(--danger)"}}>{beat.reviewIssues.reason}</small>}</div></div>},
             {key:"status",label:"Review",value:beat=>beat.status||"",render:beat=><StatusPill label={beat.status||"DRAFT"}/>},
             {key:"price",label:"Starting price",value:beat=>beat.price,render:beat=>formatMoney(beat.generalPrice??beat.price)},
             {key:"listed",label:"Visibility",render:beat=>beat.enabled&&beat.status==="PUBLISHED"?"Published":"Not listed"},
+            {key:"readiness",label:"Listing checks",value:beat=>validateBeatReadiness({...beat,audioUrl:beat.fileUrl}).issues.length,render:beat=>{const checks=validateBeatReadiness({...beat,audioUrl:beat.fileUrl});return <details><summary>{checks.issues.length?`${checks.issues.length} required fields need attention`:"Required fields supplied"}</summary><p className="text-xs">These are listing-field checks. Review status and publication remain separate.</p><ul>{checks.issues.map((issue,index)=><li key={index}>{issue.message}</li>)}</ul><button type="button" className="btn-outline" onClick={()=>setEditingBeat(beat)}>Review listing</button></details>; }},
             {key:"actions",label:"Manage",render:beat=><div className="record-actions">{beat.previewUrl||beat.fileUrl?<a href={beat.previewUrl||beat.fileUrl} target="_blank" rel="noreferrer" className="btn-outline">Listen</a>:null}<button onClick={()=>setEditingBeat(beat)} className="btn-outline">Edit</button><button disabled={isPending||(!beat.enabled&&beat.status!=="PUBLISHED")} onClick={()=>handleBeatUpdate(beat,{enabled:!beat.enabled})} className="btn-outline">{beat.enabled?"Unlist":"Publish"}</button><button disabled={isPending} className="btn-outline" onClick={()=>setDeletingBeat(beat)}>Delete</button></div>}
           ]}/>
         </Panel>

@@ -13,7 +13,7 @@ const fixture = JSON.parse(readFileSync(`${root}/fixture.json`, 'utf8'));
 const live = fixture.releases.find((r: { status: string }) => r.status === 'LIVE').id;
 const draft = fixture.releases.find((r: { status: string }) => r.status === 'DRAFT').id;
 const routes = [
-  '/', '/dashboard', '/dashboard/releases', `/dashboard/releases/${live}`, `/dashboard/releases/${draft}`, `/dashboard/releases/${live}/qc-report`,
+  '/', '/calendar', '/artist-journey', '/dashboard', '/dashboard/releases', `/dashboard/releases/${live}`, `/dashboard/releases/${draft}`, `/dashboard/releases/${live}/qc-report`,
   '/audio-library', '/distribution/start', `/distribution/start?edit=${draft}`, '/analytics', '/dashboard/playlists', '/first-release',
   ...['promotions', 'content-id', 'collaborators', 'purchases', 'messages', 'support', 'settings', 'subscription', 'referral', 'account'].map(tab => `/dashboard?tab=${tab}`),
   '/payout', '/royalty-payouts', '/beat-store', `/beat-store/producers/${fixture.producerSlug}`, `/p/${fixture.producerSlug}`,

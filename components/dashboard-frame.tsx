@@ -3,6 +3,7 @@
 import { Bell, ChevronDown, ChevronUp, Command, Menu, PanelLeftClose, PanelLeftOpen, Search, X, Plus, Disc3, TrendingUp, Headphones, Store, LayoutGrid, Folder } from "lucide-react";
 import clsx from "clsx";
 import "@/app/styles/workspace-system.css";
+import {WorkspaceCommandPalette} from "@/components/workspace-command-palette";
 import { WorkspaceFooter } from "@/components/workspace-footer";
 import { WorkspaceDestinations } from "@/components/workspace-destinations";
 import { consistentWorkspaceNavigation, workspaceNavigation, workspaceGroupDestination } from "@/lib/workspace-navigation";
@@ -275,6 +276,7 @@ export function DashboardFrame<T extends string>({
           </div> : <div />}
           <div className="flex items-center gap-2">
             {!adminWorkspace && !setupMode ? <SubscriptionButton className="portal-upgrade" /> : null}
+            <WorkspaceCommandPalette commands={flatItems.map(item=>({id:String(item.key),title:item.label,detail:item.description,href:item.href}))} onSelect={id=>handleSelect(id as T)} recordEndpoint={adminWorkspace?"/api/admin/search":undefined}/>
             {workspaceAction}
             {quickActions && isOverview ? <div className="hidden items-center gap-2 xl:flex">{quickActions}</div> : null}
             <button type="button" className="dashboard-os-icon-button" aria-label={notificationCount ? `Notifications, ${notificationCount} unread` : "Notifications"} onClick={onNotificationsClick} disabled={!onNotificationsClick}>

@@ -896,6 +896,12 @@ export async function listAllSupportTickets() {
   return (rows as any[]).map(mapSupportTicket);
 }
 
+/** A bounded user-owned read-status update; no cross-account identifiers are returned. */
+export async function markSelectedNotificationsRead(userId:number,ids:number[]){
+  if(usesPostgresPrisma())return prisma.$transaction(async tx=>{const rows=await tx.notification.findMany({where:{userId,id:{in:ids}},select:{id:true}});await tx.notification.updateMany({where:{userId,id:{in:rows.map(row=>row.id)},readAt:null},data:{readAt:new Date()}});return rows.map(row=>row.id);});
+  const results=await Promise.all(ids.map(async id=>await markNotificationRead(userId,id)?id:null));return results.filter((id):id is number=>id!==null);
+}
+
 export async function createSupportTicket(input: { details?: import("@/lib/types").SupportDetails; userId: number; subject: string; message: string; category?: string; priority?: string; relatedReleaseId?: number | null; relatedPurchaseId?: number | null; relatedPayoutId?: number | null }) {
   if (usesPostgresPrisma()) {
     const ticket = await (prisma as any).supportTicket.create({

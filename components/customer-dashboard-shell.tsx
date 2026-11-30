@@ -1,5 +1,6 @@
 "use client";
 
+import {clearPrivateWorkspaceStorage} from '@/lib/private-workspace-storage';
 import {customerTab,type CustomerTab} from '@/lib/customer-dashboard-tabs';
 import { openSubscriptions } from "@/components/subscription-options";
 import { artworkPreviewUrl } from "@/lib/artwork-preview";
@@ -13,6 +14,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {WorkspaceLoading} from "@/components/workspace-loading";
 import dynamic from "next/dynamic";
 import { FormEvent, useEffect, useMemo, useState, useTransition } from "react";
+import {NotificationInbox} from "@/components/notification-inbox";
 import { WorkspaceRecords } from "@/components/workspace-records";
 import { StudioReleaseCards } from "@/components/studio-release-cards";
 import { SupportWorkspace } from "@/components/support-workspace";
@@ -173,6 +175,7 @@ export function CustomerDashboardShell({ user, releases, orders, subscription, a
   const [smartActions, setSmartActions] = useState<SmartNextAction[]>([]);
   const [payoutSummary, setPayoutSummary] = useState<CustomerPayoutSummary | null>(null);
   const [workspaceAnalytics, setWorkspaceAnalytics] = useState<any[]>(analytics);
+  const [switchingAccount,setSwitchingAccount]=useState(false),[accountSwitchError,setAccountSwitchError]=useState('');
   const [supportFeedback, setSupportFeedback] = useState<string | null>(null);
   const [dataErrors, setDataErrors] = useState<Record<string, string>>({});
   const [reloadKey, setReloadKey] = useState(0);
@@ -269,14 +272,6 @@ export function CustomerDashboardShell({ user, releases, orders, subscription, a
     return () => { ignore = true; };
   }, [activeTab, reloadKey, workspaceAnalytics.length]);
 
-  async function openNotification(notification: Notification) {
-    if (!notification.readAt) {
-      const response = await fetch("/api/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mark-read", notificationId: notification.id }) });
-      if (response.ok) setNotifications((items) => items.map((item) => item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item));
-    }
-    if (notification.href) window.location.assign(notification.href);
-  }
-
   async function generatePurchaseLicense(purchaseId: number) {
     if (purchaseAction) return; setPurchaseAction({ id: purchaseId, type: "license" }); setSupportFeedback(null);
     try { const response = await fetch("/api/licenses/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ purchaseId, artistName: licenceArtistNames[purchaseId]?.trim() || undefined }) });
@@ -350,8 +345,9 @@ export function CustomerDashboardShell({ user, releases, orders, subscription, a
   }
 
   async function switchProducerAccount() {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
-    window.location.assign("/login?role=producer&next=/producer/dashboard");
+    if(switchingAccount)return;setSwitchingAccount(true);setAccountSwitchError('');
+    try{const response=await fetch("/api/auth/logout",{method:"POST"});if(!response.ok)throw Error();clearPrivateWorkspaceStorage();window.location.assign("/login?role=producer&next=/producer/dashboard");}
+    catch{setAccountSwitchError('Could not switch accounts. Check your connection and try again.');setSwitchingAccount(false);}
   }
 
 
@@ -440,7 +436,7 @@ export function CustomerDashboardShell({ user, releases, orders, subscription, a
             <p className="font-semibold" style={{ color: "var(--text)" }}>This signed-in account does not have Producer access.</p>
             <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Currently signed in as {user.email}. Sign in with the exact Google account that was granted the Producer role.</p>
           </div>
-          <button type="button" onClick={switchProducerAccount} className="btn-primary pressable shrink-0">Switch Google account</button>
+          <div><button type="button" disabled={switchingAccount} onClick={switchProducerAccount} className="btn-primary pressable shrink-0">{switchingAccount?"Switching...":"Switch Google account"}</button>{accountSwitchError&&<p role="alert" className="mt-2 text-sm">{accountSwitchError}</p>}</div>
         </section>
       ) : null}
       {studioContent}
@@ -677,25 +673,11 @@ export function CustomerDashboardShell({ user, releases, orders, subscription, a
           {dataErrors.notifications ? <div role="alert" className="mb-4 rounded-xl border p-3 text-sm" style={{ borderColor: "var(--danger)", color: "var(--danger)" }}>{dataErrors.notifications} <button type="button" className="ml-2 underline" onClick={() => setReloadKey(value => value + 1)}>Retry</button></div> : null}
           {notifications.some((notification) => !notification.readAt) ? <button type="button" disabled={notificationActionPending} className="btn-outline pressable mb-4 px-3 py-2 text-xs disabled:opacity-60" onClick={async () => { setNotificationActionPending(true); setDataErrors(current => { const next = { ...current }; delete next.notificationAction; return next; }); try { const response = await fetch("/api/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mark-all-read" }) }); if (!response.ok) throw new Error(); setNotifications((items) => items.map((item) => ({ ...item, readAt: item.readAt ?? new Date().toISOString() }))); } catch { setDataErrors(current => ({ ...current, notificationAction: "Notifications could not be updated. Try again." })); } finally { setNotificationActionPending(false); } }}>{notificationActionPending ? "Updating…" : "Mark all as read"}</button> : null}
           {dataErrors.notificationAction ? <p role="alert" className="mb-4 text-sm" style={{ color: "var(--danger)" }}>{dataErrors.notificationAction}</p> : null}
-          <div className="grid gap-3">
-            {notifications.filter((notification) => matchesQuery([notification.title, notification.body, notification.type], dashboardSearch)).map((notification) => (
-              <article key={notification.id} className="surface-list-item p-4" style={!notification.readAt ? { borderColor: "var(--accent)" } : undefined}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold" style={{ color: "var(--text)" }}>{customerMessage(notification.title)}</p>
-                    <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>{customerMessage(notification.body)}</p>
-                  </div>
-                  <StatusPill label={notification.readAt ? "read" : "unread"} active={!notification.readAt} />
-                </div>
-                {notification.href ? <button type="button" onClick={() => openNotification(notification)} className="btn-outline pressable mt-3 px-3 py-2 text-xs">{notification.actionLabel || "Open"}</button> : null}
-              </article>
-            ))}
-            {!dataErrors.notifications && notifications.length === 0 ? <EmptyState copy="No notifications yet." /> : null}
-          </div>
+          <NotificationInbox items={notifications} externalSearch={dashboardSearch} onChanged={ids=>setNotifications(items=>items.map(item=>ids.includes(item.id)?{...item,readAt:item.readAt||new Date().toISOString()}:item))}/>
         </Panel>
       ) : null}
 
-      {activeTab === "support" ? <SupportWorkspace reviewer={supportReviewer} email={user.email} phone={user.mobile || ""} loading={supportLoading} tickets={supportTickets} releases={releases.map(release=>({id:release.id,label:releaseTitle(release)}))} purchases={beatPurchases.map(purchase=>({id:purchase.id,label:`Purchase #${purchase.id} ? Beat #${purchase.beatId}`}))} payouts={(payoutSummary?.payoutHistory || []).map(payout=>({id:payout.id,label:`Payout #${payout.id} ? ${payout.status}`}))} error={dataErrors.support} externalSearch={dashboardSearch} onRetry={()=>setReloadKey(value=>value+1)} onCreated={ticket=>setSupportTickets(items=>[ticket,...items.filter(item=>item.id!==ticket.id)])}/> : null}
+      {activeTab === "support" ? <SupportWorkspace reviewer={supportReviewer} email={user.email} phone={user.mobile || ""} loading={supportLoading} tickets={supportTickets} orders={orders.map(order=>({id:order.id,label:`Order #${order.id}`}))} releases={releases.map(release=>({id:release.id,label:releaseTitle(release)}))} purchases={beatPurchases.map(purchase=>({id:purchase.id,label:`Purchase #${purchase.id} ? Beat #${purchase.beatId}`}))} payouts={(payoutSummary?.payoutHistory || []).map(payout=>({id:payout.id,label:`Payout #${payout.id} ? ${payout.status}`}))} error={dataErrors.support} externalSearch={dashboardSearch} onRetry={()=>setReloadKey(value=>value+1)} onCreated={ticket=>setSupportTickets(items=>[ticket,...items.filter(item=>item.id!==ticket.id)])}/> : null}
 
       {activeTab === "settings" ? <ProfilePreferencesForm user={user} /> : null}
 
@@ -705,7 +687,7 @@ export function CustomerDashboardShell({ user, releases, orders, subscription, a
           {supportFeedback ? <p role="status" className="mb-4 text-sm" style={{ color: "var(--text)" }}>{supportFeedback}</p> : null}
           <div className="grid gap-4">
             {beatPurchases.filter(purchase=>!dashboardSearch||`${purchase.beatTitle || ""} ${purchase.id} ${purchase.beatId} ${purchase.licenseType}`.toLowerCase().includes(dashboardSearch.toLowerCase())).map((purchase) => <article key={`purchase-${purchase.id}`} className="surface-list-item p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><Link href={`/dashboard/purchases/${purchase.id}`} className="font-semibold hover:underline" style={{ color: "var(--text)" }}>{purchase.beatTitle || `Beat purchase #${purchase.id}`}</Link><p className="mt-1 text-sm capitalize" style={{ color: "var(--text-soft)" }}>Beat #{purchase.beatId} · {purchase.licenseType} · {purchase.licenseUrl ? "Licence ready" : "Licence setup required"}</p></div><StatusPill label={purchase.releaseId ? "release created" : purchase.licenseUrl ? "ready" : "setup required"} active={Boolean(purchase.licenseUrl)} /></div>{purchase.needsArtistName && !purchase.licenseUrl ? <label className="mt-4 block max-w-sm text-xs font-semibold" style={{ color: "var(--text-muted)" }}>Artist or stage name<input value={licenceArtistNames[purchase.id] ?? ""} onChange={(event) => setLicenceArtistNames(current => ({ ...current, [purchase.id]: event.target.value }))} maxLength={80} className="field mt-2 w-full" placeholder="Name used on releases"/><span className="mt-1 block font-normal" style={{ color: "var(--text-soft)" }}>Your account name remains the legal licensee. This name appears as the performing artist.</span></label> : null}<div className="mt-3 flex flex-wrap gap-2"><Link href={`/dashboard/purchases/${purchase.id}`} className="btn-outline pressable px-3 py-2 text-xs">Purchase details</Link>{purchase.downloadUrl ? <a href={purchase.downloadUrl} className="btn-outline pressable px-3 py-2 text-xs">Download beat</a> : null}{purchase.licenseUrl ? <><Link href={`/licenses/${purchase.id}`} className="btn-outline pressable px-3 py-2 text-xs">View agreement</Link><a href={`/api/beat-purchases/${purchase.id}/license`} className="btn-outline pressable px-3 py-2 text-xs">Download PDF</a></> : <button type="button" disabled={Boolean(purchaseAction) || Boolean(purchase.needsArtistName && !(licenceArtistNames[purchase.id] || "").trim())} onClick={() => generatePurchaseLicense(purchase.id)} className="btn-outline pressable px-3 py-2 text-xs disabled:opacity-50">{purchaseAction?.id === purchase.id && purchaseAction.type === "license" ? "Generating licence…" : "Create licence"}</button>}<Link href={`/studio?beatPurchaseId=${purchase.id}`} className="btn-outline pressable px-3 py-2 text-xs">Find a mix engineer</Link><Link href={`/studio/readiness?beatPurchaseId=${purchase.id}`} className="btn-outline pressable px-3 py-2 text-xs">Mix-readiness check</Link><button type="button" disabled={!purchase.licenseUrl || Boolean(purchaseAction)} onClick={() => startReleaseFromPurchase(purchase.id)} className="btn-primary pressable px-3 py-2 text-xs disabled:opacity-50" title={!purchase.licenseUrl ? "Create the licence before starting a release." : undefined}>{purchaseAction?.id === purchase.id && purchaseAction.type === "release" ? "Preparing release…" : purchase.releaseId ? "Continue release" : "Master ready · distribute"}</button></div>{!purchase.licenseUrl ? <p className="mt-2 text-xs" style={{ color: "var(--text-soft)" }}>Create the agreement first. HYMN carries the same proof into Studio and distribution.</p> : null}</article>)}
-            <WorkspaceRecords rows={filteredOrders} rowKey={order=>order.id} searchText={order=>`${order.id} ${order.paymentStatus} ${order.items.map(item=>item.beatTitle).join(" ")}`} noun="orders" initialSort="date" columns={[
+            <WorkspaceRecords detail={order=>({title:`Order #${order.id}`,description:order.paymentStatus,content:<dl className="workspace-facts">{[["Recorded amount",formatMoney(order.finalAmount??order.amount)],["Date",formatDate(order.createdAt)],["Payment reference",order.razorpayPaymentId||"Not recorded"],["Order reference",order.razorpayOrderId],["Products",order.items.map(item=>item.beatTitle||`Beat #${item.beatId}`).join(', ')],["Support",<Link key="support" href={`/studio?tab=support&relatedOrderId=${order.id}`}>Ask about this purchase</Link>]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>})} rows={filteredOrders} rowKey={order=>order.id} searchText={order=>`${order.id} ${order.paymentStatus} ${order.items.map(item=>item.beatTitle).join(" ")}`} noun="orders" initialSort="date" columns={[
               {key:"order",label:"Order",primary:true,value:order=>order.id,render:order=><><strong>Order #{order.id}</strong><small>{order.items.map(item=>item.beatTitle||`Beat #${item.beatId}`).join(", ")}</small></>},
               {key:"amount",label:"Amount",value:order=>order.amount,render:order=>`Rs ${order.amount.toLocaleString("en-IN")}`},
               {key:"status",label:"Payment",render:order=><StatusPill label={order.paymentStatus}/>},

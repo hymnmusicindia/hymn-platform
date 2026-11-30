@@ -1,4 +1,5 @@
 "use client";
+import {clearPrivateWorkspaceStorage} from "@/lib/private-workspace-storage";
 import { reportReturnPath } from '@/lib/routes';
 import {DesktopStaffHeader} from './desktop-staff-header';
 
@@ -67,6 +68,7 @@ function notificationTimeAgo(value: string) {
 
 export function SiteHeader({user=null,desktop=false}:SiteHeaderProps){return desktop?<DesktopStaffHeader name={user?.name}/>:<PublicSiteHeader user={user}/>;}
 function PublicSiteHeader({ user = null }: SiteHeaderProps) {
+  const [loggingOut,setLoggingOut]=useState(false),[logoutError,setLogoutError]=useState("");
   const pathname = usePathname();
   const [loginHref, setLoginHref] = useState('/login');
   useEffect(() => { const next = reportReturnPath(pathname + window.location.search + window.location.hash); setLoginHref(next ? `/login?next=${encodeURIComponent(next)}` : '/login'); }, [pathname]);
@@ -400,12 +402,9 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
   }
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    setOpen(false);
-    setProfileOpen(false);
-    setNotificationsOpen(false);
-    router.push("/");
-    router.refresh();
+    if(loggingOut)return;setLoggingOut(true);setLogoutError("");
+    try{const response=await fetch("/api/auth/logout",{method:"POST"});if(!response.ok)throw Error();clearPrivateWorkspaceStorage();setOpen(false);setProfileOpen(false);setNotificationsOpen(false);window.location.replace("/");}
+    catch{setLogoutError("Sign-out could not be confirmed. Check your connection and try again.");setLoggingOut(false);}
   }
 
   async function updatePresence(next: PresenceStatus) {
@@ -637,7 +636,7 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
                 <MessageCircle className="h-4 w-4" /> Contact HYMN
               </Link>
             </div>
-            <button type="button" onClick={logout} className="mt-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left text-sm font-semibold" style={{ borderColor: "var(--border)", color: "var(--danger)" }}>
+            {logoutError&&<p role="alert" className="mt-2 text-xs">{logoutError}</p>}<button type="button" disabled={loggingOut} onClick={logout} className="mt-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left text-sm font-semibold" style={{ borderColor: "var(--border)", color: "var(--danger)" }}>
               <LogOut className="h-4 w-4" />
               Sign out
             </button>

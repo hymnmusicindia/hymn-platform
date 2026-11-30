@@ -87,7 +87,10 @@ async function post(request: Request) {
   if (!rate.allowed) throw new SupportError("Request limit reached. Try later.",429);
   const details = await validateSupportDetails(body,result.user);
   const relatedReleaseId = parseId(body.relatedReleaseId);
-  if (relatedReleaseId && !await prisma.release.count({where:{id:relatedReleaseId,userId:result.user.id}})) throw new SupportError("Release not found.",404);
+  if (relatedReleaseId && !await prisma.release.count({where:{id:relatedReleaseId,OR:[{ownerUserId:result.user.id},{ownerUserId:null,userId:result.user.id,releaseSource:{not:"ADMIN_MANUAL"}}]}})) throw new SupportError("Release not found.",404);
+  const relatedPurchaseId=parseId(body.relatedPurchaseId),relatedPayoutId=parseId(body.relatedPayoutId);
+  if(relatedPurchaseId&&!await prisma.beatPurchase.count({where:{id:relatedPurchaseId,userId:result.user.id}}))throw new SupportError("Purchase not found.",404);
+  if(relatedPayoutId&&!await prisma.payoutRequest.count({where:{id:relatedPayoutId,userId:result.user.id}}))throw new SupportError("Payout not found.",404);
   const ticket = await createSupportTicket({
     details,
     userId: result.user.id,
