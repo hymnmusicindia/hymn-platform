@@ -1,4 +1,5 @@
 "use client";
+import { useBeatPreviewPlayer } from "./beat-preview-player";
 import Link from 'next/link';
 import { Check, Disc3, Eye, Heart, ShoppingBag } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -14,6 +15,7 @@ export function BeatStoreCard({beat,active=false,playing=false,onPlay,onAdd,onLi
   useEffect(()=>setFailed(false),[beat.coverImage,beat.artworkUrl]);
   useEffect(()=>{viewed.current=false;},[beat.id]);
   useEffect(()=>{if(!playing||!ready||viewed.current)return;viewed.current=true;void act(beat.id,'view').catch(()=>{viewed.current=false;});},[beat.id,playing,ready,act]);
+  const listening=useBeatPreviewPlayer().listening[beat.id];
   const artwork=!failed&&(beat.coverImage||beat.artworkUrl);
   const entry=(['mp3','wav','stems','exclusive'] as BeatStoreLicenseType[]).filter(type=>beatLicensePrice(beat,type)>0).sort((a,b)=>beatLicensePrice(beat,a)-beatLicensePrice(beat,b))[0]??'mp3';
   const available=beatLicensePrice(beat,entry)>0;
@@ -30,6 +32,7 @@ export function BeatStoreCard({beat,active=false,playing=false,onPlay,onAdd,onLi
     <h3 title={beat.title}>{beat.title}</h3>
     <p className={styles.producer}>{beat.producer?.slug?<Link href={`/beat-store/producers/${encodeURIComponent(beat.producer.slug)}`}>{beat.producer.name}</Link>:beat.producer?.name||beat.producerName||'Producer'}</p>
     <div className={styles.details}><span>{beat.bpm} BPM</span><span>{beat.keySignature||beat.genre}</span></div>
+    {listening && <small style={{display:"block",color:"var(--text-muted)",fontSize:11,margin:"6px 0"}}>{Math.floor(listening.seconds/60)}:{String(Math.floor(listening.seconds%60)).padStart(2,"0")} listened this session</small>}
     <div className={styles.engagement}>
       <span title="Unique preview listeners. Each browser or device counts once." aria-label={`${count?.views??'Unavailable'} views`}><Eye size={14}/>{count?.views.toLocaleString('en-IN')??'—'}</span>
       <button type="button" aria-label={`${count?.liked?'Unlike':'Like'} ${beat.title}`} aria-pressed={count?.liked===true} disabled={!ready||liking} title={count?'Like this beat':'Counts unavailable; click to retry your like'} onClick={async()=>{setLiking(true);setError('');try{await act(beat.id,'like',!count?.liked);}catch{setError('Could not save your like. Try again.');}finally{setLiking(false);}}}><Heart size={14} fill={count?.liked?'currentColor':'none'}/>{count?.likes.toLocaleString('en-IN')??'—'}</button>

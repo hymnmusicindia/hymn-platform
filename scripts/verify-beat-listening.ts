@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { recordListening, replayPeak, relatedBeats } from '../lib/beat-listening';
+import type { StorefrontBeat } from '../lib/beat-store';
+assert.equal(recordListening(undefined,0,60,1),null,'Seeking does not count as listening');
+assert.equal(recordListening(undefined,10,2,1),null,'Backward seeking does not count');
+assert.equal(recordListening(undefined,0,NaN,1),null);
+assert.equal(recordListening(undefined,0,1,.1),null,'Unrealistically fast movement is rejected');
+let record=recordListening(undefined,4,6,2)!;
+assert.deepEqual(record.bins,[1,1]);assert.equal(record.seconds,2);assert.equal(replayPeak(record),null);
+for(let i=0;i<8;i++)record=recordListening(record,5,6,1)!;
+assert.deepEqual(replayPeak(record),{start:5,end:10});assert.equal(record.seconds,10);
+const beat=(id:number,genre:string,bpm:number)=>({id,genre,bpm,producerId:id,keySignature:'',previewUrl:'/preview',producer:{name:'Producer'}} as StorefrontBeat);
+const suggestions=relatedBeats(beat(1,'Hip hop',90),[beat(1,'Hip hop',90),beat(2,'Jazz',130),beat(3,'Hip hop',94)]);
+assert.equal(suggestions[0].beat.id,3);assert.equal(suggestions[0].reason,'Similar genre & tempo');assert.ok(suggestions.every(item=>item.beat.id!==1));
+console.log('PASS listening: real-time bounds, seek exclusion, bin boundaries, replay evidence and explainable recommendations.');

@@ -20,9 +20,15 @@ import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffe
 import { Disc3, ExternalLink, ListMusic, Pause, Play, Share2, ShoppingBag, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { beatLicenseCatalog, beatLicensePrice, normalizeBeatLicenseType, type BeatStoreLicenseType, type StorefrontBeat } from "@/lib/beat-store";
 
+import { recordListening, type ListeningRecord } from "@/lib/beat-listening";
+
 type LicenseChoice = BeatStoreLicenseType;
 
 type BeatPreviewContextValue = {
+  listening: Record<number, ListeningRecord>;
+  queue: StorefrontBeat[];
+  autoNext: boolean;
+  setAutoNext: (value: boolean) => void;
   activeBeat: StorefrontBeat | null;
   activeBeatId: number | null;
   playing: boolean;
@@ -336,6 +342,7 @@ function BottomPlayer({ value, licensingOpen }: { value: BeatPreviewContextValue
                   {shareNotice ? <div className="px-4 pb-3"><input className="hymn-player-share-link" aria-label="Share beat link" value={shareUrl} readOnly onFocus={event => event.target.select()}/></div> : null}
                   <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-2 text-xs font-semibold text-[var(--text)] sm:grid-cols-4">
                     <Link href={beat.producer.slug?`/beat-store/producers/${encodeURIComponent(beat.producer.slug)}`:"/beat-store#beat-catalog"} className="flex items-center justify-center gap-2 rounded-xl px-3 py-2 hover:bg-white/8">Producer <ExternalLink className="h-3.5 w-3.5" /></Link>
+                    <button type="button" aria-pressed={value.autoNext} onClick={() => value.setAutoNext(!value.autoNext)} className="rounded-xl px-3 py-2 transition hover:bg-white/8">Auto-next {value.autoNext ? "On" : "Off"}</button>
                     <button type="button" onClick={() => value.setLoop(!value.loop)} className={`rounded-xl px-3 py-2 transition hover:bg-white/8 ${value.loop ? "text-[var(--accent)]" : ""}`}>{value.loop ? "Loop On" : "Loop"}</button>
                     <button type="button" onClick={() => value.setMuted(!value.muted)} className="rounded-xl px-3 py-2 transition hover:bg-white/8">{value.muted ? "Unmute" : "Mute"}</button>
                     <button type="button" onClick={() => { value.openLicensing(beat); setMenuOpen(false); }} className="rounded-xl px-3 py-2 text-[var(--accent)] transition hover:bg-white/8">Terms</button>
@@ -355,6 +362,13 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
   const inBeatStore = pathname === "/beat-store" || pathname.startsWith("/beat-store/") || pathname === "/beatstore";
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const queueRef = useRef<StorefrontBeat[]>([]);
+  const [queue, setQueue] = useState<StorefrontBeat[]>([]);
+  const [autoNext, setAutoNext] = useState(true);
+  const autoNextRef = useRef(true);
+  const advanceRef = useRef<() => void>(() => {});
+  const listeningRef = useRef<Record<number, ListeningRecord>>({});
+  const [listening, setListening] = useState<Record<number, ListeningRecord>>({});
+  useEffect(() => { autoNextRef.current = autoNext; }, [autoNext]);
   const activeBeatRef = useRef<StorefrontBeat | null>(null);
   const attemptRef = useRef(0);
   const [activeBeat, setActiveBeat] = useState<StorefrontBeat | null>(null);
@@ -410,7 +424,12 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
   }, [ensureAudio, muted, volume]);
 
   const playBeat = useCallback((beat: StorefrontBeat, queue?: StorefrontBeat[]) => {
-    if (queue?.length) queueRef.current = queue.filter(item => safePreviewUrl(item));
+    if (queue) {
+      queueRef.current = [...new Map(queue.filter(item => safePreviewUrl(item)).map(item => [item.id, item])).values()];
+      setQueue(queueRef.current);
+    } else if (!queueRef.current.some(item => item.id === beat.id)) {
+      queueRef.current = [beat]; setQueue([beat]);
+    }
     const previous = ensureAudio();
     if (activeBeatRef.current?.id === beat.id && previous.src && !previous.error) {
       if (!previous.paused) { previous.pause(); return; }
@@ -455,14 +474,25 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
         audio.load();
         start();
       };
+      let lastPosition = 0, lastClock = performance.now();
+      audio.addEventListener('seeking', () => { lastPosition = audio.currentTime; lastClock = performance.now(); });
       audio.ontimeupdate = audio.onloadedmetadata = audio.ondurationchange = () => {
         if (!current()) return;
+        const clock = performance.now();
+        if (!audio.paused && !audio.muted && audio.volume > 0 && !audio.seeking && audio.readyState >= 2) {
+          const record = recordListening(listeningRef.current[beat.id], lastPosition, audio.currentTime, (clock-lastClock)/1000);
+          if (record) {
+            const entries = Object.entries({...listeningRef.current, [beat.id]: record}).slice(-200);
+            listeningRef.current = Object.fromEntries(entries); setListening(listeningRef.current);
+          }
+        }
+        lastPosition = audio.currentTime; lastClock = clock;
         setCurrentTime(audio.currentTime || 0);
         setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
       };
       audio.onplaying = () => { clearTimeout(timeout); if (current()) { setPlaying(true); setError(null); } };
       audio.onpause = () => { clearTimeout(timeout); if (current()) setPlaying(false); };
-      audio.onended = () => { if (current()) setPlaying(false); };
+      audio.onended = () => { if (current()) { setPlaying(false); if (autoNextRef.current && !audio.loop) advanceRef.current(); } };
       audio.onerror = fail;
       const timeout = setTimeout(fail, 12000);
       audio.src = url;
@@ -492,7 +522,18 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
     if (nextBeat) playBeat(nextBeat, queueRef.current);
   }, [activeBeat, playBeat, shuffle]);
 
+  useEffect(() => {
+    advanceRef.current = () => {
+      const index = queueRef.current.findIndex(beat => beat.id === activeBeatRef.current?.id);
+      if (index < 0 || queueRef.current.length < 2) return;
+      if (shuffle) { playQueueOffset(1); return; }
+      const nextBeat = queueRef.current[index + 1];
+      if (nextBeat) playBeat(nextBeat, queueRef.current);
+    };
+  }, [playBeat, playQueueOffset, shuffle]);
+
   const value = useMemo<BeatPreviewContextValue>(() => ({
+    listening, queue, autoNext, setAutoNext,
     activeBeat,
     activeBeatId: activeBeat?.id ?? null,
     playing,
@@ -527,7 +568,7 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
       setLicensingOpen(true);
     },
     closeLicensing: () => setLicensingOpen(false)
-  }), [activeBeat, currentTime, duration, sourceUrl, ensureAudio, error, loop, muted, playBeat, playQueueOffset, playing, shuffle, volume]);
+  }), [listening, queue, autoNext, activeBeat, currentTime, duration, sourceUrl, ensureAudio, error, loop, muted, playBeat, playQueueOffset, playing, shuffle, volume]);
 
   const showPlayer = Boolean(activeBeat && (inBeatStore || playing));
   return (
