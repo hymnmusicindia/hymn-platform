@@ -31,7 +31,7 @@ html body .release-workflow.release-workflow.release-workflow :is(.release-selec
   opacity:.6; filter:blur(1.5px);
 }
 html body .release-workflow.release-workflow.release-workflow .release-selected-artist-remove {
-  background:transparent!important; color:#dc143c!important;
+  background:transparent!important; color:var(--danger)!important;
 }
 @media(prefers-reduced-motion:reduce) {
   html body .release-workflow.release-workflow.release-workflow :is(.release-selected-artist,.release-track-selected-artist) > :is(img,.release-selected-artist-avatar) { transition:none; }

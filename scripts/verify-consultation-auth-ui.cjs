@@ -5,6 +5,7 @@ const http = require('node:http');
 const assert = require('node:assert/strict');
 const { build } = require('esbuild');
 const { chromium } = require('playwright');
+const { textContrast } = require('./lib/text-contrast.cjs');
 
 async function main() {
   const directory = path.resolve('.tmp/consultation-auth-ui');
@@ -32,7 +33,8 @@ async function main() {
     jsx: 'automatic',
     define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID': '"fixture-google-client"' }
   });
-  const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/bundle.css"><div id="root"></div><script src="/bundle.js"></script>`;
+  const themeCss=fs.readFileSync('app/styles/theme-tokens.css','utf8');
+  const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>${themeCss}</style><link rel="stylesheet" href="/bundle.css"><div id="root"></div><script src="/bundle.js"></script>`;
   const server = http.createServer((request, response) => {
     if (request.url === '/bundle.js' || request.url === '/bundle.css') {
       response.setHeader('Content-Type', request.url.endsWith('.css') ? 'text/css' : 'application/javascript');
@@ -106,22 +108,24 @@ async function main() {
     await googlePage.getByLabel('Phone number').fill('9876543210');
     await googlePage.getByRole('button', { name: 'Continue' }).click();
     await googlePage.getByRole('button', { name: /Distribution of Songs/ }).click();
+    const futureSlot=new Date(Date.now()+86400000).toISOString(),slotDate=futureSlot.slice(0,10);
+    await googlePage.route('**/api/consultation?mode=slots',route=>route.fulfill({json:{dates:[{date:slotDate,slots:[futureSlot]}]}}));
     await googlePage.getByRole('button', { name: 'Next' }).click();
-    await googlePage.getByText('This is a preference, not a confirmed booking.').waitFor();
-    assert.equal(await googlePage.getByLabel('Preferred date and time').getAttribute('required'), '');
-    assert.equal(await googlePage.evaluate(() => document.documentElement.textContent.includes('Checking team availability')), false, 'Submitting callback preferences does not wait for a team-slot lookup.');
+    await googlePage.getByText(/We recheck availability when you submit/).waitFor();
+    await googlePage.getByLabel('Available time (IST)').selectOption(futureSlot);
+    assert.equal(await googlePage.getByLabel('Available time (IST)').getAttribute('required'), '');
+    for(const theme of ['dark','light']){await googlePage.evaluate(t=>document.documentElement.dataset.theme=t,theme);for(const control of await googlePage.locator('button:not(:disabled),select,label,p').all()){if(!await control.isVisible())continue;const result=await control.evaluate(textContrast);assert.ok(result.ratio>=4.5,theme+' callback contrast '+JSON.stringify(result));}assert.equal(await googlePage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
     let submittedCallback;
     await googlePage.route('**/api/consultation', async route => {
       submittedCallback = route.request().postDataJSON().callbackAt;
       await route.fulfill({ status: 201, json: { id: 'fixture-request', fullName: 'Google Member', email: 'google@example.test', phone: '+919876543210', interests: ['DISTRIBUTION'], preferredCallback: submittedCallback, status: 'ASSIGNED', assigned: true } });
     });
-    await googlePage.getByLabel('Preferred date and time').fill(await googlePage.evaluate(() => new Date(Date.now() + 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)));
     await googlePage.getByRole('checkbox').nth(0).check();
     await googlePage.getByRole('button', { name: 'Request my free consultation' }).click();
     await googlePage.getByText('PREFERRED CALLBACK').waitFor();
     assert.ok(submittedCallback && new Date(submittedCallback).getTime() > Date.now(), 'The chosen local preference is submitted as a future instant.');
-    assert.equal(await googlePage.getByText(/not a confirmed time; HYMN may call earlier or at another time/).count(), 1, 'Confirmation repeats that the preference is not a booking.');
-    console.log('PASS consultation auth UI: account handoff, preferred local date/time, no availability wait, preference disclaimer, submission confirmation, responsive header.');
+    assert.equal(await googlePage.getByText(/Awaiting scheduling confirmation/).count(), 1, 'An assigned request is not presented as a confirmed appointment.');
+    console.log('PASS consultation auth UI: account handoff, available IST slot selection, consent, confirmation, light/dark control contrast and responsive header.');
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));

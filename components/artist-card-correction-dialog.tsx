@@ -100,7 +100,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, onClose, onSaved }:
     } finally { setSaving(false); }
   }
 
-  return createPortal(<div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
+  return createPortal(<div className="fixed inset-0 z-[120] flex items-center justify-center p-3 backdrop-blur-sm" style={{background:'var(--overlay)'}} onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
     <section ref={dialogRef as React.RefObject<HTMLElement>} role="dialog" aria-modal="true" aria-labelledby="artist-card-dialog-title" tabIndex={-1} aria-busy={loading || saving} className="flex max-h-[min(92dvh,820px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border shadow-2xl" style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--text)" }}>
       <header className="flex items-start justify-between gap-4 border-b px-5 py-4 sm:px-7 sm:py-5" style={{ borderColor: "var(--border)" }}>
         <div><p className="text-xs font-semibold uppercase tracking-[.16em]" style={{ color: "var(--text-soft)" }}>HYMN artist cards</p><h2 id="artist-card-dialog-title" className="mt-1 text-xl font-semibold sm:text-2xl">Review artist details</h2><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Add Instagram for <strong>{creditedArtist}</strong>. Release credits stay unchanged.</p></div>

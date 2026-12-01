@@ -52,6 +52,7 @@ import "./styles/dashboard-design-system.css";
 import "./styles/release-navigation-header.css";
 import "./styles/theme-tokens.css";
 import "./styles/theme-accessibility.css";
+import "./styles/premium-foundation.css";
 import { SmartHelpLayer } from "@/components/smart-help-layer";
 
 export const metadata: Metadata = {

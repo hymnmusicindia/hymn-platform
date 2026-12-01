@@ -1,0 +1,16 @@
+/* Shared finishing layer. Artwork, status colours and financial behaviour remain local. */
+html body { -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+html body :is(.surface-card,.hymn-stat-card,.hymn-section-card,.dashboard-stat-card) { background:var(--card); border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow-soft); }
+html body :is(.hymn-page-title,.hymn-page-header h1) { font-weight:600;letter-spacing:-.045em; }
+html body :is(.hymn-section-header h2,.hymn-section-card h2) { font-weight:600;letter-spacing:-.03em; }
+html body hr { border:0;border-top:1px solid var(--border);opacity:.7; }
+html body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]),textarea,select) { color:var(--text);background-color:var(--input);caret-color:var(--text); }
+html body :is(input,textarea)::placeholder { color:var(--text-soft); }
+html[data-theme] body header[data-site-header] { background:color-mix(in srgb,var(--hymn-header-bg-solid) 92%,transparent)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:none!important; }
+html body [data-theme-surface=overlay] [role=dialog] { border-radius:26px;box-shadow:var(--shadow-strong); }
+html body [data-theme-surface=overlay] [role=dialog] h2 { font-weight:600;letter-spacing:-.04em; }
+html body [data-theme-surface=overlay] [role=dialog] :is(input,select,textarea) { background:var(--input);color:var(--text); }
+/* Native audio controls respect the palette, including browsers that don't inherit it. */
+html[data-theme=dark] audio { color-scheme:dark; }
+html[data-theme=light] audio { color-scheme:light; }
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important;}}

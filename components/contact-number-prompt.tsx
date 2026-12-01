@@ -69,7 +69,7 @@ export function ContactNumberPrompt({ userId }: { userId: number }) {
   }
 
   if (!open) return null;
-  return <div className="fixed inset-0 z-[140] flex items-end justify-center bg-black/55 px-0 backdrop-blur-sm sm:items-center sm:px-5 sm:py-6" onMouseDown={event => { if (event.target === event.currentTarget && !busy) dismiss(); }}>
+  return <div className="fixed inset-0 z-[140] flex items-end justify-center px-0 backdrop-blur-sm sm:items-center sm:px-5 sm:py-6" style={{background:'var(--overlay)'}} onMouseDown={event => { if (event.target === event.currentTarget && !busy) dismiss(); }}>
     <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="contact-number-title" aria-describedby="contact-number-description" className="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[1.7rem] border border-[var(--border)] bg-[var(--card)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-16px_60px_rgba(0,0,0,.3)] sm:max-w-lg sm:rounded-[1.7rem] sm:p-8 sm:shadow-[0_30px_100px_rgba(0,0,0,.4)]">
       <button type="button" onClick={dismiss} disabled={busy} aria-label="Skip adding a phone number" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)] disabled:opacity-50"><X size={18}/></button>
       <div className="grid h-12 w-12 place-items-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--accent)]"><Phone size={21}/></div>

@@ -36,7 +36,7 @@ export function MusicAppUpdate() {
     return () => { disposed = true; controller?.abort(); clearInterval(interval); document.removeEventListener('visibilitychange', visible); window.removeEventListener('online', visible); };
   }, []);
   if (!version) return null;
-  return createPortal(<div style={{ position: 'fixed', inset: 0, zIndex: 2300, background: '#071018aa', backdropFilter: 'blur(6px)', display: 'grid', placeItems: 'center', padding: 20 }}>
+  return createPortal(<div style={{ position: 'fixed', inset: 0, zIndex: 2300, background: 'var(--overlay)', backdropFilter: 'blur(6px)', display: 'grid', placeItems: 'center', padding: 20 }}>
     <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby="hymn-app-update-title" tabIndex={-1} style={{ width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 40px)', overflowY: 'auto', borderRadius: 24, border: '1px solid var(--border)', padding: 28, background: 'var(--surface)', color: 'var(--text)', boxShadow: '0 24px 80px #0005' }}>
       <p style={{ fontSize: 11, letterSpacing: 2, color: 'var(--text-muted)' }}>HYMN MUSIC / {version}</p>
       <h2 id="hymn-app-update-title" style={{ fontSize: 28, lineHeight: 1.15, margin: '12px 0' }}>A new update is ready.</h2>
