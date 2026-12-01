@@ -14,6 +14,7 @@ const routes = [
   ["/services", 0.85, "monthly"],
   ["/music-distribution", 0.9, "monthly"],
   ["/pricing", 0.85, "monthly"],
+  ["/bundles", 0.8, "monthly"],
   ["/agents", 0.4, "monthly"],
   ["/first-release", 0.8, "monthly"],
   ["/about", 0.75, "monthly"],

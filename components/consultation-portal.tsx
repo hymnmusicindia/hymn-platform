@@ -9,6 +9,7 @@ import { GoogleAuthButton } from "@/components/google-auth-button";
 import { contactNumberToE164, contactPhoneCountries } from "@/lib/contact-phone-countries";
 import { CONSULTATION_INTERESTS, type CONSULTATION_STATUSES } from "@/lib/consultation-domain";
 import styles from "./consultation-portal.module.css";
+import { bundleConsultationContext } from "@/lib/service-bundles";
 
 type Interest = (typeof CONSULTATION_INTERESTS)[number]["id"];
 type FunnelEvent = "CONSULTATION_PAGE_VIEWED" | "CTA_CLICKED" | "NAME_SUBMITTED" | "AUTHENTICATION_STARTED" | "AUTHENTICATION_COMPLETED" | "PHONE_SUBMITTED" | "INTERESTS_SELECTED" | "SLOT_SELECTED" | "CONSULTATION_SUBMITTED";
@@ -123,6 +124,7 @@ export function ConsultationPortal() {
     }
 
     const query = new URLSearchParams(window.location.search);
+    const bundleContext = bundleConsultationContext(query.get("bundle"));
     const utm: UTM = {
       source: query.get("utm_source")?.slice(0, 160) || "",
       medium: query.get("utm_medium")?.slice(0, 160) || "",
@@ -147,6 +149,21 @@ export function ConsultationPortal() {
       source: latestTouchSource,
       campaign: utm.campaign || storedDraft?.campaign || ""
     };
+    if (bundleContext) {
+      // Keep personal notes; use the current selection when returning from the builder.
+      const bundleInterests = new Set<string>(['DISTRIBUTION', 'PLAYLIST_CURATION', 'BEAT_PURCHASE']);
+      const interests = [...new Set([...restored.interests.filter(id => !bundleInterests.has(id)), ...bundleContext.interests])];
+      const personalNotes = restored.otherRequirement.split("\n").filter(line => !line.startsWith("HYMN bundle enquiry:")).join("\n").trim();
+      const combinedNotes = [personalNotes, bundleContext.note].filter(Boolean).join("\n");
+      // Never discard personal notes just to make room for generated context.
+      const notes = combinedNotes.length <= 2000 ? combinedNotes : personalNotes.slice(0, 2000);
+      if (interests.join(',') !== restored.interests.join(',') || notes !== restored.otherRequirement) {
+        restored.consent = false;
+        restoredStep = Math.min(restoredStep, 4);
+      }
+      restored.interests = interests;
+      restored.otherRequirement = notes;
+    }
     setDraft(addEvent(restored, "CONSULTATION_PAGE_VIEWED"));
     setStep(restoredStep);
     setHydrated(true);
@@ -346,7 +363,7 @@ export function ConsultationPortal() {
             </button>;
           })}
         </div>
-        {draft.interests.includes("OTHER") ? <label className={styles.otherLabel} htmlFor="other-requirement">Tell us what you are looking for.<textarea id="other-requirement" rows={4} maxLength={2000} required value={draft.otherRequirement} onChange={event => setDraft(current => ({ ...current, otherRequirement: event.target.value }))} placeholder="Share a little context so we can prepare."/></label> : null}
+        {draft.interests.includes("OTHER") || draft.otherRequirement.startsWith("HYMN bundle enquiry:") || draft.campaign === "service-bundles" ? <label className={styles.otherLabel} htmlFor="other-requirement">Tell us what you are looking for.<textarea id="other-requirement" rows={4} maxLength={2000} required={draft.interests.includes("OTHER")} value={draft.otherRequirement} onChange={event => setDraft(current => ({ ...current, otherRequirement: event.target.value }))} placeholder="Share a little context so we can prepare."/></label> : null}
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <button type="button" className={styles.primaryButton} onClick={() => { if (!draft.interests.length) { setError("Choose at least one service to continue."); return; } if (draft.interests.includes("OTHER") && !draft.otherRequirement.trim()) { setError("Tell us what you are looking for."); return; } setError(""); setStep(5); }}>Next <ArrowRight size={17}/></button>
       </section> : null}
