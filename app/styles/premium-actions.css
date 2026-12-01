@@ -9,7 +9,7 @@ html body :is(.btn-primary,.btn-outline,.btn-secondary,.btn-ghost,.premium-cta,.
 html body :is(.btn-primary,.btn-outline,.btn-secondary,.btn-ghost,.premium-cta,.premium-ghost):disabled{opacity:.45;cursor:not-allowed;box-shadow:none!important;}
 html body :is(.btn-primary,.btn-outline,.btn-secondary,.btn-ghost,.premium-cta,.premium-ghost):focus-visible{outline:2px solid var(--focus);outline-offset:4px;}
 html body :is(.site-nav-item,.hymn-mobile-page-link,.release-dashboard-tab){color:var(--text-muted)!important;background:transparent;box-shadow:none;text-shadow:none;}
-html body :is(.site-nav-item,.hymn-mobile-page-link,.release-dashboard-tab)[aria-current="page"]{color:var(--text)!important;background:var(--hover);border-radius:10px;}
+html body :is(.site-nav-item,.hymn-mobile-page-link,.release-dashboard-tab)[aria-current="page"]{color:var(--text)!important;background:var(--hover)!important;border-radius:10px;}
 @media(prefers-reduced-motion:reduce){html body :is(.btn-primary,.btn-outline,.btn-secondary,.btn-ghost,.premium-cta,.premium-ghost){transition:none;}}
 html body .landing-group-title { cursor:pointer; transition:color .18s; }
 html body .landing-group-title:hover { color:var(--text); }
