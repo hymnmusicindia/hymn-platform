@@ -9,3 +9,4 @@
 @keyframes appear{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
 @media(max-width:600px){.backdrop{padding:12px}.dialog[role=dialog][aria-modal=true]{max-height:calc(100dvh - 24px);border-radius:16px}.header{padding:19px 18px 16px;gap:12px}.header h2{font-size:20px}.body{padding:18px}.footer{padding:13px 18px}.footer>*{flex:1}.close{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){.dialog[role=dialog][aria-modal=true]{animation:none}}
+@media(max-width:600px){.backdrop[data-sheet]{align-items:flex-end;padding:10px}.backdrop[data-sheet] .dialog[role=dialog][aria-modal=true]{width:100%;max-height:calc(100dvh - 40px);border-radius:24px}.backdrop[data-sheet] .header{padding:22px 20px 18px}.backdrop[data-sheet] .body{padding:20px}.backdrop[data-sheet] .footer{padding:14px 20px max(14px,env(safe-area-inset-bottom))}}

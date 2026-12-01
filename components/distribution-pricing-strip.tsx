@@ -1,3 +1,4 @@
+import { DetailPeek } from './detail-peek';
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Check, Minus, RefreshCcw, Zap } from "lucide-react";
 import { distributionPlanCards } from "@/lib/distribution-plans";
@@ -232,8 +233,9 @@ export function DistributionPricingStrip({ activePlan, recommendedPlan, showPlan
                 <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--border)" }}>
                   <p className="text-xs font-semibold" style={{ color: "var(--text)" }}>Plan includes:</p>
                   <div className="mt-3 grid gap-2.5">
-                    {perks.map((feature) => <div key={feature.label} className="distribution-plan-perk flex items-start gap-2 text-xs leading-5" style={{ color: feature.included ? "var(--text-muted)" : "var(--text-soft)", opacity: feature.included ? 1 : 0.58 }}>{feature.included ? <Check className="mt-1 h-3 w-3 shrink-0" style={{ color: "var(--success)" }} /> : <Minus className="mt-1 h-3 w-3 shrink-0" />}<span>{feature.label}</span></div>)}
+                    {perks.filter(feature=>feature.included).slice(0,3).map((feature) => <div key={feature.label} className="distribution-plan-perk flex items-start gap-2 text-xs leading-5" style={{ color: feature.included ? "var(--text-muted)" : "var(--text-soft)", opacity: feature.included ? 1 : 0.58 }}>{feature.included ? <Check className="mt-1 h-3 w-3 shrink-0" style={{ color: "var(--success)" }} /> : <Minus className="mt-1 h-3 w-3 shrink-0" />}<span>{feature.label}</span></div>)}
                   </div>
+                  <DetailPeek title={plan.title} label="See plan details" eyebrow="DISTRIBUTION PLAN"><p>{plan.description}</p><p><strong>Rs {plan.price.toLocaleString('en-IN')} / {plan.cadence}</strong></p><ul>{perks.map(feature=><li key={feature.label}>{feature.included?'Included: ':'Not included: '}{feature.label}</li>)}</ul><p>Optional add-ons cost separately. QC and store acceptance apply. Review billing and renewal terms at checkout.</p><Link href="/policies">Distribution terms</Link></DetailPeek>
                 </div>
               </div>
             </article>

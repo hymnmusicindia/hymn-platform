@@ -1,6 +1,6 @@
 import { normalizeBundleServices, type BundleService } from './service-bundles';
-export type WizardBeat = { id:number; title:string; producer:string; genre:string; bpm:number; previewUrl:string; prices:{mp3:number;wav:number;stems:number} };
-export type WizardEngineer = { id:string; slug:string; name:string; title:string; price:number; beatPrice:number|null; days:number; revisions:number; genres:string[] };
+export type WizardBeat = { id:number; title:string; producer:string; genre:string; bpm:number; previewUrl:string; prices:{mp3:number;wav:number;stems:number}; artwork?:string|null; keySignature?:string|null };
+export type WizardEngineer = { id:string; slug:string; name:string; title:string; price:number; beatPrice:number|null; days:number; revisions:number; genres:string[]; photo?:string|null; verified?:boolean; bio?:string; description?:string; deliverables?:string[] };
 export type WizardCatalog = { beats:WizardBeat[]; engineers:WizardEngineer[]; unavailable:boolean };
 export type WizardDraft = { services:BundleService[]; quantity:number; genre:string; budget:number; beats:{beatId:number;licenseType:'mp3'|'wav'|'stems'}[]; engineerId:string };
 export const EMPTY_WIZARD:WizardDraft = {services:[],quantity:1,genre:'',budget:0,beats:[],engineerId:''};

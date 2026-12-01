@@ -18,3 +18,5 @@
 @media(max-width:850px){.page{padding:32px 24px 60px}.panel{padding:28px}.bill{grid-template-columns:1fr}.planHero{padding:28px}.planOrb{width:68px;height:68px;margin-bottom:18px}}
 @media(max-width:600px){.page{padding:28px 14px 48px}.header{margin-bottom:28px}.header h1{font-size:44px}.header>p:last-child{font-size:15px}.panel{padding:24px 18px;border-radius:24px}.goal{padding:22px 18px}.progress{gap:2px;padding:4px;border-radius:15px}.progress button{align-items:center;flex-direction:column;gap:3px;font-size:10px;padding:9px 3px;border-radius:11px}.progress button>span{width:20px;height:20px}.bill{gap:16px}.planPrice strong{font-size:36px}.serviceRow{gap:10px}.valueBar>span{flex:1}.tiers>div{font-size:12px}.offerTiles strong{font-size:25px}}
 @media(prefers-reduced-motion:reduce){.goal,.primary,.secondary{transition:none}}
+.engineerChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:24px 0}.engineerChoices article{min-width:0}
+@media(max-width:850px){.engineerChoices{grid-template-columns:1fr}}
