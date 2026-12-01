@@ -12,3 +12,5 @@
 @media(max-width:900px){.builder{grid-template-columns:1fr;gap:0}.summary{position:static;margin-top:28px}.details{gap:30px}.orbit{opacity:.4;right:-250px}}
 @media(max-width:600px){.page{padding:16px 16px 48px}.hero{padding:24px 22px 40px}.eyebrow{gap:12px;flex-wrap:wrap}.eyebrow span{border:0;padding:0}.intro{font-size:16px}.presets{grid-template-columns:1fr}.presets button{padding:14px 16px}.presets span{margin-top:4px}.service{padding:20px 14px;gap:12px}.service strong{font-size:17px}.summary{padding:25px}.details{grid-template-columns:1fr;gap:0}.orbit{display:none}}
 @media(prefers-reduced-motion:reduce){.service{transition:none}}
+
+.presets button:disabled,.service:has(input:disabled){cursor:wait;opacity:.65}

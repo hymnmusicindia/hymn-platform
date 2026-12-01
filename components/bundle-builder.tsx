@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Check, Disc3, Headphones, Layers3, Phone, Radio } from 'lucide-react';
@@ -15,6 +15,8 @@ const presets: { title: string; description: string; services: BundleService[] }
 ];
 
 export function BundleBuilder() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [selected, setSelected] = useState<BundleService[]>(['distribution', 'curation']);
   const bundle = recommendBundle(selected);
   function toggle(id: BundleService) { setSelected(current => current.includes(id) ? current.filter(service => service !== id) : [...current, id]); }
@@ -31,8 +33,8 @@ export function BundleBuilder() {
       <div className={styles.selection}>
         <p className={styles.kicker}>01 / MAKE IT YOURS</p><h2 id="build-title">What does your next release need?</h2>
         <p className={styles.muted}>Select or deselect any service. Start with a combination, or build your own.</p>
-        <div className={styles.presets} aria-label="Package combinations">{presets.map(preset => <button key={preset.title} type="button" aria-pressed={bundle.key === recommendBundle(preset.services).key} onClick={() => setSelected([...preset.services])}><strong>{preset.title}</strong><span>{preset.description}</span></button>)}</div>
-        <div className={styles.services}>{BUNDLE_SERVICES.map(service => { const Icon = icons[service.id]; const checked = selected.includes(service.id); return <label key={service.id} className={`${styles.service} ${checked ? styles.selected : ''}`}><input type="checkbox" checked={checked} onChange={() => toggle(service.id)} /><Icon size={25} aria-hidden="true" /><div><strong>{service.title}</strong><p>{service.detail}</p></div><span className={styles.check} aria-hidden="true">{checked && <Check size={18} />}</span></label>; })}</div>
+        <div className={styles.presets} aria-label="Package combinations">{presets.map(preset => <button key={preset.title} type="button" disabled={!ready} aria-pressed={bundle.key === recommendBundle(preset.services).key} onClick={() => setSelected([...preset.services])}><strong>{preset.title}</strong><span>{preset.description}</span></button>)}</div>
+        <div className={styles.services}>{BUNDLE_SERVICES.map(service => { const Icon = icons[service.id]; const checked = selected.includes(service.id); return <label key={service.id} className={`${styles.service} ${checked ? styles.selected : ''}`}><input type="checkbox" disabled={!ready} checked={checked} onChange={() => toggle(service.id)} /><Icon size={25} aria-hidden="true" /><div><strong>{service.title}</strong><p>{service.detail}</p></div><span className={styles.check} aria-hidden="true">{checked && <Check size={18} />}</span></label>; })}</div>
         <p className={styles.small}>Playlist consideration is an editorial review. Placement, streams and audience growth are never guaranteed.</p>
       </div>
       <aside className={styles.summary} aria-labelledby="summary-title">
