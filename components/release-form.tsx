@@ -1,4 +1,6 @@
 "use client";
+import { AdjacentServices } from './adjacent-services';
+import { BEAT_SINGLE_PRICE } from '@/lib/commerce-offers';
 import { TrackMetadataOverview } from "./distribution/track-metadata-overview";
 import {subscriptionPaymentFailureMessage} from "@/lib/subscription-recurrence";
 import { DistributionReferenceBrowser } from "./distribution-insights-panel";
@@ -1358,13 +1360,16 @@ export function ReleaseForm({
     [platforms, selectedPlan],
   );
   const youtubeContentIdAddOnAmount = getYoutubeContentIdAddonPrice(selectedPlan, youtubeContentIdEnabled, contentIdAccessStatus, hasYearlyPlusEntitlement);
+  const beatSinglePackage = Boolean(initialRelease?.metadata && typeof initialRelease.metadata === 'object' && (initialRelease.metadata as Record<string,unknown>).beatSinglePackage === 'BEAT_SINGLE_120_V1' && releaseType === 'single' && tracks.length === 1 && !firstReleaseOffer);
+  const singleBasePrice = beatSinglePackage ? BEAT_SINGLE_PRICE : trackPricingQuote.basePrice;
+  const singleFinalPrice = beatSinglePackage ? BEAT_SINGLE_PRICE : trackPricingQuote.finalPrice;
   const distributionBaseAmount =
     selectedPlan === "one_time"
-      ? trackPricingQuote.basePrice
+      ? singleBasePrice
       : currentPlan.price;
   const distributionAmount =
     (selectedPlan === "one_time"
-      ? trackPricingQuote.finalPrice
+      ? singleFinalPrice
       : currentPlan.price) + ugcAddOnAmount + youtubeContentIdAddOnAmount;
   const firstReleaseDiscount = firstReleaseOffer && selectedPlan === "one_time" && releaseType === "single" && tracks.length === 1 ? Math.min(FIRST_RELEASE_BASE_DISCOUNT, trackPricingQuote.finalPrice) : 0;
   const finalDistributionAmount = Math.max(0, distributionAmount - firstReleaseDiscount);
@@ -3459,12 +3464,12 @@ export function ReleaseForm({
   if (amendmentReceipt && initialRelease) return <ReleaseAmendmentConfirmation releaseId={initialRelease.id} title={initialRelease.releaseTitle || initialRelease.trackName} request={amendmentReceipt} />;
   if (submittedRelease) {
     return (
-      <SuccessState
+      <><SuccessState
         release={submittedRelease}
         onReset={firstReleaseOffer ? () => router.push(`/dashboard/releases?releaseId=${submittedRelease.id}`) : isPaidReleaseResubmission ? () => router.push("/distribution") : () => router.push("/distribution/start")}
         isResubmission={isPaidReleaseResubmission}
         resetLabel={firstReleaseOffer ? "Track my release" : isPaidReleaseResubmission ? "Back to catalogue" : undefined}
-      />
+      /><AdjacentServices purchased="distribution"/></>
     );
   }
   if (journeyIntro) return (

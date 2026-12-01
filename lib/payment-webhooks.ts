@@ -1,3 +1,4 @@
+import { restoreBulkCheckoutCredits } from '@/lib/bulk-credit-refund';
 import { accrueReferralCommission, refreshReferralCommission } from "@/lib/referral-commissions";
 import { reviewSubscriptionReferralPayment } from "@/lib/referral-payment-review";
 import crypto from "node:crypto";
@@ -301,6 +302,7 @@ async function applyPaymentState(input: { razorpayOrderId: string; paymentId: st
     const state = refund?.state ?? (["refunded", "charged_back"].includes(input.state) && !isFullReversal ? "partial_refund_review" : input.state);
     await tx.checkoutOrder.update({ where: { id: checkout.id }, data: { paymentStatus: state } });
     if (isFullReversal && input.paymentId) {
+      if(state==='refunded')await restoreBulkCheckoutCredits(tx,checkout);
       await reverseReferralForTransactionInTransaction(tx, { transactionType: "checkout_order", transactionId: checkout.id, reason: state as "refunded" | "charged_back" });
       await tx.beatPurchase.updateMany({ where: { paymentId: input.paymentId }, data: { hasAccess: false } });
       const sales = await tx.beatSale.findMany({ where: { paymentId: input.paymentId, status: "paid" } });

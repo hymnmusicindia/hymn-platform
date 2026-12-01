@@ -1,3 +1,4 @@
+import { BEAT_BULK_PRODUCT, BULK_BEAT_COUPONS, fundedBeatCartQuote, applyCheckoutCredits, bulkBeatCreditLimit } from '@/lib/commerce-offers';
 import { labelArtistQuote } from '@/lib/label-artist-pricing';
 import {exclusiveBeatEligible,exclusiveBeatRestriction} from "./beat-rights-policy";
 import { findCouponByCode, findUserById, getCouponUsage, listBeats } from "@/lib/db";
@@ -25,6 +26,7 @@ export type CheckoutLineItem = {
   usageTerms?: Array<{label:string;value:string}>;
   licenceClauses?: LicenceClause[];
   beatId?: number;
+  producerId?: number;
   licenseType?: LicenseType;
 };
 
@@ -75,6 +77,7 @@ async function buildLineItems(input: CheckoutInput): Promise<CheckoutLineItem[]>
         unitPrice,
         total: unitPrice,
         beatId: beat.id,
+        producerId: beat.producerId,
         licenseType
       };
     }
@@ -112,9 +115,22 @@ export async function buildCheckoutQuote(userId: number, input: CheckoutInput): 
   const messages: string[] = [];
 
   let couponDiscount = 0;
-  const couponCode = normalizeCoupon(input.couponCode);
+  let couponCode = normalizeCoupon(input.couponCode);
+  const potentialBulkCoupon = couponCode && Object.prototype.hasOwnProperty.call(BULK_BEAT_COUPONS, couponCode) ? BULK_BEAT_COUPONS[couponCode as keyof typeof BULK_BEAT_COUPONS] : null;
+  // Existing administrator-created promotions retain precedence over offer aliases.
+  const existingCoupon = potentialBulkCoupon ? await findCouponByCode(couponCode!) : null;
+  const bulkCoupon = existingCoupon ? null : potentialBulkCoupon;
+  const bulkEligible = input.items.length >= 3 && input.items.length <= 20 && input.items.every(item => item.type === 'beat' && normalizeBeatLicenseType(item.licenseType) !== 'exclusive');
+  if (bulkCoupon && (!bulkEligible || input.items.length < bulkCoupon)) throw Error(`This offer requires at least ${bulkCoupon} different non-exclusive beats.`);
+  const bulkOffer = bulkEligible && (!couponCode || bulkCoupon) ? fundedBeatCartQuote(lineItems.map(item=>Math.round(item.total*100))) : null;
+  if (bulkOffer && lineItems.some(item=>item.producerId===userId)) throw Error('Bulk offers cannot be used to purchase your own beats.');
+  if (bulkOffer) {
+    couponDiscount = bulkOffer.discountMinor / 100;
+    couponCode = null;
+    messages.push(`${bulkOffer.rate}% multi-beat offer applied. Producer payouts are preserved. Other coupons do not stack with this offer.`);
+  }
   if (couponCode) {
-    const coupon = await findCouponByCode(couponCode);
+    const coupon = existingCoupon ?? await findCouponByCode(couponCode);
     if (!coupon) throw new Error("Coupon code is invalid.");
     if (coupon.expiryDate && new Date(coupon.expiryDate).getTime() < Date.now()) {
       throw new Error("Coupon code has expired.");
@@ -137,14 +153,17 @@ export async function buildCheckoutQuote(userId: number, input: CheckoutInput): 
 
   const afterCoupon = roundMoney(originalPrice - couponDiscount);
   const referralCreditBalance = roundMoney(Number(user.referralCredits ?? 0));
-  const referralCreditsApplied = input.useReferralCredits ? Math.min(referralCreditBalance, afterCoupon) : 0;
+  const eligibleCreditBalance=bulkOffer?Math.min(referralCreditBalance,bulkBeatCreditLimit(bulkOffer)):referralCreditBalance;
+  const referralCreditsApplied = input.useReferralCredits ? applyCheckoutCredits(Math.round(afterCoupon*100),eligibleCreditBalance).credits : 0;
+  if(bulkOffer&&input.useReferralCredits&&referralCreditBalance>eligibleCreditBalance)messages.push(`Up to Rs ${eligibleCreditBalance} HYMN credits can be used with this bulk offer. Your remaining balance stays available.`);
   const referralBenefitApplied = 0;
   const finalAmount = roundMoney(afterCoupon - referralCreditsApplied - referralBenefitApplied);
+  if(finalAmount>0&&finalAmount<1)throw Error('The minimum payable amount is Rs 1. Adjust the selection or coupon before checkout.');
 
   if (referralCreditsApplied > 0) messages.push(`HYMN checkout credits worth Rs ${referralCreditsApplied.toLocaleString("en-IN")} applied.`);
 
   return {
-    productId: lineItems.length === 1 ? lineItems[0].productId : "bundle",
+    productId: bulkOffer ? BEAT_BULK_PRODUCT : lineItems.length === 1 ? lineItems[0].productId : "bundle",
     lineItems,
     originalPrice,
     couponCode,

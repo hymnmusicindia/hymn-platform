@@ -47,7 +47,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const existing = typeof current?.metadata === "object" && current.metadata ? current.metadata as Record<string, unknown> : {};
   const artworkUrl=typeof body.artworkUrl==='string' ? await resolvePrivateReleaseArtworkUrl({userId:user.session.sub,releaseId:id,value:body.artworkUrl},tx):undefined;
   const updated = await tx.release.update({ where: { id }, data: {
-    metadata: { ...existing, ...metadata, ...(artworkUrl!==undefined?{artworkUrl}:{}), promotionCode: existing.promotionCode ?? null, campaignAttribution: existing.campaignAttribution ?? {}, lastEditedAt: new Date().toISOString() } as any,
+    metadata: { ...existing, ...metadata, ...(artworkUrl!==undefined?{artworkUrl}:{}), beatSinglePackage: existing.beatSinglePackage ?? null, beatPurchaseId: existing.beatPurchaseId ?? null, promotionCode: existing.promotionCode ?? null, campaignAttribution: existing.campaignAttribution ?? {}, lastEditedAt: new Date().toISOString() } as any,
     releaseType: ["single", "ep", "album"].includes(metadata.releaseType) ? metadata.releaseType : undefined,
     title: typeof body.title === "string" ? draftTitleForSave(body.title) : undefined,
     artistName: typeof body.artistName === "string" && body.artistName.trim() ? body.artistName.trim() : undefined,

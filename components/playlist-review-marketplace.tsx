@@ -1,4 +1,5 @@
 "use client";
+import { AdjacentServices } from './adjacent-services';
 
 import { useEffect, useRef, useState } from "react";
 import {useRecordSaves} from "./use-record-saves";
@@ -147,5 +148,6 @@ function PlaylistReviewWorkspace({ admin = false }: { admin?: boolean }) {
       {admin && data.inbox.filter(row=>row.status==='DISPUTED'||row.payoutStatus==='HELD').map(row=><article className="playlist-review-card" key={row.id}><h3>{row.trackTitle} &middot; Financial follow-up</h3>{admin && row.status === "DISPUTED" ? <form className="playlist-form-grid" onSubmit={event => formAction(event, "resolve", row.id)}><label>Resolution<select name="resolution"><option value="REFUND">Refund the fee</option><option value="UPHOLD">Uphold delivered review</option></select></label><label>Artist-facing explanation<input name="note" required minLength={20} maxLength={2000} /></label><button className="playlist-primary" disabled={busy}>Resolve concern</button></form> : null}{admin && row.payoutStatus === "HELD" ? <form className="playlist-form-grid" onSubmit={event => formAction(event, "settle", row.id)}><p className="playlist-full">This records payment for ALL cleared reviews belonging to this curator. Minimum batch: Rs 1,500. Verify the batch total and payment amount before recording.</p><label>Actual amount paid (INR)<input name="paidAmount" type="number" min={1500} step="0.01" required /></label><label className="playlist-full">Actual bank/provider settlement reference<input name="reference" required minLength={8} maxLength={200} placeholder="Only after verified transfer and the seven-day dispute hold." /></label><button className="btn-outline" disabled={busy}>Record completed settlement</button></form> : null}</article>)}
       {!admin ? <CuratorPlaylistApplication busy={busy} onSubmit={event => formAction(event, "apply")} /> : null}
     </div> : null}
+    {!admin && data?.requests.some(row=>row.paidAt) && <AdjacentServices purchased="curation"/>}
   </div>;
 }

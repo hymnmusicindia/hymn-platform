@@ -1,52 +1,31 @@
-# HYMN service bundle launch policy
+# HYMN music plan and bulk checkout policy
 
-The initial `/bundles` launch is a team-quoted discovery and callback flow. It does
-not create orders, apply discounts or grant distribution/review credits. The
-customer's selection is enquiry context, never payment or entitlement authority.
+`/bundles` is a four-step preference wizard with real catalogue selection, an itemised estimate and direct service checkouts. Callback is optional. Beat, Studio, distribution and playlist review orders retain their own payment and fulfilment contracts; the estimate is not a single combined payment.
 
-## Commercial target
+## Offers and funding
 
-HYMN's selected minimum retained contribution target is **30% of the package
-price**, after producer payouts, fulfilment costs, payment fees, applicable tax
-liabilities and refund/referral reserves. This is a pricing target, not a claim
-about current profitability, and is not yet enforced by a bundle checkout.
+All new offer arithmetic uses integer paise, server-owned prices and quantities from 1 to 20. Automatic non-exclusive beat offers are 5% for 3–4 different beats, 8% for 5–9 and 10% for 10–20. Producer payouts retain 70% of each original licence price, rounded up per item. Exclusive licences and self-purchases do not qualify. HYMN3, HYMN5 and HYMN10 are minimum-quantity aliases for the same best eligible offer, never additional discounts. Existing administrator-created coupons retain precedence; another coupon replaces rather than stacks with the automatic offer.
 
-Do not invent fulfilment costs. Verify and record the actual all-in cost of each
-included distribution slot and HYMN editorial review before offering a discount.
-Preserve the producer's current 70% share of the full selected beat licence price;
-do not fund a benefit by reducing the producer's payout. Independent curator fees
-remain separate and payable in full.
+Approved Studio listings receive 3%, 4% and 5% off at the same quantity thresholds. The engineer retains 80% of the original project price. A bulk Studio order is one project covering the selected number of tracks, with revisions and the conservative delivery estimate scaled to that scope. An existing beat-customer price is available only for one track with a valid owned source purchase and does not stack with bulk pricing. Both delivery approvals remain necessary before settlement.
 
-For each written quote, calculate in integer paise with liabilities rounded up:
+Offer quotes reserve 8% of original gross price for payment, refund and referral liabilities. Beat credits are further capped so collected cash covers producer payouts, that reserve and an 8% contribution floor. Remaining credit stays in the account. Cash revenue is allocated exactly across beats; redeemed credit is not reported as cash commission. Credit redemption uses whole rupees and leaves at least INR 1 for any nonzero provider payment. Studio bulk offers do not redeem checkout credits.
 
-    retained = collected package price - producer payout - fulfilment costs
-               - payment fees - tax liabilities - refund/referral reserves
-    required retained contribution = ceil(package price * 30 / 100)
+These are contribution safeguards, not a guarantee of net profit or verified all-in costs. At maximum Studio discount, 15% of original gross remains before the 8% reserve and actual operating/tax liabilities. Monitor actual costs and change approved prices or offer policy when required. Do not fund discounts by reducing supplier shares or invent savings, guaranteed placements or free entitlements.
 
-Accept a quote only if all costs are known and retained contribution meets the
-target. If it does not, increase the package price, remove an included benefit or
-decline the offer. A low-priced beat does not automatically qualify for a free
-service. Do not describe the 30% beat commission as HYMN's net profit.
+## Distribution and adjacent services
 
-## Customer terms
+The explicit beat-linked package costs INR 120 for one single with one track. It requires an owned, active licensed purchase linked to the draft, and is not described as a discount from the standard INR 99 standalone single. Existing linked drafts keep their existing selection. Subscription coverage and eligible first-release base-fee offers retain precedence. Optional UGC and Content ID fees, rights checks, metadata, audio, review, QC and store acceptance remain applicable. No royalty commission is added by HYMN.
 
-- Confirm the beat, licence, final payable price and exact included benefits in
-  writing before purchase. Do not promise unapproved discounts or invented savings.
-- An included distribution benefit covers one single's base fee only. QC, rights
-  and store acceptance still apply; optional extras are separately priced.
-- An included review means one HYMN editorial review. Never guarantee placement,
-  streams or audience growth. It does not cover independent curator fees.
-- Check subscription and first-release eligibility to avoid redundant benefits.
-- Agree benefit expiry, cancellation and refund terms before accepting a bundle
-  payment. No bundle payment or redemption mechanism is part of this launch.
+Protected package metadata is carried by the server, not accepted from draft autosave. Checkout and final submission revalidate the licence, ownership, track count and frozen payment quote. Payment capture, amount, currency and signature must verify before fulfilment. Credits and recovered orders use the canonical quote amount.
 
-## Automatic checkout activation requirements
+Adjacent service prompts are optional. HYMN editorial review and independent curator fees remain separate; review never guarantees playlist placement. There is no speculative free distribution/review grant or automatic reward issuance.
 
-Before enabling automatic bundle sales, implement a server-owned, verified cost
-policy; margin validation on every quote; immutable paid order snapshots;
-idempotent captured-payment fulfilment; owner-bound, single-use benefit grants;
-safe concurrent redemption; and refund/dispute revocation with treatment of used
-benefits. Test tampering, payment replay, double redemption, stale prices,
-subscription/promotion stacking, optional add-ons and payout preservation in an
-isolated database before activation. Browser callback tests do not verify these
-future financial features.
+## Retry, cancellation and refunds
+
+Reuse the saved Studio request key and frozen project scope when retrying. A changed title, track count or source purchase requires a new project. Paid checkout reopening in the wizard leads to purchased work instead of silently purchasing again. Starting the same beat release concurrently reuses one owned draft.
+
+Existing refund and dispute processing revokes access and reverses supplier/referral entries. Only a completed full cash refund restores the actual credits redeemed on a new bulk beat order, as account credit, once through a unique ledger key. Partial refunds do not restore all credits; disputes do not automatically grant them back. No credit is refunded as cash.
+
+## Validation
+
+Run the offer matrix, responsive browser and hydration tests, scoped TypeScript check, distribution pricing/enforcement checks, checkout persistence/error checks and isolated PostgreSQL/payment-SDK integration suite before deployment. The isolated suite exercises real route handlers and signed local test-provider responses without live charges or customer emails. Production verification is read-only. These checks cover named scenarios and are not a claim that every possible failure has been eliminated.

@@ -1,3 +1,4 @@
+import { BEAT_BULK_PRODUCT, fundedBeatCartQuote, bulkBeatCreditLimit, allocateBulkBeatCashMinor } from '@/lib/commerce-offers';
 import { subscriptionArtistCapacity } from '@/lib/subscription-artist-slots';
 import {exclusiveBeatEligible,exclusiveBeatRestriction} from "./beat-rights-policy";
 import { customerBrandText } from "@/lib/customer-message";
@@ -1949,10 +1950,20 @@ export async function completeCheckoutOrder(razorpayOrderId: string, paymentId: 
         const existingSale = await tx.beatSale.findUnique({ where: { orderId_beatId_licenseType: { orderId: order.id, beatId: item.beatId, licenseType: normalizedLicenseType } } });
         if (!existingSale) {
           const grossAmount = new Prisma.Decimal(item.price);
-          const netSaleAmount = Number(order.originalPrice) > 0 ? grossAmount.mul(order.finalAmount).div(order.originalPrice).toDecimalPlaces(2) : new Prisma.Decimal(0);
+          const bulk = order.productId === BEAT_BULK_PRODUCT;
+          if (bulk) {
+            if (order.items.length<3 || order.items.length>20 || order.currency!=='INR' || order.items.some(entry => normalizeBeatLicenseType(entry.licenseType) === 'exclusive') || order.couponCode) throw Error('Invalid bulk order.');
+            const offer = fundedBeatCartQuote(order.items.map(entry=>Math.round(Number(entry.price)*100)));
+            if(Math.round(Number(order.originalPrice)*100)!==offer.originalMinor||Math.round(Number(order.discountApplied)*100)!==offer.discountMinor)throw Error('Bulk order price snapshot is inconsistent.');
+            if (order.referralCreditsUsed > bulkBeatCreditLimit(offer)) throw Error('Bulk checkout credits exceed the funded limit.');
+            if (Math.round((Number(order.finalAmount) + order.referralCreditsUsed) * 100) !== offer.payableMinor) throw Error('Bulk order funding no longer matches its frozen offer.');
+          }
+          const allocated = bulk ? allocateBulkBeatCashMinor(Math.round(Number(order.finalAmount)*100),order.items.map(entry=>Math.round(Number(entry.price)*100)))[order.items.findIndex(entry=>entry.id===item.id)] : null;
+          const netSaleAmount = allocated ? new Prisma.Decimal(allocated.netMinor).div(100) : Number(order.originalPrice) > 0 ? grossAmount.mul(order.finalAmount).div(order.originalPrice).toDecimalPlaces(2) : new Prisma.Decimal(0);
           const discountAmount = grossAmount.sub(netSaleAmount);
-          const hymnCommissionAmount = netSaleAmount.mul(PRODUCER_COMMISSION_CONFIG.hymnCommissionPercent).div(100).toDecimalPlaces(2);
-          const producerEarningAmount = netSaleAmount.sub(hymnCommissionAmount);
+          const producerEarningAmount = allocated ? new Prisma.Decimal(allocated.sellerMinor).div(100) : netSaleAmount.sub(netSaleAmount.mul(PRODUCER_COMMISSION_CONFIG.hymnCommissionPercent).div(100).toDecimalPlaces(2));
+          const hymnCommissionAmount = netSaleAmount.sub(producerEarningAmount);
+          if (hymnCommissionAmount.lt(0)) throw Error('The order cannot fund its producer payout.');
           const latest = await tx.walletTransaction.findFirst({ where: { userId: item.beat.userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
           const balanceAfter = new Prisma.Decimal(latest?.balanceAfter ?? 0).add(producerEarningAmount);
           const sale = await tx.beatSale.create({ data: { beatId: item.beatId, producerUserId: item.beat.userId, producerPartyId: item.beat.producerPartyId, buyerUserId: order.userId, orderId: order.id, paymentId, grossAmount, discountAmount, netSaleAmount, hymnCommissionAmount, producerEarningAmount, producerRateApplied: PRODUCER_COMMISSION_CONFIG.producerSharePercent / 100, platformRateApplied: PRODUCER_COMMISSION_CONFIG.hymnCommissionPercent / 100, licenseType: normalizedLicenseType, status: "paid" } });

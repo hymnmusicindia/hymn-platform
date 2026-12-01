@@ -1,3 +1,4 @@
+import { BEAT_SINGLE_PRICE } from '@/lib/commerce-offers';
 import { socialPlatforms } from "@/lib/release-config";
 import { FIRST_RELEASE_BASE_DISCOUNT } from "@/lib/first-release-pricing";
 import type { SubscriptionPlan } from "@/lib/types";
@@ -128,6 +129,7 @@ export type DistributionCheckoutQuote = {
   payable: number;
   promotionCode: "FIRST_RELEASE_FREE" | null;
   issuedAt: string;
+  beatSinglePackage?: boolean;
 };
 
 /** Server-owned immutable price breakdown for a saved single-release draft. */
@@ -141,10 +143,13 @@ export function createDistributionCheckoutQuote(input: {
   youtubeContentIdAccessStatus?: string | null;
   yearlyPlusEntitled?: boolean;
   firstReleaseOffer: boolean;
+  beatSinglePackage?: boolean;
   useHymnCredits: boolean;
   availableCredits: number;
 }): DistributionCheckoutQuote {
-  const trackPricing = getTrackPricingQuote(input.trackCount);
+  const trackPricing = input.beatSinglePackage && !input.firstReleaseOffer
+    ? (() => { if (input.trackCount !== 1 || input.releaseType !== 'single') throw Error('The beat-linked package covers one single track.'); return {...getTrackPricingQuote(1),basePrice:BEAT_SINGLE_PRICE,finalPrice:BEAT_SINGLE_PRICE,discountAmount:0}; })()
+    : getTrackPricingQuote(input.trackCount);
   const ugcAddon = getUgcAddonPrice(input.platforms, "one_time");
   const youtubeContentIdAddon = getYoutubeContentIdAddonPrice("one_time", input.youtubeContentIdEnabled, input.youtubeContentIdAccessStatus, input.yearlyPlusEntitled);
   const firstReleaseDiscount = input.firstReleaseOffer
@@ -154,6 +159,7 @@ export function createDistributionCheckoutQuote(input: {
   const creditsUsed = input.useHymnCredits ? Math.min(Math.max(0, Math.floor(input.availableCredits)), subtotal) : 0;
   return {
     version: 1,
+    ...(input.beatSinglePackage && !input.firstReleaseOffer ? {beatSinglePackage:true} : {}),
     plan: "one_time",
     paymentModel: "one_time",
     releaseId: input.releaseId,

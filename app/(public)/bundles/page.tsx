@@ -1,5 +1,29 @@
 import { BundleBuilder } from '@/components/bundle-builder';
 import { publicPageMetadata } from '@/lib/seo';
+import { listBeats, getSubscriptionByUserId } from '@/lib/db';
+import { listStudioEngineers } from '@/lib/studio-services';
+import { beatLicensePrice } from '@/lib/beat-store';
+import { getCurrentUserForPage } from '@/lib/access';
+import { getDetailedReleaseByUserId } from '@/lib/distribution-db';
+import { subscriptionHasEntitlement, subscriptionHasReleaseAllowance } from '@/lib/subscription-billing';
+import { checkoutPlan } from '@/lib/distribution-checkout-plan';
+import { ReleaseForm } from '@/components/release-form';
+import { prisma } from '@/lib/prisma';
+import type { WizardCatalog } from '@/lib/bundle-wizard';
 
-export const metadata = publicPageMetadata('Music service bundles', 'Build your HYMN music package with distribution, playlist consideration and beat licensing. Request a personal quote and a team callback.', '/bundles');
-export default function BundlesPage() { return <BundleBuilder />; }
+export const dynamic = 'force-dynamic';
+export const metadata = publicPageMetadata('Build your music plan', 'Choose your music services, compare engineers and beats, see bulk savings and purchase with HYMN.', '/bundles');
+export default async function BundlesPage({searchParams}:{searchParams:Promise<{resume?:string;service?:string}>}) {
+  const [query,user,beatResult,engineerResult]=await Promise.all([searchParams,getCurrentUserForPage(),listBeats().then(value=>({value,error:false})).catch(()=>({value:[],error:true})),listStudioEngineers().then(value=>({value,error:false})).catch(()=>({value:[],error:true}))]);
+  const catalog:WizardCatalog={unavailable:beatResult.error||engineerResult.error,
+    beats:beatResult.value.filter(beat=>beat.enabled&&beat.producerId!==user?.id&&beat.status==='PUBLISHED'&&beat.sampleDeclaration!=='CONTAINS_UNCONTROLLED_SAMPLES').map(beat=>({id:beat.id,title:beat.title,producer:beat.producerName||'HYMN producer',genre:beat.genre,bpm:beat.bpm,previewUrl:`/api/beats/${beat.id}/audio`,prices:{mp3:beatLicensePrice(beat,'mp3'),wav:beatLicensePrice(beat,'wav'),stems:beatLicensePrice(beat,'stems')}})).filter(beat=>Object.values(beat.prices).some(price=>Number.isFinite(price)&&price>0)),
+    engineers:engineerResult.value.filter(engineer=>engineer.contributorParty.claimedByUserId!==user?.id).flatMap(engineer=>engineer.listings.map(listing=>({id:listing.publicId,slug:engineer.slug,name:engineer.professionalName,title:listing.title,price:Number(listing.standardPrice),beatPrice:listing.beatCustomerPrice?Number(listing.beatCustomerPrice):null,days:listing.turnaroundDays,revisions:listing.includedRevisions,genres:listing.acceptedGenres}))).filter(engineer=>Number.isFinite(engineer.price)&&engineer.price>0),
+  };
+  const [subscription,contentId,purchases,release]=user?await Promise.all([
+    getSubscriptionByUserId(user.id),prisma.contentIdAccess.findUnique({where:{userId:user.id},select:{status:true,channelUrl:true}}),
+    prisma.beatPurchase.findMany({where:{userId:user.id,hasAccess:true},select:{id:true,releaseId:true,licenseUrl:true,beat:{select:{title:true}}},orderBy:{purchasedAt:'desc'},take:100}),
+    Number.isSafeInteger(Number(query.resume))&&Number(query.resume)>0?getDetailedReleaseByUserId(user.id,Number(query.resume)):Promise.resolve(null),
+  ]):[null,null,[],null];
+  const covered=subscriptionHasEntitlement(subscription)&&subscriptionHasReleaseAllowance(subscription);
+  return <BundleBuilder catalog={catalog} signedIn={Boolean(user)} creditBalance={Number(user?.referralCredits||0)} resume={Boolean(release)} distributionCovered={Boolean(covered)} resumedBasePrice={release?.metadata&&typeof release.metadata==='object'&&(release.metadata as Record<string,unknown>).promotionCode==='FIRST_RELEASE_FREE'?0:release?.metadata&&typeof release.metadata==='object'&&(release.metadata as Record<string,unknown>).beatSinglePackage==='BEAT_SINGLE_120_V1'?120:99} initialService={query.service} purchases={purchases.map(p=>({id:p.id,title:p.beat.title,releaseId:p.releaseId,ready:Boolean(p.licenseUrl)}))} releaseFlow={user?<ReleaseForm key={release?.id??'new'} userName={user.name} selectedPlan={covered&&subscription?checkoutPlan(subscription,'one_time'):'one_time'} hasActiveSubscription={Boolean(covered)} hasYearlyPlusEntitlement={Boolean(covered&&subscription?.plan==='yearly_plus')} hymnCreditBalance={Number(user.referralCredits||0)} firstReleaseOffer={Boolean(release?.metadata&&typeof release.metadata==='object'&&(release.metadata as Record<string,unknown>).promotionCode==='FIRST_RELEASE_FREE'&&!covered)} initialRelease={release} contentIdAccessStatus={contentId?.status==='approved'?'approved':contentId?.status==='pending'?'pending':'none'} contentIdChannelUrl={contentId?.channelUrl}/>:null}/>;
+}

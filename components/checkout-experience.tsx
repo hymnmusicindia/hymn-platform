@@ -1,4 +1,5 @@
 "use client";
+import { AdjacentServices } from './adjacent-services';
 import {subscriptionPaymentFailureMessage} from "@/lib/subscription-recurrence";
 import {BeatBuyerFields,emptyBeatBuyer} from "./beat-buyer-fields";
 import {beatBuyerDetailsSchema} from "@/lib/beat-buyer-details";
@@ -80,9 +81,9 @@ function readBeatCart(): CheckoutItem[] {
 
 
 
-export function CheckoutExperience({ product, extraArtistSlots = 0 }: { product?: string | null; extraArtistSlots?: number }) {
+export function CheckoutExperience({ product, extraArtistSlots = 0, initialItems, onCompleted, onBusyChange }: { product?: string | null; extraArtistSlots?: number; initialItems?: CheckoutItem[]; onCompleted?: () => void; onBusyChange?: (busy:boolean) => void }) {
   const [buyerDetails,setBuyerDetails]=useState(emptyBeatBuyer);
-  const [items, setItems] = useState<CheckoutItem[]>(() => product === "beatstore" ? [] : defaultItems(product, extraArtistSlots));
+  const [items, setItems] = useState<CheckoutItem[]>(() => initialItems ?? (product === "beatstore" ? [] : defaultItems(product, extraArtistSlots)));
   const [couponInput, setCouponInput] = useState("");
   const [couponCode, setCouponCode] = useState<string | undefined>();
   const [useReferralCredits, setUseReferralCredits] = useState(false);
@@ -91,13 +92,14 @@ export function CheckoutExperience({ product, extraArtistSlots = 0 }: { product?
   const [paying, setPaying] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  useEffect(()=>{onBusyChange?.(paying);},[paying,onBusyChange]);
 
   useEffect(() => {
-    if (product === "beatstore") {
+    if (product === "beatstore" && !initialItems) {
       const cartItems = readBeatCart();
       setItems(cartItems);
     }
-  }, [product]);
+  }, [product, initialItems]);
 
   const payload = useMemo(() => ({ items, couponCode, useReferralCredits }), [couponCode, items, useReferralCredits]);
 
@@ -160,10 +162,10 @@ export function CheckoutExperience({ product, extraArtistSlots = 0 }: { product?
       if (!response.ok) throw new Error(data.error || "Could not create order.");
 
       if (!data.requiresPayment) {
-        setSuccess(true);
+        setSuccess(true); onCompleted?.();
         setQuote(data.quote);
         setPaying(false);
-        if (product === "beatstore") {
+        if (product === "beatstore" && !initialItems) {
           window.localStorage.removeItem("hymn-beat-cart");
           window.dispatchEvent(new CustomEvent("hymn-cart-updated", { detail: { items: [] } }));
         }
@@ -194,9 +196,9 @@ export function CheckoutExperience({ product, extraArtistSlots = 0 }: { product?
             });
             const verifyData = await verifyResponse.json();
             if (!verifyResponse.ok) throw new Error(verifyData.error || "Payment verification failed.");
-            setSuccess(true);
+            setSuccess(true); onCompleted?.();
             if (verifyData.reviewEligibility) window.dispatchEvent(new CustomEvent("hymn:purchase-review-eligible", { detail: verifyData.reviewEligibility }));
-            if (product === "beatstore") {
+            if (product === "beatstore" && !initialItems) {
               window.localStorage.removeItem("hymn-beat-cart");
               window.dispatchEvent(new CustomEvent("hymn-cart-updated", { detail: { items: [] } }));
             }
@@ -322,7 +324,7 @@ export function CheckoutExperience({ product, extraArtistSlots = 0 }: { product?
             <div className="mt-5 rounded-[1.2rem] border p-4" style={{ borderColor: "var(--border)", background: "var(--bg-soft)" }}>
               <p className="font-semibold" style={{ color: "var(--text)" }}>{product === "beatstore" ? "Purchase confirmed." : "Subscription authorization received."}</p>
               <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>{product === "beatstore" ? "Your purchases are available in your dashboard." : "Check your dashboard for the latest payment and subscription status."}</p>
-              {product === "beatstore" ? <div className="mt-4 rounded-xl border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}><p className="text-xs font-semibold uppercase tracking-[.16em]" style={{ color: "var(--text-soft)" }}>Your beat is ready</p><h3 className="mt-2 font-semibold">Turn it into a finished record.</h3><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Get your vocals professionally mixed and mastered. HYMN Beat customers receive configured Studio pricing.</p><Link href="/studio" className="btn-primary pressable mt-4 inline-flex">Find a mixing engineer<ArrowRight className="h-4 w-4" /></Link><Link href="/dashboard/purchases" className="ml-3 inline-flex text-sm underline">Maybe later</Link></div> : <Link href="/dashboard" className="btn-outline pressable mt-4 inline-flex">Open dashboard</Link>}
+              {product === "beatstore" ? <AdjacentServices purchased="beat"/> : <Link href="/dashboard" className="btn-outline pressable mt-4 inline-flex">Open dashboard</Link>}
             </div>
           ) : (
             <button type="button" className="btn-primary pressable mt-6 w-full" disabled={loading || paying || !quote} onClick={proceedToPay}>

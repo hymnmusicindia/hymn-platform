@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { BUNDLE_SERVICES, bundleConsultationContext, bundleConsultationHref, normalizeBundleServices, recommendBundle } from '../lib/service-bundles';
 
 const ids = BUNDLE_SERVICES.map(service => service.id);
-for (let mask = 0; mask < 8; mask++) {
+for (let mask = 0; mask < 2 ** ids.length; mask++) {
   const selected = ids.filter((_, i) => mask & (1 << i));
   const bundle = recommendBundle(selected);
   assert.deepEqual(bundle.services, selected);
@@ -22,4 +22,4 @@ assert.equal(bundleConsultationContext('unknown,<script>,price=0'), null);
 assert.deepEqual(bundleConsultationContext('beat,beat,unknown'), bundleConsultationContext('beat'));
 assert.equal(bundleConsultationContext('BEAT'), null);
 assert.equal(bundleConsultationContext('x'.repeat(5000)), null);
-console.log('PASS: all 8 selections, order independence, duplicates, unknown IDs, empty selection, bounded CRM context and URL round trips.');
+console.log('PASS: all 16 selections, order independence, duplicates, unknown IDs, empty selection, bounded CRM context and URL round trips.');

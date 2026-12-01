@@ -125,6 +125,7 @@ export async function POST(request: Request) {
         releaseTitle,
         releaseType: metadata.releaseType ?? "single",
         wizardFormatIntent: metadata.wizardFormatIntent,
+        ...(existingMetadata.beatSinglePackage === 'BEAT_SINGLE_120_V1' ? {beatSinglePackage:'BEAT_SINGLE_120_V1',beatPurchaseId:existingMetadata.beatPurchaseId} : {}),
         contentType: metadata.contentType,
         sunoReceiptUrl: metadata.sunoReceiptUrl,
         sunoLink: metadata.sunoLink,

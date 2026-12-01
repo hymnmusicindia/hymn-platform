@@ -43,8 +43,9 @@ async function main() {
   const purchase = await prisma.beatPurchase.create({ data: { userId: customer.id, beatId: beat.id, producerPartyId: producerParty.id, licenseType: "general", licenseUrl: `/api/beat-purchases/general-${stamp}/license`, licenseUploadedAt: new Date(), licenseTermsSnapshot: { version: "fixture", licenseType: "wav", rights: { commercialUse: true } }, hasAccess: true } });
 
   const order = await createStudioOrder({ customerId: customer.id, listingPublicId: listing.publicId, projectTitle: "Integration Song", beatPurchaseId: purchase.id, idempotencyKey: `quote-${stamp}`, termsAccepted: true });
-  const duplicateOrder = await createStudioOrder({ customerId: customer.id, listingPublicId: listing.publicId, projectTitle: "Ignored duplicate", idempotencyKey: `quote-${stamp}`, termsAccepted: true });
+  const duplicateOrder = await createStudioOrder({ customerId: customer.id, listingPublicId: listing.publicId, projectTitle: "Integration Song", beatPurchaseId: purchase.id, idempotencyKey: `quote-${stamp}`, termsAccepted: true });
   assert.equal(duplicateOrder.id, order.id);
+  await assert.rejects(createStudioOrder({ customerId: customer.id, listingPublicId: listing.publicId, projectTitle: "Changed scope", idempotencyKey: `quote-${stamp}`, termsAccepted: true }), /different project scope/);
   assert.equal(Number(order.finalPrice), 1500);
   assert.equal(order.termsVersion, "2026-09-24");
   assert.ok(order.termsAcceptedAt instanceof Date);

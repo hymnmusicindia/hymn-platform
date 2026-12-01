@@ -12,6 +12,10 @@ import { getDetailedReleaseByUserId, updatePaidDistributionRelease } from "../li
 import { showFirstReleaseBadge } from "../lib/first-release-flow";
 
 const orders = new Map<string, { id: string; amount: number; currency: string; payment?: Record<string, unknown> }>();
+export function patchCheckoutFixturePayment(orderId:string, patch:{status?:string;amount?:number;currency?:string;order_id?:string}) {
+  const order=orders.get(orderId);assert(order?.payment,'Captured fixture payment required.');
+  Object.assign(order.payment,patch);
+}
 export function captureBrowserFixtureOrder(orderId: string) {
   const order = orders.get(orderId); assert(order, "Fixture payment order required.");
   const paymentId = `pay_fixture_${orderId}`;

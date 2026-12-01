@@ -125,6 +125,7 @@ export function ConsultationPortal() {
 
     const query = new URLSearchParams(window.location.search);
     const bundleContext = bundleConsultationContext(query.get("bundle"));
+    if (bundleContext && query.get('bundleNote')) bundleContext.note += ` Customer preferences: ${query.get('bundleNote')!.slice(0,400)}`;
     const utm: UTM = {
       source: query.get("utm_source")?.slice(0, 160) || "",
       medium: query.get("utm_medium")?.slice(0, 160) || "",
@@ -151,7 +152,7 @@ export function ConsultationPortal() {
     };
     if (bundleContext) {
       // Keep personal notes; use the current selection when returning from the builder.
-      const bundleInterests = new Set<string>(['DISTRIBUTION', 'PLAYLIST_CURATION', 'BEAT_PURCHASE']);
+      const bundleInterests = new Set<string>(['DISTRIBUTION', 'PLAYLIST_CURATION', 'BEAT_PURCHASE', 'MIX_MASTER']);
       const interests = [...new Set([...restored.interests.filter(id => !bundleInterests.has(id)), ...bundleContext.interests])];
       const personalNotes = restored.otherRequirement.split("\n").filter(line => !line.startsWith("HYMN bundle enquiry:")).join("\n").trim();
       const combinedNotes = [personalNotes, bundleContext.note].filter(Boolean).join("\n");

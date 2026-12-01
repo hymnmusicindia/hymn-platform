@@ -44,8 +44,10 @@ export async function POST(request: Request) {
     const parsed = distributionSubmitSchema.parse(payload);
     if (!parsed.draftReleaseId) return NextResponse.json({ error: "Save and review your release draft before submitting." }, { status: 409 });
     let currentDraftReviewHash: string | null = null;
+    let reviewedBeatPackage = false;
     if (parsed.draftReleaseId) {
-      const reviewedDraft = await prisma.release.findFirst({ where: { id: parsed.draftReleaseId, userId: session.sub }, select: { status: true, reviewConfirmedAt: true, reviewConfirmedBy: true, reviewMetadataHash: true } });
+      const reviewedDraft = await prisma.release.findFirst({ where: { id: parsed.draftReleaseId, userId: session.sub }, select: { metadata:true, status: true, reviewConfirmedAt: true, reviewConfirmedBy: true, reviewMetadataHash: true } });
+      reviewedBeatPackage=Boolean(reviewedDraft?.metadata&&typeof reviewedDraft.metadata==='object'&&(reviewedDraft.metadata as Record<string,unknown>).beatSinglePackage==='BEAT_SINGLE_120_V1');
       if (!reviewedDraft) return NextResponse.json({ error: "Draft release not found." }, { status: 404 });
       if (reviewedDraft.status === "DRAFT" && (!reviewedDraft.reviewConfirmedAt || reviewedDraft.reviewConfirmedBy !== session.sub)) return NextResponse.json({ error: "Review confirmation is required before payment or submission." }, { status: 409 });
       currentDraftReviewHash = await releaseReviewSnapshotHash(parsed.draftReleaseId, session.sub);
@@ -91,6 +93,10 @@ export async function POST(request: Request) {
         if (completed && completed.userId === session.sub && !["draft", "awaiting_payment"].includes(completed.status)) return NextResponse.json({ release: completed, replayed: true });
       }
       return NextResponse.json({ error: "This payment or entitlement has already been used or is being submitted. Refresh your releases before retrying." }, { status: 409 });
+    }
+    if (storedQuote?.beatSinglePackage === true || reviewedBeatPackage) {
+      const purchase = await prisma.beatPurchase.findFirst({where:{userId:session.sub,releaseId:parsed.draftReleaseId,hasAccess:true,licenseUrl:{not:null}},select:{id:true}});
+      if (!purchase || parsed.metadata.releaseType !== 'single' || parsed.metadata.tracks.length !== 1 || (storedQuote?.beatSinglePackage === true && persistedOrder.plan !== 'one_time')) return NextResponse.json({error:'The beat-linked single package no longer matches an active licence and one track. Contact HYMN before paying again.'},{status:409});
     }
     if (persistedOrder.releaseId && persistedOrder.releaseId !== parsed.draftReleaseId) return NextResponse.json({ error: "This payment belongs to a different release draft." }, { status: 409 });
     if (storedQuote && (

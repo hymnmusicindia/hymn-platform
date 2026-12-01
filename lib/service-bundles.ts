@@ -1,5 +1,6 @@
 /** Discovery only: selections and query parameters never create purchase entitlements. */
 export const BUNDLE_SERVICES = [
+  { id: 'mixing', title: 'Mixing & mastering', detail: 'Choose a sound engineer and finish your recordings.', interest: 'MIX_MASTER' },
   { id: 'distribution', title: 'Music distribution', detail: 'One single. Your next release on streaming platforms.', interest: 'DISTRIBUTION' },
   { id: 'curation', title: 'Playlist consideration', detail: 'A HYMN editorial review of one track for playlist consideration.', interest: 'PLAYLIST_CURATION' },
   { id: 'beat', title: 'Beat licence', detail: 'Find your sound, with the licence that fits your release.', interest: 'BEAT_PURCHASE' },
@@ -16,7 +17,7 @@ export function recommendBundle(values: readonly string[]) {
     'curation+beat': 'Sound & discovery', 'distribution+curation+beat': 'The complete release',
     distribution: 'Your next release', curation: 'Your next audience', beat: 'Your next sound',
   };
-  return { services, key, title: titles[key] ?? 'Build your next chapter', isBundle: services.length > 1 };
+  return { services, key, title: titles[key] ?? (services.includes('mixing') ? services.length > 1 ? 'Finish & release' : 'Finish your sound' : 'Build your next chapter'), isBundle: services.length > 1 };
 }
 export function bundleConsultationHref(values: readonly string[]) {
   const services = normalizeBundleServices(values);

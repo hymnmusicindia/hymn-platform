@@ -1,3 +1,4 @@
+import { isBeatSinglePackage } from '@/lib/commerce-offers';
 import { assertReleaseArtistVerification, ArtistVerificationError } from '@/lib/release-artist-verification';
 import { requireCurrentPolicyAcceptance } from "@/lib/policy-agreement";
 import { SubscriptionPlanConfigurationError, subscriptionCheckoutUnavailable } from "@/lib/subscription-plan-validation";
@@ -40,6 +41,10 @@ export async function POST(request: Request) {
     const savedPlatforms = Array.isArray(savedMetadata.platforms) ? savedMetadata.platforms.filter((item): item is string => typeof item === "string") : [];
     const savedReleaseType = checkoutDraft.releaseType || "single";
     const savedTrackCount = checkoutDraft.tracks.length;
+    const selectedBeatPackage = savedMetadata.beatSinglePackage === 'BEAT_SINGLE_120_V1';
+    const ownedBeat = selectedBeatPackage ? await prisma.beatPurchase.findFirst({where:{userId:session.sub,releaseId:checkoutDraft.id,hasAccess:true,licenseUrl:{not:null}},select:{id:true}}) : null;
+    if (selectedBeatPackage && !ownedBeat) return NextResponse.json({error:'The beat licence linked to this package is no longer available.'},{status:409});
+    if (selectedBeatPackage && (savedTrackCount !== 1 || savedReleaseType !== 'single')) return NextResponse.json({error:'The beat-linked package covers one single track. Start a separate release for additional tracks.'},{status:409});
     const savedYoutubeContentId = contentIdAccessStatus === "approved"
       ? shouldAutoSelectContentId({ status: contentIdAccessStatus, platforms: savedPlatforms, contentType: savedMetadata.contentType })
       : contentIdAccessStatus === "pending"
@@ -262,6 +267,7 @@ export async function POST(request: Request) {
     let amount = normalAmount;
     let promotion = null;
     const firstReleaseOffer = savedMetadata.promotionCode === FIRST_RELEASE_PROMOTION_CODE;
+    const beatSinglePackage = isBeatSinglePackage({selected:selectedBeatPackage,validPurchase:Boolean(ownedBeat),trackCount:savedTrackCount,releaseType:savedReleaseType,firstReleaseOffer});
     if (firstReleaseOffer) {
       const eligibility = await getFirstReleaseEligibility(session.sub, checkoutDraft.id);
       if (eligibility.reason === "active_subscription") return NextResponse.json({ error: "Your active subscription already covers distribution. Resume the release using your plan instead of the first-release gift.", code: "active_subscription", resumeUrl: "/distribution/start" }, { status: 409 });
@@ -273,11 +279,11 @@ export async function POST(request: Request) {
     // still asks for the one-time fee. Never start a new charge for a release the plan already covers;
     // the first-release gift keeps its own order so the plan allowance is saved for a later release.
     const coveringPlan = !promotion && hasActiveSubscription && subscriptionHasReleaseAllowance(subscription) ? checkoutPlan(subscription!, "one_time") : "one_time";
-    const priceBeforeCredits = amount;
+    let priceBeforeCredits = amount;
     const creditAccount = payload.useHymnCredits && amount > 0
       ? await prisma.user.findUnique({ where: { id: session.sub }, select: { referralCredits: true } })
       : null;
-    const creditsUsed = Math.min(Math.max(0, Number(creditAccount?.referralCredits ?? 0)), amount);
+    let creditsUsed = Math.min(Math.max(0, Number(creditAccount?.referralCredits ?? 0)), amount);
     amount = Math.max(0, amount - creditsUsed);
     const reviewMetadataHash = await releaseReviewSnapshotHash(checkoutDraft.id, session.sub);
     if (!reviewMetadataHash || (checkoutDraft.reviewMetadataHash && reviewMetadataHash !== checkoutDraft.reviewMetadataHash)) return NextResponse.json({ error: "The release review is out of date. Review and confirm the latest saved version before checkout." }, { status: 409 });
@@ -292,6 +298,7 @@ export async function POST(request: Request) {
           youtubeContentIdAccessStatus: contentIdAccessStatus,
           yearlyPlusEntitled: hasYearlyPlusEntitlement,
           firstReleaseOffer,
+          beatSinglePackage,
           useHymnCredits: Boolean(payload.useHymnCredits),
           availableCredits: Number(creditAccount?.referralCredits ?? 0)
         })
@@ -312,6 +319,8 @@ export async function POST(request: Request) {
     const responseQuote = quoteSnapshot ? { ...quoteSnapshot, promotionRedemptionId: undefined } : null;
     if (quoteSnapshot) {
       amount = quoteSnapshot.payable;
+      creditsUsed = quoteSnapshot.creditsUsed;
+      priceBeforeCredits = quoteSnapshot.subtotal;
       // Credits and the first-release discount are based on the server quote,
       // with add-ons left outside the ₹99 base-fee discount.
     }

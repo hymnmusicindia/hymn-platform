@@ -1,3 +1,4 @@
+import { studioBulkQuote } from '@/lib/commerce-offers';
 import { accrueReferralCommission } from "@/lib/referral-commissions";
 import { Prisma, StudioOrderStatus } from "@prisma/client";
 import { assertStudioActiveUser } from "@/lib/studio-access";
@@ -37,13 +38,17 @@ export async function listStudioEngineers(filters: { genre?: string; maxPrice?: 
   });
 }
 
-export async function createStudioOrder(input: { customerId: number; listingPublicId: string; projectTitle: string; beatPurchaseId?: number; idempotencyKey: string; termsAccepted: boolean }) {
+export async function createStudioOrder(input: { customerId: number; listingPublicId: string; projectTitle: string; beatPurchaseId?: number; idempotencyKey: string; termsAccepted: boolean; trackCount?: number; expectedAmountMinor?: number }) {
   await assertStudioActiveUser(input.customerId);
   if (!input.termsAccepted) throw new Error("You must accept the Studio Services Terms.");
+  const trackCount = input.trackCount ?? 1;
+  studioBulkQuote(1, trackCount);
   return studioSerializable(async (tx) => {
     const prior = await tx.studioOrderStatusEvent.findFirst({ where: { correlationId: input.idempotencyKey }, include: { order: true } });
     if (prior) {
       if (prior.order.customerId !== input.customerId || prior.order.serviceListingId !== (await tx.studioServiceListing.findUnique({ where: { publicId: input.listingPublicId }, select: { id: true } }))?.id) throw new Error("Retry key belongs to a different request.");
+      const snapshot = prior.metadata as {trackCount?:number;beatPurchaseId?:number|null} | null;
+      if ((snapshot?.trackCount ?? 1) !== trackCount || prior.order.projectTitle !== input.projectTitle.trim() || (prior.order.sourceBeatPurchaseId ?? null) !== (input.beatPurchaseId ?? null)) throw Error('Retry key belongs to a different project scope.');
       return prior.order;
     }
     const listing = await tx.studioServiceListing.findUnique({ where: { publicId: input.listingPublicId }, include: { engineerProfile: { include: { contributorParty: true } } } });
@@ -54,22 +59,27 @@ export async function createStudioOrder(input: { customerId: number; listingPubl
     const beatPurchase = input.beatPurchaseId ? await tx.beatPurchase.findFirst({ where: { id: input.beatPurchaseId, userId: input.customerId, hasAccess: true }, include: { beat: true, checkoutOrderItem: { select: { orderId: true } } } }) : null;
     if (input.beatPurchaseId && !beatPurchase) throw new Error("The selected beat purchase is unavailable.");
     if (beatPurchase && (!beatPurchase.licenseUrl || !beatPurchase.licenseTermsSnapshot)) throw new Error("Create the beat licence agreement before starting a Studio project.");
-    const basePrice = listing.standardPrice;
-    const finalPrice = beatPurchase && listing.beatCustomerPrice ? listing.beatCustomerPrice : basePrice;
+    if (trackCount > 1 && beatPurchase) throw Error('For a bulk project, use standard bulk pricing. Beat-customer pricing applies to one linked track and does not stack.');
+    const unitPrice = beatPurchase && listing.beatCustomerPrice ? listing.beatCustomerPrice : listing.standardPrice;
+    const offer = studioBulkQuote(Number(unitPrice), trackCount);
+    const basePrice = listing.standardPrice.mul(trackCount);
+    if(offer.payableMinor<100)throw Error('The minimum Studio payment is Rs 1.');
+    const finalPrice = new Prisma.Decimal(offer.payableMinor).div(100);
+    if(input.expectedAmountMinor!==undefined&&input.expectedAmountMinor!==offer.payableMinor)throw Error('The engineer price changed. Refresh your plan and review the updated bill before paying.');
     const discountAmount = basePrice.sub(finalPrice);
     const order = await tx.studioServiceOrder.create({ data: {
       customerId: input.customerId, engineerPartyId: listing.engineerProfile.contributorPartyId,
       engineerProfileId: listing.engineerProfileId, serviceListingId: listing.id,
       sourceBeatId: beatPurchase?.beatId, sourceBeatOrderId: beatPurchase?.checkoutOrderItem?.orderId, sourceBeatPurchaseId: beatPurchase?.id,
       serviceType: listing.serviceType, projectTitle: input.projectTitle.trim(), basePrice,
-      discountAmount, discountReason: discountAmount.gt(0) ? "HYMN_BEAT_CUSTOMER" : null,
-      finalPrice, includedRevisions: listing.includedRevisions,
-      additionalRevisionPrice: listing.additionalRevisionPrice, turnaroundDays: listing.turnaroundDays,
-      commissionRate: COMMISSION_RATE, engineerShareRate: new Prisma.Decimal(1).sub(COMMISSION_RATE),
+      discountAmount, discountReason: trackCount > 1 ? "HYMN_BULK_STUDIO_V1" : discountAmount.gt(0) ? "HYMN_BEAT_CUSTOMER" : null,
+      finalPrice, includedRevisions: listing.includedRevisions * trackCount,
+      additionalRevisionPrice: listing.additionalRevisionPrice, turnaroundDays: listing.turnaroundDays * trackCount,
+      commissionRate: trackCount > 1 ? new Prisma.Decimal(offer.retainedMinor).div(offer.payableMinor).toDecimalPlaces(4,Prisma.Decimal.ROUND_DOWN) : COMMISSION_RATE, engineerShareRate: trackCount > 1 ? new Prisma.Decimal(offer.sellerMinor).div(offer.payableMinor).toDecimalPlaces(4,Prisma.Decimal.ROUND_UP) : new Prisma.Decimal(1).sub(COMMISSION_RATE),
       termsVersion: "2026-09-24", termsAcceptedAt: new Date(),
       status: "AWAITING_PAYMENT",
     } });
-    await tx.studioOrderStatusEvent.create({ data: { orderId: order.id, previousStatus: "DRAFT", newStatus: "AWAITING_PAYMENT", actorUserId: input.customerId, actorType: "CUSTOMER", correlationId: input.idempotencyKey, reason: "Studio order quote created" } });
+    await tx.studioOrderStatusEvent.create({ data: { orderId: order.id, previousStatus: "DRAFT", newStatus: "AWAITING_PAYMENT", actorUserId: input.customerId, actorType: "CUSTOMER", correlationId: input.idempotencyKey, reason: "Studio order quote created", metadata: { trackCount, bulkOffer: trackCount > 1 ? offer : null } } });
     await studioEvent(tx, { event: "engineer_selected", key: `studio:${order.id}:engineer-selected`, userId: input.customerId, orderId: order.id, properties: { engineer_profile_id: listing.engineerProfileId, beat_purchase: Boolean(beatPurchase) } });
     await studioEvent(tx, { event: "studio_checkout_started", key: `studio:${order.id}:checkout-started`, userId: input.customerId, orderId: order.id, properties: { amount: finalPrice.toString(), currency: "INR" } });
     return order;
@@ -328,8 +338,12 @@ export async function approveStudioDelivery(input: { orderPublicId: string; cust
     const captured = await tx.studioPayment.aggregate({ where: { orderId: order.id, status: "CAPTURED", purpose: { in: ["INITIAL_ORDER", "ADDITIONAL_REVISION", "AMENDMENT"] } }, _sum: { amount: true } });
     const gross = captured._sum.amount;
     if (!gross || gross.lte(0) || order.paymentStatus !== "HELD") throw new Error("Captured payment is required before releasing earnings.");
-    const commission = gross.mul(order.commissionRate).toDecimalPlaces(2);
-    const net = gross.sub(commission);
+    const frozen = order.discountReason === 'HYMN_BULK_STUDIO_V1' ? await tx.studioOrderStatusEvent.findFirst({where:{orderId:order.id,previousStatus:'DRAFT',newStatus:'AWAITING_PAYMENT'},orderBy:{id:'asc'}}) : null;
+    const bulkOffer = (frozen?.metadata as {bulkOffer?:{sellerMinor:number;payableMinor:number}}|null)?.bulkOffer;
+    if (order.discountReason === 'HYMN_BULK_STUDIO_V1' && (!bulkOffer || bulkOffer.payableMinor !== Number(order.finalPrice.mul(100)))) throw Error('The bulk scope snapshot is missing.');
+    const net = bulkOffer ? new Prisma.Decimal(bulkOffer.sellerMinor).div(100).add(gross.sub(order.finalPrice).mul('0.80').toDecimalPlaces(2)) : gross.sub(gross.mul(order.commissionRate).toDecimalPlaces(2));
+    const commission = gross.sub(net);
+    if (commission.lt(0)) throw Error('Captured payment cannot fund the engineer payout.');
     await tx.studioEarning.create({ data: { orderId: order.id, engineerPartyId: order.engineerPartyId, grossAmount: gross, commissionAmount: commission, netAmount: net, idempotencyKey: `studio-order:${order.id}:earning` } });
     const balance = await tx.artistPayoutBalance.upsert({ where: { userId: engineerUserId }, create: { userId: engineerUserId, availableBalance: net, lifetimeEarnings: net }, update: { availableBalance: { increment: net }, lifetimeEarnings: { increment: net }, lastUpdatedAt: new Date() } });
     await tx.walletTransaction.create({ data: { userId: engineerUserId, type: "studio_service_credit", amount: net, direction: "credit", referenceType: "studio_order", referenceId: String(order.id), idempotencyKey: `studio-order:${order.id}:wallet`, balanceAfter: balance.availableBalance, note: `${order.projectTitle} Studio service engineer share.` } });

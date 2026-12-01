@@ -73,6 +73,13 @@ export async function ensureClaimedContributorParty(userId: number, professional
       createdByUserId: userId,
       nameHistory: { create: { professionalName: name, displayName: name, changedByUserId: userId, reason: "Account identity created" } }
     }
+  }).catch(async (error: unknown) => {
+    // Another request may have claimed this account after our initial read.
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+      const claimed = await prisma.contributorParty.findUnique({ where: { claimedByUserId: userId } });
+      if (claimed) return claimed;
+    }
+    throw error;
   });
   await logAuditEvent({ actorType: "user", actorId: userId, entityType: "contributor_party", entityId: party.id, action: "contributor.identity_created", newValue: { publicId: party.publicId, identityState: "CLAIMED" } });
   return party;
