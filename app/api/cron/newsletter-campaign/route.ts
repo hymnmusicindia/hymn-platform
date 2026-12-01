@@ -4,6 +4,8 @@ import { getEmailConfig } from "@/lib/email/email-client";
 import { sendTransactionalEmail } from "@/lib/email/send-transactional-email";
 import { newsletterEmail } from "@/lib/newsletter";
 import { prisma } from "@/lib/prisma";
+import { readRegisteredUserCampaign } from '@/lib/registered-user-campaign';
+import { deliverRegisteredUserCampaign } from '@/lib/registered-user-campaign-delivery';
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -37,6 +39,8 @@ export async function POST(request: Request) {
   try {
   if (!getEmailConfig().enabled) return NextResponse.json({ error: "SMTP delivery is not configured." }, { status: 503 });
   if (!['queued', 'sending'].includes(campaign.status)) return NextResponse.json({ error: `Campaign is ${campaign.status}.` }, { status: 409 });
+  const registeredAudience = readRegisteredUserCampaign(campaign.html);
+  if (registeredAudience) return await deliverRegisteredUserCampaign(campaign, registeredAudience);
   const recipients = await prisma.newsletterSubscriber.findMany({ where: { status: "subscribed", id: { gt: campaign.cursorId } }, orderBy: { id: "asc" }, take: 50 });
   let sent = 0; let failed = 0;
   const deadline = Date.now() + 40000;
