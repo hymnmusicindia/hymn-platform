@@ -185,3 +185,7 @@
 
 .curator-onboarding .curator-progress{margin-top:0}
 @media(max-width:700px){.curator-onboarding .curator-progress{margin:0 0 16px}.curator-onboarding .curator-progress li{padding-bottom:12px}.curator-onboarding .curator-cover-stage:not([data-ready=true]){padding:20px;gap:16px}.curator-onboarding .curator-cover-stage:not([data-ready=true]) .curator-artwork{width:160px}.curator-onboarding .curator-cover-copy h4{font-size:22px;margin:8px 0}.curator-onboarding .curator-cover-copy p{font-size:14px;margin-bottom:12px}}
+
+.playlist-marketplace-nav .playlist-add-curator{border:1px solid var(--text-soft);color:var(--text);background:var(--bg-soft)}
+.playlist-marketplace-nav .playlist-add-curator:hover{border-color:var(--text);background:var(--hover)}
+.playlist-curator-application-anchor{scroll-margin-top:24px;min-width:0}
