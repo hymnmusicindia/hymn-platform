@@ -1,12 +1,11 @@
 import { GrowthPlanner } from '@/components/growth-planner';
 import { HomeCreatorInvitation } from '@/components/home-creator-invitation';
-import { ArtistFeatureShowcase } from '@/components/artist-feature-showcase';
 import { VisitorReleaseHero } from '@/components/visitor-release-hero';
 import { PublicHomeInformation } from "@/components/public-home-information";
 import { publicPageMetadata } from '@/lib/seo';
 import Link from 'next/link';
 import { DistributionStoreSlider } from '@/components/distribution-store-slider';
-import { ShieldCheck, ArrowUpRight } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { getTrackPricingQuote } from '@/lib/distribution-pricing';
 import { ArrowRight, Instagram, Youtube } from 'lucide-react';
 import { buildHomePathBanners } from '@/components/home-path-banners';
@@ -35,14 +34,13 @@ export default async function HomePage() {
   <VisitorReleaseHero liveTrackCount={liveTrackCount} releases={featuredReleases.slice(0, 12)} beats={catalog.slice(0, 5).map(beat => ({ id: beat.id, title: beat.title, coverImage: beat.coverImage, producerName: beat.producer.name }))}/>
   <section className="visitor-trust" aria-label="Our commitments"><div><ShieldCheck size={21}/><span><strong>Your music stays yours.</strong></span></div></section>
   <DistributionStoreSlider/>
-  <HomeReviewsCarousel reviews={featuredReviews} compact/>
   {banners.releases}
-  <ArtistFeatureShowcase releases={featuredReleases.slice(0, 8)} beats={catalog.slice(0, 8).map(beat => ({ title: beat.title, coverImage: beat.coverImage, producerName: beat.producer.name }))}/>
+  <HomeReviewsCarousel reviews={featuredReviews} compact/>
   {banners.beats}{banners.studio}
   <HomeCreatorInvitation/>
   <details className="visitor-planner"><summary>Plan your releases<span>Explore your schedule and costs</span></summary><GrowthPlanner/></details>
   <section className="visitor-release-start" aria-labelledby="visitor-release-start-title">
-    <div className="visitor-release-start-copy"><p className="landing-eyebrow">YOUR NEXT RELEASE STARTS HERE</p><h2 id="visitor-release-start-title">Ready for your<br/>next release?</h2><Link href="/distribution/start" className="visitor-primary">Prepare my release <ArrowUpRight size={18}/></Link></div>
+    <div className="visitor-release-start-copy"><h2 id="visitor-release-start-title">Distribution pricing</h2><p>Choose a plan that fits your release schedule.</p></div>
     <div className="visitor-price-summary"><strong>{singleReleasePrice}<span> / track</span></strong><p>One-time distribution. Optional add-ons cost extra.</p><Link href="/pricing">Compare plans <ArrowRight size={15}/></Link></div>
   </section>
   <section className="landing-newsletter" aria-labelledby="visitor-newsletter-title"><div className="shell"><div className="visitor-newsletter-row"><div><p className="landing-eyebrow">The HYMN newsletter</p><h2 id="visitor-newsletter-title">Release tips and updates<br/>for independent artists.</h2></div><HomeNewsletter/></div><div className="visitor-socials"><span>Keep up with HYMN</span><a href="https://www.instagram.com/hymnmusic.in/" target="_blank" rel="noreferrer" aria-label="HYMN on Instagram"><Instagram size={18}/></a><a href="https://www.youtube.com/@hymnmusic_in/" target="_blank" rel="noreferrer" aria-label="HYMN on YouTube"><Youtube size={19}/></a></div></div></section>

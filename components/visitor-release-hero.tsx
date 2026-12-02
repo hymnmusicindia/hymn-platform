@@ -1,5 +1,4 @@
 "use client";
-
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -8,18 +7,16 @@ import { CoverArt } from './cover-art';
 import { homePlaylists } from '@/lib/home-playlists';
 import { useShowcaseRotation } from './use-showcase-rotation';
 import styles from './visitor-release-hero.module.css';
-
 type ShowcaseRelease = { id: number; title: string; artistName: string; artworkUrl: string };
 type ShowcaseBeat = { id: number; title: string; coverImage: string; producerName: string };
 const slides = [
-  { name: 'Distribution', title: 'Release your track.', promise: 'Worldwide.', copy: 'Your sound. On the platforms your listeners love.', action: 'Start my first release', href: '/first-release', secondary: 'See release costs', secondaryHref: '/pricing', Icon: Globe2 },
-  { name: 'Your sound', title: 'Find your sound.', promise: 'Make it release-ready.', copy: 'Discover independent beats. Work with a mixing or mastering engineer. Bring your recording together.', action: 'Find my next beat', href: '/beat-store', secondary: 'Explore studio services', secondaryHref: '/studio', Icon: AudioLines },
+  { name: 'Distribution', title: 'Release your track.', promise: 'Worldwide.', copy: 'Your sound. On the platforms your listeners love.', action: 'Start a release', href: '/first-release', secondary: 'View pricing', secondaryHref: '/pricing', Icon: Globe2 },
+  { name: 'Your sound', title: 'Find your sound.', promise: 'Make it release-ready.', copy: 'Discover independent beats. Work with a mixing or mastering engineer. Bring your recording together.', action: 'Browse beats', href: '/beat-store', secondary: 'Explore studio services', secondaryHref: '/studio', Icon: AudioLines },
   { name: 'Discovery', title: 'Your music.', promise: 'Its next introduction.', copy: 'Explore playlists, get personal feedback and find a useful next step for your track.', action: 'Explore playlist reviews', href: '/login?next=%2Fdashboard%2Fplaylists', secondary: 'Explore all playlists', secondaryHref: '/playlists', Icon: ListMusic },
-  { name: 'Creators', title: 'Work with HYMN.', promise: 'Make room to grow.', copy: 'Sell your beats, deliver your best mixes or discover new artists. Build your presence with tools that take care of the details.', action: 'Find my creator path', href: '#creator-invitation', secondary: 'Open my beat store', secondaryHref: '/producer-onboarding', Icon: Headphones }
+  { name: 'Creators', title: 'Work with HYMN.', promise: 'Make room to grow.', copy: 'Sell your beats, deliver your best mixes or discover new artists. Build your presence with tools that take care of the details.', action: 'Explore creator roles', href: '#creator-invitation', secondary: 'Open my beat store', secondaryHref: '/producer-onboarding', Icon: Headphones }
 ] as const;
-
 export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { releases: ShowcaseRelease[]; beats?: ShowcaseBeat[]; liveTrackCount?: number | null }) {
-  const { root, index: active, select, paused, tapped, handlers } = useShowcaseRotation(slides.length, 8000);
+  const { root, index: active, select, paused, handlers } = useShowcaseRotation(slides.length, 8000, false);
   const slide = slides[active];
   const releaseCovers = releases.slice(0, 12).map(item=>({title:item.title,artist:item.artistName,cover:item.artworkUrl,href:'#released'}));
   const beatCovers = beats.slice(0, 5).map(item=>({title:item.title,artist:item.producerName,cover:item.coverImage,href:'/beat-store'}));
@@ -27,26 +24,22 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { r
   const soundCovers = beatCovers.length ? beatCovers : releaseCovers;
   const backgrounds = [releases[0]?.artworkUrl || '/images/home-hero-1280.webp', beats[0]?.coverImage || '/home-studio.jpg', homePlaylists[0].cover, '/home-studio.jpg'];
   return <section ref={root} tabIndex={0} {...handlers} className={`landing-hero force-dark ${styles.hero}`} aria-label="Discover HYMN" aria-describedby="hero-rotation-help" aria-roledescription="carousel" data-hero-slide={active} data-rotation-paused={paused}>
-    <span id="hero-rotation-help" className={styles.srOnly}>On a phone, tap the background to pause or resume. Use arrow keys to choose a slide. Keyboard focus also pauses rotation.</span>
+    <span id="hero-rotation-help" className={styles.srOnly}>Choose a service using the buttons below, or use the left and right arrow keys.</span>
     <div className={styles.backdrops} aria-hidden="true">{backgrounds.map((src,index)=><div key={index} className={styles.backdrop} data-active={active===index}><CoverArt src={src} alt="" previewWidth={960} width={1200} height={800} loading={index===0?'eager':'lazy'}/></div>)}</div>
-    {active===0 && releaseCovers.length>0 && <div className={styles.releaseBackdrop} aria-hidden="true">{[0,1,2].map(row=><div className={styles.backdropRow} key={row}><div className={styles.backdropRail}>{[false,true].map(duplicate=><div className={styles.backdropSet} key={String(duplicate)}>{releaseCovers.map((_,index)=>{const item=releaseCovers[(index+row*4)%releaseCovers.length];return <CoverArt key={index} src={item.cover} alt="" width={160} height={160} previewWidth={240}/>;})}</div>)}</div></div>)}</div>}
     <div className={styles.layout} aria-live={paused?'polite':'off'} aria-atomic="true">
       <div className={styles.copy} key={`copy-${active}`}>
         <h1 id="visitor-hero-title">{slide.title}<br/><span className="home-hero-promise">{slide.promise}</span></h1>
         <p>{slide.copy}</p>
         <div className={styles.actions}><Link href={slide.href} className={styles.primary}>{slide.action}<ArrowRight size={15}/></Link><Link href={slide.secondaryHref} className={styles.secondary}>{slide.secondary}<ArrowRight size={15}/></Link></div>
-
       </div>
       <div className={styles.visual} key={`visual-${active}`}>
         {active===0 && <div className={styles.releaseScene} data-hero-visual="releases">
           <div className={styles.globeStage}>
             <div className={styles.worldHeading}>
-            <span className={styles.worldTitle} aria-hidden="true"><span>TAKE YOUR SOUND</span><strong>WORLDWIDE.</strong></span>
             <div className={styles.liveHeading}><span><i/> {liveTrackCount != null ? <><strong>{liveTrackCount.toLocaleString('en-IN')}</strong> tracks live with HYMN</> : 'Live with HYMN'}</span><a href="#released">Meet the artists <ArrowRight size={13}/></a></div>
             </div>
             <div className={styles.earth}><Image src="/assets/home/earth-silver-v1.webp" alt="Earth, representing worldwide music distribution" width={768} height={768} priority/></div>
           </div>
-
         </div>}
         {active===1 && <div className={styles.beatScene} data-hero-visual="beats">
           {[0,1].map(row=>{
@@ -71,7 +64,6 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { r
         </div>}
       </div>
     </div>
-    <div className={styles.controls}><div className={styles.dots} role="group" aria-label="Choose a HYMN feature">{slides.map((item,index)=><button key={item.name} type="button" aria-label={`Show ${item.name} slide`} aria-current={active===index?'true':undefined} onClick={()=>select(index)}><span/></button>)}</div></div>
-    {tapped && <span className={styles.touchHint}>Tap the background to resume</span>}
+    <div className={styles.controls}><div className={styles.dots} role="group" aria-label="Choose a HYMN feature">{slides.map((item,index)=><button key={item.name} type="button" aria-label={`Show ${item.name} slide`} aria-current={active===index?'true':undefined} onClick={()=>select(index)}><span/>{item.name}</button>)}</div></div>
   </section>;
 }

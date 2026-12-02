@@ -6,7 +6,7 @@ import { WorkspaceFooter } from "@/components/workspace-footer";
 import { WorkspaceDestinations } from "@/components/workspace-destinations";
 import { workspaceGroups, workspaceGroupDestination, workspaceGroupForPath } from "@/lib/workspace-navigation";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronDown, Folder, Menu, Plus, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, Plus, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { ReleaseNavigationTarget } from "./release-navigation-slot";
 
@@ -38,7 +38,7 @@ export function LandingWorkspace({ children, workspaceHref, releaseNavigation = 
     <aside id="landing-navigation" className={`landing-rail ${open ? "is-open" : ""}`}>
       <div className="landing-rail-top"><button type="button" aria-label="Close navigation" onClick={()=>setOpen(false)}><X size={18}/></button></div>
       <div className="workspace-launch-row">
-      <Link prefetch={false} href="/distribution/start" className="landing-new" aria-label="New release"><Plus size={17}/><span>New</span></Link>
+      <Link prefetch={false} href="/distribution/start" className="landing-new" aria-label="New release"><Plus size={17}/><span>New release</span></Link>
       <WorkspaceDestinations homeActive={pathname === "/" || pathname === "/home"} overviewHref={workspaceHref} onNavigate={()=>setOpen(false)} />
       </div>
 
@@ -51,7 +51,7 @@ export function LandingWorkspace({ children, workspaceHref, releaseNavigation = 
           <div id={menuId} hidden={openGroup!==group.title}>{items.map(item=><Link prefetch={false} href={item.href} data-guide-route={item.href} key={item.label} aria-label={item.label} className={`landing-nav-link ${item.label === "Promotion" ? "landing-service-divider" : ""}`} onClick={()=>setOpen(false)}><item.icon size={16}/><span>{item.label}</span></Link>)}</div>
         </div>;
       })}</SlidingMenu></nav>
-      <div className="landing-rail-bottom"><Link prefetch={false} href="/welcome" onClick={()=>setOpen(false)}>Find my starting point</Link><Link prefetch={false} href="/pricing" onClick={()=>setOpen(false)}>Compare pricing</Link><Link prefetch={false} href={workspaceHref}>Your workspace <ArrowUpRight size={15}/></Link><Link prefetch={false} href="/contact">Talk to HYMN <ArrowUpRight size={15}/></Link><span>Independent music. Shared ambition.</span></div>
+      <div className="landing-rail-bottom"><Link prefetch={false} href="/welcome" onClick={()=>setOpen(false)}>Find your starting point</Link><Link prefetch={false} href="/pricing" onClick={()=>setOpen(false)}>Compare pricing</Link><Link prefetch={false} href={workspaceHref}>Your workspace <ArrowUpRight size={15}/></Link><Link prefetch={false} href="/contact">Contact HYMN <ArrowUpRight size={15}/></Link><span>Independent music. Shared ambition.</span></div>
       <WorkspaceFooter collapsed={collapsed} onNavigate={()=>setOpen(false)}/>
     </aside>
     <div className="landing-canvas">

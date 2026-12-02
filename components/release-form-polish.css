@@ -1,6 +1,6 @@
 @font-face { font-family:"HYMN Manrope"; src:url("/fonts/manrope-variable.ttf") format("truetype"); font-weight:200 800; font-style:normal; font-display:swap; }
 html body :is(.release-journey-intro,.release-toolbar,.release-workflow.release-workflow.release-workflow) {
-  font-family:"HYMN Manrope",Arial,sans-serif!important;
+  font-family:var(--hymn-font-sans)!important;
   text-shadow:none!important;
 }
 html body :is(.release-journey-intro,.release-toolbar,.release-workflow.release-workflow.release-workflow) :is(button,input,select,textarea,h1,h2,h3,h4,label,p,span,strong) {

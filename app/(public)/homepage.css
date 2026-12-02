@@ -1,5 +1,5 @@
 ﻿/* Use the existing HYMN typeface consistently across homepage sections. */
-.hymn-landing{font-family:"HYMN Manrope",Inter,Arial,sans-serif}
+.hymn-landing{font-family:var(--hymn-font-sans)}
 .hymn-landing :is(h1,h2,h3){font-family:inherit;font-style:normal}
 /* Share the signed-in showcase: the release wall extends behind the copy. */
 .landing-visitor .home-release-copy{isolation:isolate;width:46%;max-width:470px;padding:24px 20px 24px 0}
@@ -33,3 +33,9 @@
 /* One containing frame controls the artwork, gradient and rounded corners. */
 .landing-visitor .home-release-stage{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;background:#0e1116;padding:30px 34px}.landing-visitor .home-release-layout{position:static;min-height:370px}.landing-visitor .home-release-copy:before{display:none}.landing-visitor .home-release-copy{padding:18px 0;background:transparent}.landing-visitor .home-release-editorial .home-release-showcase-viewport{position:absolute;inset:0;top:0;left:0;right:0;bottom:0;width:100%;height:100%;transform:none;padding:18px 0;mask-image:none}.landing-visitor .home-release-stage:after{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#0e1116f5 0%,#0e1116e8 28%,#0e1116b8 48%,#0e11164a 72%,#0e111626 100%),linear-gradient(180deg,#0e111633,transparent 30%,transparent 70%,#0e111666);box-shadow:none}
 @media(max-width:760px){.visitor-destinations{grid-template-columns:1fr;margin:6px 16px 24px;padding:19px;gap:16px}.visitor-destinations>p{gap:5px}.visitor-destinations>p strong{font-size:16px}.visitor-destinations>p>span{max-width:none;font-size:10px}.visitor-destinations>div{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.visitor-destinations>div>span{grid-column:span 2;min-height:51px;padding:10px 7px;border-radius:10px}.visitor-destinations>div>span:nth-child(-n+2){grid-column:span 3}.visitor-destinations img{max-height:23px}.landing-visitor .home-release-stage{padding:23px 22px;border-radius:20px}.landing-visitor .home-release-layout{min-height:350px}.landing-visitor .home-release-copy{width:82%;max-width:285px;padding:14px 0}.landing-visitor .home-release-stage:after{background:linear-gradient(90deg,#0e1116f5 0%,#0e1116e0 36%,#0e1116a6 67%,#0e111640),linear-gradient(180deg,#0e111640,transparent 30%,transparent 70%,#0e111666)}.landing-visitor .home-release-title{font-size:29px;max-width:13ch}.landing-visitor .home-release-copy>p:not(:first-child){font-size:12px;line-height:1.8;max-width:26ch}}
+
+/* Pricing supports the distribution story without another promotional hero. */
+.landing-visitor .visitor-release-start{padding:32px var(--hymn-gutter);border-radius:0;border:0;border-block:1px solid var(--border);box-shadow:none;background:transparent}
+.landing-visitor .visitor-release-start h2{font-size:var(--hymn-type-section);line-height:1.3;letter-spacing:-.025em}
+.landing-visitor .visitor-release-start-copy p{font-size:15px;color:var(--text-muted);margin-top:8px}
+.landing-visitor .visitor-price-summary{padding:0;background:transparent;border:0;box-shadow:none}

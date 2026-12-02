@@ -1,0 +1,2303 @@
+[
+  {
+    "file": "app/(admin)/admin/audit-logs/page.tsx",
+    "route": "/admin/audit-logs",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/audit-logs",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/audit-logs",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/campaigns/page.tsx",
+    "route": "/admin/campaigns",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/campaigns",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/campaigns",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/client-cards/page.tsx",
+    "route": "/admin/client-cards",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/client-cards",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/client-cards",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/content-id/requests/page.tsx",
+    "route": "/admin/content-id/requests",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/content-id/requests",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/content-id/requests",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/contributors/page.tsx",
+    "route": "/admin/contributors",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/contributors",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/contributors",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/distribution-services/page.tsx",
+    "route": "/admin/distribution-services",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/distribution-services",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/distribution-services",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/email-logs/page.tsx",
+    "route": "/admin/email-logs",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/email-logs",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/email-logs",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/fraud/page.tsx",
+    "route": "/admin/fraud",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/fraud",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/fraud",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/growth/page.tsx",
+    "route": "/admin/growth",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/growth",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/growth",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/growth/reward-policy/page.tsx",
+    "route": "/admin/growth/reward-policy",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/growth/reward-policy",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/growth/reward-policy",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/integrations/direnote/page.tsx",
+    "route": "/admin/integrations/direnote",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/integrations/direnote",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/integrations/direnote",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/leads/page.tsx",
+    "route": "/admin/leads",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/leads",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/leads",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/login/page.tsx",
+    "route": "/admin/login",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/login",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/login",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/managed-services/page.tsx",
+    "route": "/admin/managed-services",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/managed-services",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/managed-services",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/newsletter/page.tsx",
+    "route": "/admin/newsletter",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/newsletter",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/newsletter",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/page.tsx",
+    "route": "/admin",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/partners/page.tsx",
+    "route": "/admin/partners",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/partners",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/partners",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/payout-profiles/page.tsx",
+    "route": "/admin/payout-profiles",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/payout-profiles",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/payout-profiles",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/playlist-reviews/page.tsx",
+    "route": "/admin/playlist-reviews",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/playlist-reviews",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/playlist-reviews",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/promotions/page.tsx",
+    "route": "/admin/promotions",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/promotions",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/promotions",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/referrals/page.tsx",
+    "route": "/admin/referrals",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/referrals",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/referrals",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/referrals/payouts/page.tsx",
+    "route": "/admin/referrals/payouts",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/referrals/payouts",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/referrals/payouts",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/referrals/[id]/page.tsx",
+    "route": "/admin/referrals/[id]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "admin"
+  },
+  {
+    "file": "app/(admin)/admin/release-change-requests/page.tsx",
+    "route": "/admin/release-change-requests",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/release-change-requests",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/release-change-requests",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/releases/manual/page.tsx",
+    "route": "/admin/releases/manual",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/releases/manual",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/releases/manual",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/royalties/page.tsx",
+    "route": "/admin/royalties",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/royalties",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/royalties",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/royalties/reconciliation/page.tsx",
+    "route": "/admin/royalties/reconciliation",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/royalties/reconciliation",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/royalties/reconciliation",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/studio/orders/[id]/page.tsx",
+    "route": "/admin/studio/orders/[id]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "admin"
+  },
+  {
+    "file": "app/(admin)/admin/studio/page.tsx",
+    "route": "/admin/studio",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/studio",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/studio",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/wallet-adjustments/page.tsx",
+    "route": "/admin/wallet-adjustments",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/login",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/login",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(admin)/admin/webhook-events/page.tsx",
+    "route": "/admin/webhook-events",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "admin",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/webhook-events",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/webhook-events",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/analytics/page.tsx",
+    "route": "/analytics",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/analytics",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/analytics",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/artist-journey/page.tsx",
+    "route": "/artist-journey",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/artist-journey",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/artist-journey",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/audio-library/page.tsx",
+    "route": "/audio-library",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/library",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/calendar/page.tsx",
+    "route": "/calendar",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/calendar",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/calendar",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/checkout/page.tsx",
+    "route": "/checkout",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/distribution/start",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/contributors/claim/page.tsx",
+    "route": "/contributors/claim",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/contributors/claim",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/contributors/claim",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/dashboard/admin/page.tsx",
+    "route": "/dashboard/admin",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/login",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/admin/login",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/dashboard/customer/page.tsx",
+    "route": "/dashboard/customer",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/dashboard/customer",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/dashboard/customer",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/dashboard/page.tsx",
+    "route": "/dashboard",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/dashboard",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/dashboard",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/dashboard/playlists/page.tsx",
+    "route": "/dashboard/playlists",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/dashboard/playlists",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/dashboard/playlists",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/dashboard/purchases/page.tsx",
+    "route": "/dashboard/purchases",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/library",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/library",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/dashboard/purchases/[id]/page.tsx",
+    "route": "/dashboard/purchases/[id]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "authenticated"
+  },
+  {
+    "file": "app/(authenticated)/dashboard/releases/page.tsx",
+    "route": "/dashboard/releases",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/dashboard/releases",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/dashboard/releases",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/dashboard/releases/[id]/page.tsx",
+    "route": "/dashboard/releases/[id]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "authenticated"
+  },
+  {
+    "file": "app/(authenticated)/dashboard/releases/[id]/qc-report/page.tsx",
+    "route": "/dashboard/releases/[id]/qc-report",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "authenticated"
+  },
+  {
+    "file": "app/(authenticated)/dashboard/studio/page.tsx",
+    "route": "/dashboard/studio",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+      },
+      {
+        "width": 1440,
+        "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/distribution/start/page.tsx",
+    "route": "/distribution/start",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/distribution/start",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/distribution/start",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/first-release/page.tsx",
+    "route": "/first-release",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/first-release",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/first-release",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/library/page.tsx",
+    "route": "/library",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/library",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/library",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/licenses/[id]/page.tsx",
+    "route": "/licenses/[id]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "authenticated"
+  },
+  {
+    "file": "app/(authenticated)/managed-services/page.tsx",
+    "route": "/managed-services",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/managed-services",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/managed-services",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/payout/page.tsx",
+    "route": "/payout",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/payout",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/payout",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/producer/beats/[id]/sample-license/page.tsx",
+    "route": "/producer/beats/[id]/sample-license",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "authenticated"
+  },
+  {
+    "file": "app/(authenticated)/producer/dashboard/page.tsx",
+    "route": "/producer/dashboard",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/dashboard",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/dashboard",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/producer/deliveries/page.tsx",
+    "route": "/producer/deliveries",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/producer/deliveries",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/producer/deliveries",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/producer/deliveries/[id]/page.tsx",
+    "route": "/producer/deliveries/[id]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "authenticated"
+  },
+  {
+    "file": "app/(authenticated)/producer-dashboard/page.tsx",
+    "route": "/producer-dashboard",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/producer/dashboard",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/producer/dashboard",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/promotion/youtube-oac/page.tsx",
+    "route": "/promotion/youtube-oac",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "error": "page.goto: net::ERR_ABORTED at http://127.0.0.1:3044/promotion/youtube-oac"
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/promotion/youtube-oac",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/release-submitted-preview/page.tsx",
+    "route": "/release-submitted-preview",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/release-submitted-preview",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/release-submitted-preview",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/royalty-payouts/page.tsx",
+    "route": "/royalty-payouts",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/payout",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/payout",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/studio/apply/page.tsx",
+    "route": "/studio/apply",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/apply",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/apply",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/studio/engineer/page.tsx",
+    "route": "/studio/engineer",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/engineer",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/engineer",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/studio/engineer/profile/page.tsx",
+    "route": "/studio/engineer/profile",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/apply",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/apply",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/studio/engineer/proof/page.tsx",
+    "route": "/studio/engineer/proof",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/apply",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/apply",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(authenticated)/studio/orders/[id]/page.tsx",
+    "route": "/studio/orders/[id]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "authenticated"
+  },
+  {
+    "file": "app/(authenticated)/studio/start/page.tsx",
+    "route": "/studio/start",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "authenticated",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/start",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/start",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(producer-links)/p/[slug]/page.tsx",
+    "route": "/p/[slug]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(producer-links)/producer-onboarding/page.tsx",
+    "route": "/producer-onboarding",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/producer-onboarding",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/producer-onboarding",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/about/page.tsx",
+    "route": "/about",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/about",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/about",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/access-denied/page.tsx",
+    "route": "/access-denied",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/access-denied",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/access-denied",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/agents/page.tsx",
+    "route": "/agents",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/agents",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/agents",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/auth/page.tsx",
+    "route": "/auth",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/login",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/login",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/beat-store/page.tsx",
+    "route": "/beat-store",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/beat-store",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/beat-store",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/beat-store/producers/[slug]/page.tsx",
+    "route": "/beat-store/producers/[slug]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/beatstore/page.tsx",
+    "route": "/beatstore",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/beat-store",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/beat-store",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/blog/category/[category]/page.tsx",
+    "route": "/blog/category/[category]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/blog/page.tsx",
+    "route": "/blog",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/blog",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/blog",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/blog/[slug]/page.tsx",
+    "route": "/blog/[slug]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/bundles/page.tsx",
+    "route": "/bundles",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/bundles",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/bundles",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/contact/page.tsx",
+    "route": "/contact",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/contact",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/contact",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/customer-login/page.tsx",
+    "route": "/customer-login",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/login",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/login",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/distribution/page.tsx",
+    "route": "/distribution",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/distribution/start",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/distribution/start",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/faq/page.tsx",
+    "route": "/faq",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/faq",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/faq",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/first-release-free/page.tsx",
+    "route": "/first-release-free",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/first-release",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/first-release",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/home/page.tsx",
+    "route": "/home",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/join/[role]/page.tsx",
+    "route": "/join/[role]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/login/page.tsx",
+    "route": "/login",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/login",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/login",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/mission/page.tsx",
+    "route": "/mission",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/mission",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/mission",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/music-distribution/page.tsx",
+    "route": "/music-distribution",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/music-distribution",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/music-distribution",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/newsletter/unsubscribe/page.tsx",
+    "route": "/newsletter/unsubscribe",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/newsletter/unsubscribe",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/newsletter/unsubscribe",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/page.tsx",
+    "route": "/",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/partnership-program/page.tsx",
+    "route": "/partnership-program",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/partnership-program",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/partnership-program",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/partnerships/activate/[token]/page.tsx",
+    "route": "/partnerships/activate/[token]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/playlist-review-terms/page.tsx",
+    "route": "/playlist-review-terms",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/playlist-review-terms",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/playlist-review-terms",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/playlists/page.tsx",
+    "route": "/playlists",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/playlists",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/playlists",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/policies/page.tsx",
+    "route": "/policies",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/policies",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/policies",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/policies/[slug]/page.tsx",
+    "route": "/policies/[slug]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/pricing/page.tsx",
+    "route": "/pricing",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/pricing",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/pricing",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/privacy-policy/page.tsx",
+    "route": "/privacy-policy",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/privacy-policy",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/privacy-policy",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/producer-login/page.tsx",
+    "route": "/producer-login",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/producer-onboarding",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/producer-onboarding",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/ref/[code]/page.tsx",
+    "route": "/ref/[code]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/referrals/page.tsx",
+    "route": "/referrals",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/referrals",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/referrals",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/services/page.tsx",
+    "route": "/services",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/services",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/services",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/studio/email-preferences/page.tsx",
+    "route": "/studio/email-preferences",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/email-preferences",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/email-preferences",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/studio/engineers/[slug]/page.tsx",
+    "route": "/studio/engineers/[slug]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/studio/genres/[genre]/page.tsx",
+    "route": "/studio/genres/[genre]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/studio/page.tsx",
+    "route": "/studio",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/studio/readiness/page.tsx",
+    "route": "/studio/readiness",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/readiness",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/studio/readiness",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/studio/share/[type]/[id]/page.tsx",
+    "route": "/studio/share/[type]/[id]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/studio/test/page.tsx",
+    "route": "/studio/test",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/(public)/terms-of-service/page.tsx",
+    "route": "/terms-of-service",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/terms-of-service",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/terms-of-service",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/(public)/welcome/page.tsx",
+    "route": "/welcome",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/welcome",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/welcome",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/consultation/page.tsx",
+    "route": "/consultation",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/consultation",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/consultation",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/desktop-connect/page.tsx",
+    "route": "/desktop-connect",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "public-or-special"
+  },
+  {
+    "file": "app/music/app/notifications/page.tsx",
+    "route": "/music/app/notifications",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/music/app/notifications",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/music/app/notifications",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/music/app/page.tsx",
+    "route": "/music/app",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "public-or-special",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/music/app",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/music/app",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/team/app/page.tsx",
+    "route": "/team/app",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "team",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/team/app",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/team/app",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/team/join/page.tsx",
+    "route": "/team/join",
+    "inspection": "Rendered local production page; disposable fixture records",
+    "group": "team",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/team/join",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/team/join",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/team/page.tsx",
+    "route": "/team",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "team",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/login",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/login",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/team/performance/page.tsx",
+    "route": "/team/performance",
+    "inspection": "Redirect/access-boundary or capture limitation; internal screen not verified",
+    "group": "team",
+    "servedChecks": [
+      {
+        "width": 390,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/login",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "origin": "http://127.0.0.1:3044",
+        "destination": "/login",
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "file": "app/team/performance/[id]/page.tsx",
+    "route": "/team/performance/[id]",
+    "inspection": "Source inventory; live route not visually verified",
+    "group": "team"
+  }
+]

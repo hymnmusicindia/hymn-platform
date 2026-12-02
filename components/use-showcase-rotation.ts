@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FocusEvent, type TouchEvent, type KeyboardEvent } from 'react';
 
 /** Shared autoplay: keyboard focus and a deliberate touch tap pause it. */
-export function useShowcaseRotation(count: number, interval = 4500) {
+export function useShowcaseRotation(count: number, interval = 4500, autoplay = true) {
   const root = useRef<HTMLElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [index, setIndex] = useState(0);
@@ -13,7 +13,7 @@ export function useShowcaseRotation(count: number, interval = 4500) {
   const [visible, setVisible] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
-  const paused = focused || tapped || !visible || !pageVisible || reduced;
+  const paused = !autoplay || focused || tapped || !visible || !pageVisible || reduced;
   useEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     const motion = () => setReduced(media.matches);

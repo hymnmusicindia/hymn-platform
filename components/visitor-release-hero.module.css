@@ -69,3 +69,20 @@
 @media(max-width:360px){.hero[data-hero-slide="0"] .visual{height:285px}.worldHeading .worldTitle{font-size:32px}}
 @media(max-height:600px) and (min-width:761px){.worldHeading .worldTitle{font-size:clamp(38px,4.3vw,60px)}.worldHeading .liveHeading{margin-top:8px}.earth{top:38%}}
 @media(prefers-reduced-motion:reduce){.earth img{animation:none;will-change:auto}.worldHeading{animation:none}}
+
+/* One headline, a quiet visual and explicit, manually selected service navigation. */
+.hero .copy h1{font-size:clamp(36px,4.4vw,64px)!important;line-height:1.12!important;letter-spacing:-.045em}
+.hero .copy>p{font-size:16px!important;line-height:1.65}
+.layout{height:auto;min-height:520px;gap:32px;padding:48px 48px 88px}
+.controls{bottom:20px}
+.dots{gap:4px;padding:4px;border:0;box-shadow:none;background:transparent;backdrop-filter:none}
+.dots button{width:auto;min-width:44px;min-height:44px;height:auto;padding:8px 14px;border-radius:10px;color:var(--hymn-artwork-text);font-size:13px;line-height:1.4;opacity:.7}
+.dots button[aria-current=true]{opacity:1;background:var(--hymn-glass-highlight)}
+.dots button>span{display:none}
+.earth img,.beatTrack,.creatorSignal i{animation:none;will-change:auto}
+.worldHeading{animation:none}
+.worldHeading .liveHeading{font-size:13px;line-height:1.5}
+.worldHeading .liveHeading>a{font-size:13px;min-height:44px}
+.beatCard small,.creatorPaths small,.note{font-size:12px}
+.hero .primary,.hero .secondary{min-height:44px;font-size:14px!important}
+@media(max-width:760px){.layout{min-height:0;padding:28px 24px 80px;gap:24px}.hero .copy h1{font-size:clamp(34px,8vw,48px)!important}.hero .copy>p{font-size:15px!important;margin-top:16px}.actions{margin-top:24px;gap:16px}.controls{bottom:12px}.dots button{font-size:12px;padding:8px 10px}.worldHeading .liveHeading,.worldHeading .liveHeading>a{font-size:12px}.hero[data-hero-slide="0"] .visual{height:240px;margin-bottom:0}.earth{top:24%}}

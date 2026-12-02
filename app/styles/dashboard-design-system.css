@@ -8,12 +8,12 @@ html body [data-dashboard-surface][data-dashboard-surface] {
   --border:var(--hymn-border); --border-strong:var(--hymn-border-strong); --accent:var(--hymn-accent); --accent-soft:var(--hymn-accent-soft); --focus:var(--hymn-focus);
   --input-bg:var(--hymn-input); --panel:var(--hymn-card); --ink:var(--hymn-text);
   --team-bg:var(--hymn-bg); --team-card:var(--hymn-card); --team-border:var(--hymn-border); --team-muted:var(--hymn-text-muted);
-  background:var(--dash-bg); color:var(--dash-text); color-scheme:inherit; font-family:"HYMN Manrope",Arial,sans-serif; font-size:13px; line-height:1.6;
+  background:var(--dash-bg); color:var(--dash-text); color-scheme:inherit; font-family:var(--hymn-font-sans); font-size:var(--hymn-type-label); line-height:var(--hymn-leading-body);
 }
 html body [data-dashboard-surface][data-dashboard-surface] :is(h1,h2,h3) { color:var(--dash-text); line-height:1.35; letter-spacing:-.025em; }
-html body [data-dashboard-surface][data-dashboard-surface] h1 { font-size:clamp(23px,2.4vw,28px)!important; font-weight:650; }
-html body [data-dashboard-surface][data-dashboard-surface] h2 { font-size:18px!important; font-weight:650; }
-html body [data-dashboard-surface][data-dashboard-surface] h3 { font-size:14px; font-weight:650; }
+html body [data-dashboard-surface][data-dashboard-surface] h1 { font-size:clamp(23px,2.4vw,28px)!important; font-weight:600; }
+html body [data-dashboard-surface][data-dashboard-surface] h2 { font-size:20px!important; font-weight:600; }
+html body [data-dashboard-surface][data-dashboard-surface] h3 { font-size:16px; font-weight:600; }
 html body [data-dashboard-surface][data-dashboard-surface] :is(.surface-card,.surface-panel,.admin-module-section,.dashboard-panel,.dashboard-module-panel,[data-ui=panel]) {
   min-width:0; padding:var(--dash-space)!important; border:1px solid var(--dash-border)!important; border-radius:var(--dash-radius)!important;
   background:var(--dash-surface)!important; box-shadow:none!important; animation:none!important;
@@ -25,10 +25,10 @@ html body [data-dashboard-surface][data-dashboard-surface] .dashboard-module-hea
 html body [data-dashboard-surface][data-dashboard-surface] .dashboard-module-body { margin-top:16px; min-width:0; }
 html body [data-dashboard-surface][data-dashboard-surface] :is(.metric-card,[data-ui=metric]) { min-width:0; padding:16px!important; border:1px solid var(--dash-border)!important; border-radius:var(--dash-radius)!important; background:var(--dash-soft)!important; box-shadow:none!important; }
 html body [data-dashboard-surface][data-dashboard-surface] :is(.dashboard-metric-label,.metric-card>p:first-child) { margin:0; color:var(--dash-muted)!important; font-size:12px!important; line-height:1.5; font-weight:500; text-transform:none!important; letter-spacing:0!important; }
-html body [data-dashboard-surface][data-dashboard-surface] :is(.dashboard-metric-value,.metric-card>p:nth-child(2)) { margin:8px 0 0!important; color:var(--dash-text); font-size:28px!important; font-weight:650; line-height:1.2; letter-spacing:-.03em; }
+html body [data-dashboard-surface][data-dashboard-surface] :is(.dashboard-metric-value,.metric-card>p:nth-child(2)) { margin:8px 0 0!important; color:var(--dash-text); font-size:28px!important; font-weight:600; line-height:1.2; letter-spacing:-.03em; }
 html body [data-dashboard-surface][data-dashboard-surface] .dashboard-metric-detail { margin:8px 0 0; color:var(--dash-muted); font-size:12px; }
 html body [data-dashboard-surface][data-dashboard-surface] [data-ui=metric]>span:first-child { color:var(--dash-muted); font-size:12px; }
-html body [data-dashboard-surface][data-dashboard-surface] [data-ui=metric]>strong { display:block; margin:8px 0 12px; font-size:28px; font-weight:650; line-height:1.2; font-variant-numeric:tabular-nums; }
+html body [data-dashboard-surface][data-dashboard-surface] [data-ui=metric]>strong { display:block; margin:8px 0 12px; font-size:28px; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; }
 html body [data-dashboard-surface][data-dashboard-surface] [data-dashboard-search] { min-height:42px!important; border:1px solid var(--dash-border)!important; border-radius:var(--dash-control-radius)!important; background:var(--dash-bg)!important; }
 html body [data-dashboard-surface][data-dashboard-surface] [data-dashboard-search] input { min-height:40px!important; padding:8px 10px!important; border:0!important; background:transparent!important; }
 html body [data-dashboard-surface][data-dashboard-surface] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea,.field) {
