@@ -79,7 +79,7 @@ const { chromium, expect } = require('@playwright/test');
       await expect(page.getByLabel('Genres', { exact: true })).toHaveAttribute('required', '');
       await expect(page.getByLabel('Moods & activities')).toHaveAttribute('required', '');
       await expect(page.getByLabel('Song languages')).toHaveAttribute('required', '');
-      await expect(page.getByRole('button', { name: 'Choose cover artwork' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Upload playlist cover', exact: true })).toBeVisible();
       await expect(page.getByLabel('Playlist name', { exact: true })).toBeHidden();
       await expect(page.getByLabel('Your listening notes')).toHaveAttribute('minlength', '30');
       await expect(page.getByLabel('One practical next step')).toHaveAttribute('required', '');

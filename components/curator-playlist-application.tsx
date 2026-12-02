@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Check, ImagePlus, Loader2, Music2, ShieldCheck } from "lucide-react";
+import { Check, ImagePlus, Loader2, ShieldCheck } from "lucide-react";
 import { artworkPreviewUrl } from "@/lib/artwork-preview";
 
 const stages = ["Cover artwork", "Playlist details", "Review settings"];
@@ -54,17 +54,16 @@ export function CuratorPlaylistApplication({ busy, onSubmit }: { busy: boolean; 
       if (invalid) { setStep(invalid.closest('[data-details]') ? 1 : 2); requestAnimationFrame(() => invalid.reportValidity()); return; }
       await onSubmit(event);
     }}>
-    <header className="curator-onboarding-heading"><span className="curator-kicker"><Music2 size={16} /> YOUR CURATOR PROFILE</span><h3>Good taste deserves a home.</h3><p>Start with your cover. Tell us about the music you champion. We’ll take care of the introduction.</p></header>
     <ol className="curator-progress" aria-label="Application progress">{stages.map((stage, index) => <li key={stage} aria-current={step === index ? "step" : undefined} data-complete={step > index}><span>{step > index ? <Check size={15} /> : index + 1}</span><strong>{stage}</strong></li>)}</ol>
     <div className="curator-cover-stage" data-ready={Boolean(coverUrl)}>
       <div className="curator-artwork" data-dragging={dragging} onDragOver={event => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }}>
-        <button type="button" className="curator-artwork-button" aria-label={coverUrl ? "Change playlist cover" : "Upload playlist cover"} disabled={busy || uploading} onClick={() => fileRef.current?.click()}>
+        <button type="button" className="curator-artwork-button" aria-label={coverUrl ? "Change playlist cover" : "Choose artwork file"} disabled={busy || uploading} onClick={() => fileRef.current?.click()}>
           {coverUrl ? <img src={artworkPreviewUrl(coverUrl, 320)} alt="Your playlist cover preview" width={240} height={240} /> : <ImagePlus size={44} strokeWidth={1.2} />}
           {uploading ? <span className="curator-upload-overlay"><Loader2 className="curator-spinner" size={24} /> Uploading cover…</span> : null}
         </button>
         <input ref={fileRef} className="curator-file-input" aria-label="Playlist cover image" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || uploading} onChange={event => void upload(event.target.files?.[0])} />
       </div>
-      <div className="curator-cover-copy"><span className="curator-kicker">{coverUrl ? "COVER UPLOADED" : "MAKE A FIRST IMPRESSION"}</span><h4>{coverUrl ? name || "Your playlist starts here." : "Put your playlist on the cover."}</h4><p>{coverUrl ? "Looking good. Add the details that help the right artists find you." : "Drop your artwork here or choose an image. Your cover becomes the face of your curator listing."}</p><button type="button" className="btn-outline" disabled={busy || uploading} onClick={() => fileRef.current?.click()}>{coverUrl ? "Change artwork" : "Choose cover artwork"}</button><small>JPG, PNG or WebP · up to 5 MB · at least 300 × 300 px.<br />Square artwork works best. Images are cropped to a square.</small></div>
+      <div className="curator-cover-copy"><span className="curator-kicker">{coverUrl ? "COVER UPLOADED" : "PLAYLIST"}</span><h4>{coverUrl ? name || "Your playlist starts here." : "Add your playlist"}</h4><p>{coverUrl ? "Looking good. Add the details that help the right artists find you." : "Drop your playlist artwork here or choose an image."}</p><button type="button" className="btn-outline" disabled={busy || uploading} onClick={() => fileRef.current?.click()}>{coverUrl ? "Change artwork" : "Upload playlist cover"}</button><small>JPG, PNG or WebP · up to 5 MB · at least 300 × 300 px.<br />Square artwork works best. Images are cropped to a square.</small></div>
     </div>
     <input name="coverUrl" type="hidden" value={coverUrl} />
     <div role="status" aria-live="polite" className="curator-upload-status">{uploading ? "Saving your artwork…" : coverUrl ? "Cover saved. Continue with your playlist details." : ""}</div>

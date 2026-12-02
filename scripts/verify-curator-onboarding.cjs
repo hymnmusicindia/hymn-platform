@@ -65,7 +65,7 @@ const { chromium, expect } = require('@playwright/test');
     await page.getByRole('button',{name:'Apply to curate'}).click();
     const data = await page.evaluate(()=>window.submission);
     assert.equal(data.name,'Independent evenings'); assert.equal(data.ownershipConfirmed,'on'); assert.equal(data.capacity,'20');assert.equal(data.genres,'Indie pop');
-    await expect(page.getByRole('button',{name:'Choose cover artwork'})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Upload playlist cover',exact:true})).toBeVisible();
     await expect(page.getByLabel('Playlist name',{exact:true})).toBeHidden();
     assert.deepEqual(errors,[]);
     console.log('PASS curator onboarding: cover first, upload validation/recovery, progress, Spotify URL validation, preserved back navigation, consent, complete FormData, reset, responsive 320–1440px. Previews: '+output);
