@@ -17,7 +17,7 @@ export function PublicReferralPrompt() {
 export function PublicWorkspace({ children, header, footer, user }: { children: React.ReactNode; header: React.ReactNode; footer: React.ReactNode; user?: { name:string; role:string } | null }) {
   const pathname = usePathname();
   // Keep the homepage palette present while the page is replaced by its loading fallback.
-  if (pathname === "/" || pathname === "/home") return <><span className="hymn-home-theme" hidden aria-hidden="true" />{header}{children}{footer}</>;
+  if (pathname === "/" || pathname === "/home") return <><span className="hymn-home-theme" hidden aria-hidden="true" />{header}{children}<div className="hymn-home-footer">{footer}</div></>;
   const studio = pathname === '/studio' || pathname.startsWith('/studio/');
   return <div className={studio ? s.root : "hymn-portal-root hymn-public-workspace"}>{header}<PortalLayout user={user}>{children}{!studio && footer}</PortalLayout></div>;
 }
