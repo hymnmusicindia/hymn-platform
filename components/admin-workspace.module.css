@@ -25,7 +25,7 @@
 .content :global(.bg-white),.content :global(.bg-slate-50),.content :global(.bg-gray-50) { background:var(--bg)!important; color:var(--text)!important; }
 .content :global(.text-black),.content :global(.text-gray-900),.content :global(.text-slate-900) { color:var(--text)!important; }
 .content :global(.text-white\/30),.content :global(.text-white\/40),.content :global(.text-white\/50) { color:var(--text-muted); }
-.content :global(.btn-primary) { color:var(--text)!important; }
+.content :global(.btn-primary) { color:var(--accent-foreground)!important; }
 .content :global(.admin-role-strip) { display:none; }
 .content :global(.admin-module-body) { display:grid; gap:20px; min-width:0; }
 .content :global(.admin-module-toolbar) { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding-bottom:18px; border-bottom:1px solid var(--border); }

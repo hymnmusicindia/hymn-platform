@@ -12,5 +12,5 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const [files, purchases, storage] = await Promise.allSettled([getLibraryAssets(user.id), getBeatPurchasesByUser(user.id), getAudioLibraryStorage(user.id)]);
   const view = (await searchParams).view;
   const storageSummary = storage.status === 'fulfilled' ? storage.value : { usedBytes: 0, limitBytes: AUDIO_LIBRARY_STORAGE_LIMITS.free, percent: 0, plan: null, remainingBytes: AUDIO_LIBRARY_STORAGE_LIMITS.free };
-  return <UserLibrary assets={files.status === 'fulfilled' ? files.value : []} purchases={purchases.status === 'fulfilled' ? purchases.value : []} storage={storageSummary} initialView={view === 'files' || view === 'purchases' ? view : 'all'} errors={{ files: files.status === 'rejected', purchases: purchases.status === 'rejected' }}/>;
+  return <UserLibrary showHeading={false} assets={files.status === 'fulfilled' ? files.value : []} purchases={purchases.status === 'fulfilled' ? purchases.value : []} storage={storageSummary} initialView={view === 'files' || view === 'purchases' ? view : 'all'} errors={{ files: files.status === 'rejected', purchases: purchases.status === 'rejected' }}/>;
 }

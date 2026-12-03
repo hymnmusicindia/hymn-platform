@@ -5,6 +5,7 @@ import { listStudioEngineers } from '@/lib/studio-services';
 import { ENGINEER_GENRES } from '@/lib/engineer-applications';
 import { StudioBeatJourney } from '@/components/studio-beat-journey';
 import s from './hymn-studio.module.css';
+import { WorkspaceEmptyState } from './workspace-empty-state';
 
 export type StudioQuery = { view?: string; genre?: string; maxPrice?: string; turnaround?: string; beatPurchaseId?: string; tab?: string; producerAccess?: string };
 export async function HymnStudioEngineers({ query }: { query: StudioQuery }) {
@@ -25,6 +26,6 @@ export async function HymnStudioEngineers({ query }: { query: StudioQuery }) {
     <div className={s.engineerGrid}>{engineers.flatMap(engineer => engineer.listings.slice(0,1).map(listing => {
       return <EngineerQuickCard key={listing.id} engineer={{id:listing.publicId,slug:engineer.slug,name:engineer.professionalName,photo:engineer.profilePhotoUrl??engineer.contributorParty.claimedBy?.avatar,verified:engineer.verificationState==='VERIFIED',bio:engineer.bio,description:listing.description,deliverables:Array.isArray(listing.deliverables)?listing.deliverables.filter((v):v is string=>typeof v==='string'):[],title:listing.title,price:Number(listing.standardPrice),beatPrice:listing.beatCustomerPrice?Number(listing.beatCustomerPrice):null,days:listing.turnaroundDays,revisions:listing.includedRevisions,genres:listing.acceptedGenres}} profileHref={'/studio/engineers/'+engineer.slug+(query.beatPurchaseId ? '?beatPurchaseId='+encodeURIComponent(query.beatPurchaseId) : '')}/>;
     }))}</div>
-    {!engineers.length && <section className={s.panel}><div className={s.empty}><strong>{unavailable ? 'Engineers are temporarily unavailable' : 'No engineers match these filters'}</strong>{unavailable ? 'Please retry shortly. Your existing projects are unaffected.' : 'Try another genre, budget or turnaround.'}<br/><Link prefetch={false} href={`/studio?view=engineers${purchaseParam}`}>{unavailable ? 'Retry' : 'Clear filters'} →</Link></div></section>}
+    {!engineers.length && <WorkspaceEmptyState kind={unavailable ? 'studio' : query.genre || query.maxPrice || query.turnaround ? 'search' : 'studio'} title={unavailable ? 'Engineers are temporarily unavailable' : query.genre || query.maxPrice || query.turnaround ? 'No engineers match your sound yet.' : 'The next sound partnership starts here.'} description={unavailable ? 'Your existing projects are safe. Reload to try again.' : query.genre || query.maxPrice || query.turnaround ? 'Try another genre, budget or turnaround.' : 'New engineers will appear here as their profiles become available.'} actions={<><Link className={s.primary} href={`/studio?view=engineers${purchaseParam}`}>{unavailable ? 'Retry' : query.genre || query.maxPrice || query.turnaround ? 'Clear filters' : 'Refresh engineers'}</Link><Link href="/studio?view=projects">Your projects</Link></>}/>}
   </div>;
 }

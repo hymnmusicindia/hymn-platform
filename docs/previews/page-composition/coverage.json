@@ -1,0 +1,67 @@
+{
+  "before": {
+    "attempted": 230,
+    "targets": 115,
+    "completed": 223,
+    "navigationErrors": 7,
+    "overflows": [],
+    "errorPages": [
+      {
+        "route": "/admin/growth/reward-policy",
+        "width": 390
+      },
+      {
+        "route": "/admin/growth/reward-policy",
+        "width": 1440
+      }
+    ]
+  },
+  "after": {
+    "attempted": 1736,
+    "targets": 248,
+    "completed": 1736,
+    "navigationErrors": 0,
+    "overflows": [],
+    "errorPages": []
+  },
+  "populated": {
+    "attempted": 70,
+    "targets": 10,
+    "completed": 70,
+    "navigationErrors": 0,
+    "overflows": [],
+    "errorPages": []
+  },
+  "integration": {
+    "attempted": 182,
+    "targets": 26,
+    "completed": 182,
+    "navigationErrors": 0,
+    "overflows": [],
+    "errorPages": []
+  },
+  "member": {
+    "attempted": 28,
+    "targets": 4,
+    "completed": 28,
+    "navigationErrors": 0,
+    "overflows": [],
+    "errorPages": []
+  },
+  "refined": {
+    "attempted": 112,
+    "targets": 16,
+    "completed": 112,
+    "navigationErrors": 0,
+    "overflows": [],
+    "errorPages": []
+  },
+  "visitor": {
+    "attempted": 35,
+    "targets": 5,
+    "completed": 35,
+    "navigationErrors": 0,
+    "overflows": [],
+    "errorPages": []
+  }
+}
