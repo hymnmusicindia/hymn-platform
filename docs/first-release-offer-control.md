@@ -14,6 +14,8 @@ Verification: `node scripts/verify-first-release-toggle.cjs` covers pause/re-ena
 
 The separate `--send` operation requires the recovery audit entry and sends a deduplicated HYMN apology/retry email to the draft owner's saved address. The message states that standard charges apply, without inventing prior release history. It does not charge a saved payment method or submit the release for the artist.
 
+When SMTP credentials exist only on the host, use `--queue-email` instead. It uses the existing release outbox with a draft-status and recipient guard. The authenticated release-email cron can deliver that exact log ID with the host's credentials. Verify the stored `sent` status and provider reference before reporting delivery.
+
 Older open pages detect a removed offer in the save response, refresh pricing and require another review before payment. Account cards verify availability before displaying an unpaid free-release badge. Submission start/failure events record a bounded phase, so diagnosis survives hosting log rotation without storing payment data or raw error text.
 
 `node scripts/verify-release-offer-retry-browser.cjs` tests the actual review/confirmation flow at 390 and 1440 px: stale offers never reach payment; standard pricing reaches a mocked gateway at INR 149 with no promotion. No real payment is made.

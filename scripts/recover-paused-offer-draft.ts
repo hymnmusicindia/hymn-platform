@@ -31,7 +31,8 @@ async function main() {
       }, { isolationLevel: 'Serializable' });
       console.log('Draft recovery verified: uploads preserved; offer removed; fresh customer review required.');
     }
-    if (process.argv.includes('--send')) {
+    if (process.argv.includes('--send') || process.argv.includes('--queue-email')) {
+      if (release.status !== 'DRAFT' || release.paymentStatus === 'paid' || release.distributionOrder || metadata.firstReleaseOfferExcluded !== true) throw Error('Release has progressed or its recovery changed; review the retry message before sending.');
       if (!await prisma.auditLog.findFirst({ where: { action, entity: 'release', entityId: String(releaseId) } })) throw Error('Apply and verify the recovery before emailing.');
       const { renderManualEmail } = await import('../lib/email/manual-email-template');
       const { sendTransactionalEmail } = await import('../lib/email/send-transactional-email');
@@ -44,6 +45,12 @@ async function main() {
         { type: 'button', label: 'Review and retry your release', url: `${getPublicAppUrl()}/distribution/start?edit=${releaseId}` },
         { type: 'paragraph', text: 'Open the saved draft, check your release details, confirm the review and continue to checkout. If you still have trouble, reply to this email and the HYMN team will help.\n\nThank you for your patience,\nThe HYMN team' },
       ] });
+      if (process.argv.includes('--queue-email')) {
+        const { enqueueRenderedEmail } = await import('../lib/email/release-outbox');
+        const logId = await enqueueRenderedEmail(prisma, { ...content, to: release.user.email, userId: release.userId, releaseId, template: 'manual_branded_email', eventKey: `release:${releaseId}:standard-price-retry:20261205`, expectedStatus: release.status });
+        console.log(JSON.stringify({ queuedEmailLogId: logId }));
+        return;
+      }
       const result = await sendTransactionalEmail({ ...content, to: release.user.email, userId: release.userId, template: 'manual_branded_email', eventKey: `release:${releaseId}:standard-price-retry:20261205`, entityType: 'release', entityId: releaseId });
       console.log(JSON.stringify({ email: result }));
       if (!['sent', 'duplicate_skipped'].includes(result.status)) throw Error('Email was not sent.');

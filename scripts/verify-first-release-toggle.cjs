@@ -93,5 +93,24 @@ async function load(entry, mocks) {
   global.offerFailure = true;
   const failure = await PATCH(request({ active: false }));
   assert.equal(failure.status, 409); assert(!JSON.stringify(await failure.json()).includes('PRIVATE'));
+  global.excludedDraft = { metadata: { firstReleaseOfferExcluded: true }, status: 'DRAFT', updatedAt: new Date(), tracks: [] };
+  global.excludedDraftDb = {
+    $queryRaw: async () => [{ locked: true }],
+    release: { findFirst: async () => global.excludedDraft, update: async ({ data }) => { global.excludedSaved = data; return { id: 12, updatedAt: new Date() }; } },
+    $transaction: async fn => fn(global.excludedDraftDb),
+  };
+  const draftRoute = await load('app/api/distribution/drafts/[id]/route.ts', {
+    '@/lib/access': 'export const requireUser=async()=>({user:{id:7},session:{sub:7}});',
+    '@/lib/prisma': 'export const prisma=global.excludedDraftDb;',
+    '@/lib/distribution-db': 'export const getDetailedReleaseByUserId=async()=>({id:12,status:"draft"});',
+    '@/lib/release-contributor-sync': 'export const releaseSaveTransactionOptions={};',
+    '@/lib/release-track-save': 'export const releaseSaveFailure=()=>null;export const saveReleaseTracks=async()=>[];',
+    '@/lib/release-asset-resolution': 'export const resolvePrivateReleaseArtworkUrl=async()=>null;',
+  });
+  for (const marker of [false, null, undefined]) {
+    const response = await draftRoute.PATCH(new Request('https://hymn.fixture/api/distribution/drafts/12', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ metadata: { firstReleaseOfferExcluded: marker, promotionCode: 'FIRST_RELEASE_FREE', language: 'Hindi' } }) }), { params: Promise.resolve({ id: '12' }) });
+    assert.equal(response.status, 200); assert.equal(global.excludedSaved.metadata.firstReleaseOfferExcluded, true);
+    assert.equal(global.excludedSaved.metadata.promotionCode, null); assert.equal(global.excludedSaved.metadata.language, 'Hindi');
+  }
   console.log('First-release toggle: pause/re-enable, eligibility, reservation preservation, quote scope, redeemed history, audit, permissions, origin and payload checks passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
