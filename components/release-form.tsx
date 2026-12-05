@@ -1,4 +1,5 @@
 "use client";
+import { ArtworkTextCheck } from "./artwork-text-check";
 import { AdjacentServices } from './adjacent-services';
 import { BEAT_SINGLE_PRICE } from '@/lib/commerce-offers';
 import { TrackMetadataOverview } from "./distribution/track-metadata-overview";
@@ -85,7 +86,6 @@ import {
   type ContributorDraft,
   type ContributorModalState,
   type MonetisationClauseState,
-  ArtworkWarning,
 } from "@/components/release-form-support";
 
 type PrivateUploadType = "private_audio_master" | "private_unreleased_artwork" | "private_cover_licence" | "private_ownership_proof" | "private_ai_receipt";
@@ -844,21 +844,6 @@ function fileFormat(file?: File | null, fallbackName?: string) {
     .toUpperCase();
 }
 
-async function detectArtworkWarning(file: File) {
-  try {
-    const { createWorker } = await import("tesseract.js");
-    const worker = await createWorker("eng");
-    const result = await worker.recognize(file);
-    await worker.terminate();
-    const text = result.data.text.replace(/\s+/g, " ").trim();
-    if (text.length >= 18 && (result.data.confidence ?? 0) >= 30)
-      return "Cover art may be rejected due to excessive text.";
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 function socialPlatformSelected(platforms: string[]) {
   return socialPlatforms.some((platform) => platforms.includes(platform.name));
 }
@@ -1154,8 +1139,6 @@ export function ReleaseForm({
   );
   const [artworkError, setArtworkError] = useState<string | null>(null);
   const [clearedCorrectionFields, setClearedCorrectionFields] = useState<Set<string>>(() => new Set());
-  const [artworkWarning, setArtworkWarning] = useState<string | null>(null);
-  const [artworkScanning, setArtworkScanning] = useState(false);
   const [contributorsModal, setContributorsModal] =
     useState<ContributorModalState>({
       open: false,
@@ -1323,6 +1306,17 @@ export function ReleaseForm({
         : release.releaseTitle.trim(),
     [release.releaseTitle, releaseType, tracks],
   );
+  const artworkAllowedNames = useMemo(() => [...new Set([
+    displayedReleaseTitle,
+    primaryArtistName || '',
+    ...(primaryArtistName || '').split(/[,;]/),
+    ...tracks.flatMap(track => [
+      track.trackTitle,
+      ...track.featuredArtists.split(/[,;]/),
+      ...track.remixers.split(/[,;]/),
+      ...[...track.primaryArtistIds, ...track.featuredArtistIds, ...track.remixerIds].map(id => knownProfiles[id]?.name || ''),
+    ]),
+  ].map(name => name.trim()).filter(Boolean))], [displayedReleaseTitle, primaryArtistName, tracks, knownProfiles]);
   const ensureUploadDraft = useCallback(async () => {
     if (draftReleaseId) return draftReleaseId;
     if (initialRelease?.id) return initialRelease.id;
@@ -2190,22 +2184,6 @@ export function ReleaseForm({
     setArtworkDimensions(`${dimensions.width} x ${dimensions.height}`);
     setArtworkError(null);
     trackCampaignEvent("artwork_uploaded");
-    const qualityWarnings = [
-      dimensions.width !== dimensions.height
-        ? "This artwork is not square and may be rejected or cropped by music stores."
-        : null,
-      dimensions.width < 3000 || dimensions.height < 3000
-        ? "This artwork is below 3000 x 3000 pixels and may look blurry or be rejected by music stores."
-        : null,
-    ].filter(Boolean) as string[];
-    setArtworkWarning(qualityWarnings.join(" ") || null);
-    setArtworkScanning(true);
-    void detectArtworkWarning(file).then((warning) => {
-      setArtworkWarning(
-        [qualityWarnings.join(" "), warning].filter(Boolean).join(" ") || null,
-      );
-      setArtworkScanning(false);
-    });
 
     try {
       const releaseId = await ensureUploadDraft();
@@ -4510,20 +4488,12 @@ export function ReleaseForm({
                   await handleArtwork(file);
                 }}
               />
-              {artworkScanning ? (
-                <div
-                  className="mt-3 flex items-center gap-2 px-1 text-xs"
-                  style={{
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  <LoaderCircle className="h-4 w-4 animate-spin" />
-                  Scanning artwork for excessive text…
-                </div>
-              ) : null}
-              {artworkWarning ? (
-                <ArtworkWarning warning={artworkWarning} />
-              ) : null}
+              <ArtworkTextCheck
+                source={artworkFile || artworkPreview}
+                language={release.language}
+                allowedNames={artworkAllowedNames}
+                deferPopup={reviewOpen || finalConfirmationOpen || submitting || artistProfileVerification.open}
+              />
             </div>
             <div
               className="artwork-requirements overflow-hidden"
