@@ -14,7 +14,7 @@ async function load(entry, mocks) {
 }
 
 (async () => {
-  let active = false, prior = null, redeemed = 0;
+  let active = false, prior = null, redeemed = 0, excluded = false;
   const audits = [], offer = () => ({ id: 1, code: 'FIRST_RELEASE_FREE', active, startsAt: null, endsAt: null, maxRedemptions: null });
   global.offerDb = {
     promotion: {
@@ -23,7 +23,7 @@ async function load(entry, mocks) {
       upsert: async ({ update }) => { active = update.active; return offer(); },
     },
     subscription: { findUnique: async () => null },
-    release: { count: async () => 0 },
+    release: { count: async ({ where }) => where.metadata?.path?.[0] === 'firstReleaseOfferExcluded' && excluded ? 1 : 0 },
     promotionRedemption: {
       count: async () => redeemed,
       findUnique: async () => prior,
@@ -49,6 +49,10 @@ async function load(entry, mocks) {
   await admin.setFirstReleaseOfferActive(true, 3);
   assert.equal(await promotion.isFirstReleaseOfferAvailable(), true);
   assert.equal((await promotion.getFirstReleaseEligibility(7)).eligible, true);
+  excluded = true;
+  assert.equal((await promotion.getFirstReleaseEligibility(7, 12)).reason, 'promotion_excluded');
+  await assert.rejects(promotion.reserveFirstRelease(input), /not available/);
+  excluded = false;
   await promotion.reserveFirstRelease(input);
   const snapshot = JSON.stringify(prior);
   await admin.setFirstReleaseOfferActive(false, 3);

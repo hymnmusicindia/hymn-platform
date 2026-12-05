@@ -45,6 +45,7 @@ export async function isFirstReleaseOfferAvailable() {
 export async function getFirstReleaseEligibility(userId: number, releaseId?: number) {
   const subscription = await prisma.subscription.findUnique({ where: { userId } });
   if (subscriptionHasEntitlement(subscription)) return { eligible: false as const, reason: "active_subscription" as const };
+  if (releaseId && await prisma.release.count({ where: { id: releaseId, userId, metadata: { path: ["firstReleaseOfferExcluded"], equals: true } } })) return { eligible: false as const, reason: "promotion_excluded" as const };
   const offer = await promotion();
   if (!offer) return { eligible: false as const, reason: "promotion_inactive" as const };
   if (offer.maxRedemptions != null) {
@@ -80,6 +81,7 @@ export async function reserveFirstRelease(input: { userId: number; releaseId?: n
   return prisma.$transaction(async (tx) => {
     const subscription = await tx.subscription.findUnique({ where: { userId: input.userId } });
     if (subscriptionHasEntitlement(subscription)) throw new Error("Your active subscription already covers distribution. The first-release offer is for non-subscribers only.");
+    if (input.releaseId && await tx.release.count({ where: { id: input.releaseId, userId: input.userId, metadata: { path: ["firstReleaseOfferExcluded"], equals: true } } })) throw new Error("The first-release offer is not available for this release.");
     const offer = await tx.promotion.findUnique({ where: { code: FIRST_RELEASE_PROMOTION_CODE } });
     const now = new Date();
     if (!offer) throw new Error("The first-release offer is not available.");

@@ -45,7 +45,18 @@ export function ReleaseSummaryCard({
   const canDelete = release.status === "draft";
   const releaseMetadata = release.metadata && typeof release.metadata === "object" ? release.metadata as Record<string, unknown> : {};
   const subscriptionLabel = useSubscriptionLabel();
-  const showFreeReleaseTag = subscriptionLabel === "Subscriptions" && showFirstReleaseBadge(release.status, releaseMetadata);
+  const freeReleaseCandidate = subscriptionLabel === "Subscriptions" && showFirstReleaseBadge(release.status, releaseMetadata);
+  const unpaidDraft = ["draft", "awaiting_payment"].includes(release.status.toLowerCase()) && release.paymentStatus !== "paid";
+  const [offerAvailable, setOfferAvailable] = useState(false);
+  useEffect(() => {
+    if (!freeReleaseCandidate || !unpaidDraft) return;
+    const controller = new AbortController();
+    fetch('/api/promotions/first-release', { cache: 'no-store', signal: controller.signal })
+      .then(async response => { if (!response.ok) return; const data = await response.json(); if (!controller.signal.aborted) setOfferAvailable(data.eligible === true || data.reason === 'reserved'); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [freeReleaseCandidate, unpaidDraft]);
+  const showFreeReleaseTag = freeReleaseCandidate && (!unpaidDraft || offerAvailable);
 
   useEffect(() => {
     if (!notice) return;

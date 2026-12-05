@@ -775,9 +775,9 @@ function releaseTypeFromCount(trackCount: number) {
   return "album" as const;
 }
 
-function recordJourneyEvent(releaseId: number | null, event: "stage_reached" | "audio_upload_failed" | "audio_upload_resumed" | "draft_conflict", stage: number, format: string | null, trackCount: number) {
+function recordJourneyEvent(releaseId: number | null, event: "stage_reached" | "audio_upload_failed" | "audio_upload_resumed" | "draft_conflict" | "submission_started" | "submission_failed", stage: number, format: string | null, trackCount: number, phase?: string) {
   if (!releaseId) return;
-  void fetch("/api/distribution/journey-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ releaseId, event, stage, format, trackCount }) }).catch(() => undefined);
+  void fetch("/api/distribution/journey-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ releaseId, event, stage, format, trackCount, phase }) }).catch(() => undefined);
 }
 
 async function getAudioDuration(file: File) {
@@ -3002,6 +3002,12 @@ export function ReleaseForm({
       draftVersionRef.current = typeof data.release?.draftVersion === "string" ? data.release.draftVersion : draftVersionRef.current;
       lastSavedFingerprintRef.current = reviewMetadataFingerprint;
       setAutosaveStatus("saved");
+      if (forSubmission && firstReleaseOffer && data.firstReleaseOffer === false) {
+        setReviewOpen(false);
+        setReviewConfirmed(false);
+        router.refresh();
+        throw new Error("The first-release offer is not available for this release. Your draft is saved. Review the standard charges before continuing to checkout.");
+      }
       if (!forSubmission) {
         setStatus("Draft saved. Opening Your Releases...");
         router.push("/dashboard/releases");
@@ -3189,6 +3195,8 @@ export function ReleaseForm({
     setSubmitting(true);
     setUploadProgress(0);
     setStatus(null);
+    let submissionPhase = "save";
+    recordJourneyEvent(draftReleaseId, "submission_started", 7, formatIntent, tracks.length, submissionPhase);
     try {
       await autosavePendingRef.current;
       if (isPaidReleaseResubmission) {
@@ -3209,12 +3217,14 @@ export function ReleaseForm({
       if (fingerprint !== reviewMetadataFingerprint) throw new Error("Confirm the reviewed release information before continuing.");
       const reviewReleaseId = await persistDraftRelease(true);
       if (!reviewReleaseId) throw new Error("Could not save the latest release details. Please retry before submitting.");
+      submissionPhase = "artist";
       await confirmArtistProfilesForSubmission(reviewReleaseId);
       const resumeUrl = new URL(window.location.href);
       resumeUrl.searchParams.delete("edit");
       resumeUrl.searchParams.set("resume", String(reviewReleaseId));
       resumeUrl.searchParams.set("stage", "7");
       window.history.replaceState(window.history.state, "", resumeUrl);
+      submissionPhase = "review";
       const confirmationResponse = await fetch("/api/distribution/review-confirm", { signal: AbortSignal.timeout(45_000), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ releaseId: reviewReleaseId, metadataSnapshot: autosaveSnapshot }) });
       const confirmation = await confirmationResponse.json().catch(() => ({}));
       if (!confirmationResponse.ok) {
@@ -3235,6 +3245,7 @@ export function ReleaseForm({
         useHymnCredits,
         ...(firstReleaseOffer ? { promotionCode: "FIRST_RELEASE_FREE" } : {}),
       };
+      submissionPhase = "checkout";
       const orderResponse = await fetch(
         "/api/distribution/payment/create-order",
         {
@@ -3245,9 +3256,16 @@ export function ReleaseForm({
         },
       );
       const orderData = await orderResponse.json();
-      if (!orderResponse.ok)
+      if (!orderResponse.ok) {
+        if (["promotion_inactive", "promotion_exhausted", "release_already_submitted", "already_redeemed", "FIRST_RELEASE_OFFER_CHANGED"].includes(orderData.code)) {
+          setReviewOpen(false);
+          setReviewConfirmed(false);
+          router.refresh();
+        }
         throw new Error(orderData.error || "Unable to create payment order.");
+      }
 
+      submissionPhase = "submission";
       if (orderData.paidReleaseReusable === true) {
         const data = await submitEditedRelease();
         await completeSubmission(data.release);
@@ -3364,6 +3382,7 @@ export function ReleaseForm({
         razorpay.open();
       });
     } catch (error) {
+      recordJourneyEvent(draftReleaseId, "submission_failed", 7, formatIntent, tracks.length, submissionPhase);
       setStatus(
         error instanceof DOMException && ["TimeoutError", "AbortError"].includes(error.name)
           ? "Submission confirmation timed out. Your saved release is safe. Check Your Releases before retrying; do not pay again."

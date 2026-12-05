@@ -261,7 +261,7 @@ export async function POST(request: Request) {
       });
     }
     if (payload.promotionCode === FIRST_RELEASE_PROMOTION_CODE && savedMetadata.promotionCode !== FIRST_RELEASE_PROMOTION_CODE) {
-      return NextResponse.json({ error: "Save and confirm this first-release offer on the draft before checkout." }, { status: 409 });
+      return NextResponse.json({ error: "The first-release offer has changed. Your draft is saved. Refresh and review the current charges before checkout.", code: "FIRST_RELEASE_OFFER_CHANGED" }, { status: 409 });
     }
     const normalAmount = getDistributionPricing(payload.plan, savedTrackCount, savedReleaseType, savedPlatforms, { youtubeContentIdEnabled: savedYoutubeContentId, youtubeContentIdAccessStatus: contentIdAccessStatus, yearlyPlusEntitled: hasYearlyPlusEntitlement });
     let amount = normalAmount;
@@ -271,6 +271,7 @@ export async function POST(request: Request) {
     if (firstReleaseOffer) {
       const eligibility = await getFirstReleaseEligibility(session.sub, checkoutDraft.id);
       if (eligibility.reason === "active_subscription") return NextResponse.json({ error: "Your active subscription already covers distribution. Resume the release using your plan instead of the first-release gift.", code: "active_subscription", resumeUrl: "/distribution/start" }, { status: 409 });
+      if (eligibility.reason === "promotion_excluded") return NextResponse.json({ error: "The first-release offer is not available for this release. Refresh and review the standard charges before checkout.", code: "FIRST_RELEASE_OFFER_CHANGED" }, { status: 409 });
       if (!eligibility.eligible) return NextResponse.json({ error: eligibility.reason === "reserved" ? "Your first-release offer is reserved by an in-progress checkout. Resume that draft before starting another release." : ["promotion_inactive", "promotion_exhausted"].includes(eligibility.reason) ? "The first-release campaign is not currently accepting claims." : "This account has already used its first-release eligibility.", code: eligibility.reason }, { status: 409 });
       promotion = calculateFirstReleasePrice({ plan: payload.plan, releaseType: savedReleaseType, trackCount: savedTrackCount, normalAmount });
       amount = promotion.finalAmount;

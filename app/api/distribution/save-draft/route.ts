@@ -158,6 +158,7 @@ export async function POST(request: Request) {
         publishingRights: metadata.publishingRights ?? "",
         paymentModel: metadata.paymentModel ?? "one_time",
         distributionPlan: metadata.plan ?? "one_time",
+        ...(existingMetadata.firstReleaseOfferExcluded === true ? { firstReleaseOfferExcluded: true } : {}),
         ...(preserveFirstReleaseOffer ? { promotionCode: FIRST_RELEASE_PROMOTION_CODE, campaignAttribution: firstReleaseAttribution(metadata.attribution ?? existingMetadata.campaignAttribution ?? {}) } : {}),
         ownershipConfirmed: Boolean(metadata.legal?.ownershipConfirmation),
         noUnauthorizedSamples: Boolean(metadata.legal?.noInfringement),
@@ -185,7 +186,7 @@ export async function POST(request: Request) {
     if (!draftReleaseId && release?.id) {
       await recordGrowthEvent({ event: "release_started", key: `release-start:${release.id}`, userId: session.sub, properties: { release_id: release.id } });
     }
-    return NextResponse.json({ release }, { status: 201 });
+    return NextResponse.json({ release, firstReleaseOffer: preserveFirstReleaseOffer }, { status: 201 });
   } catch (error) {
     const transient = releaseSaveFailure(error);
     if (transient) { console.error("Release draft save failed", { error }); return NextResponse.json(transient, { status: 503 }); }
