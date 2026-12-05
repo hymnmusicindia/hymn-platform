@@ -35,7 +35,7 @@
 .artistAvatar { position:relative; display:grid; place-items:center; width:22px; height:22px; margin-left:-6px; overflow:hidden; border:1.5px solid #151a21; border-radius:50%; background:#293440; color:#c2cfdd; }
 .artistAvatar>svg { width:12px; height:12px; }
 .artistAvatar img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; }
-.worldTitle { position:absolute; bottom:calc(100% - var(--globe-horizon) - 29px); left:0; right:0; z-index:1; display:grid; gap:2px; text-align:center; line-height:1; color:#dce8f6; animation:worldRise 1.6s .15s cubic-bezier(.2,.7,.2,1) both; }
+.worldTitle { position:absolute; bottom:calc(100% - var(--globe-horizon) - 26px); left:0; right:0; z-index:1; display:grid; gap:2px; text-align:center; line-height:1; color:#dce8f6; animation:worldRise 1.6s .15s cubic-bezier(.2,.7,.2,1) both; }
 .worldTitle>span { font-size:clamp(24px,2.6vw,34px); letter-spacing:-.02em; font-weight:500; color:#c6d4e5; }
 .worldTitle>strong { font-family:'HYMN Allura',cursive; font-size:clamp(76px,8vw,112px); line-height:.95; letter-spacing:0; font-weight:400; }
 .earth { position:absolute; width:116%; aspect-ratio:1; left:-8%; top:var(--globe-horizon); z-index:2; border-radius:50%; overflow:hidden; animation:earthRise 1.2s ease both; }
@@ -76,10 +76,9 @@
 .creatorPaths>a:hover { translate:4px 0; }
 .controls { position:absolute; z-index:4; left:50%; bottom:20px; translate:-50% 0; display:flex; align-items:center; gap:4px; max-width:calc(100% - 24px); padding:4px; }
 .dots { display:flex; gap:4px; }
-.dots button,.rotationToggle { display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:8px 14px; border:0; background:transparent; color:#d0d5db; font:inherit; font-size:13px; line-height:1.4; cursor:pointer; }
+.dots button { display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:8px 14px; border:0; background:transparent; color:#d0d5db; font:inherit; font-size:13px; line-height:1.4; cursor:pointer; }
 .dots button[aria-current=true] { color:#fff; }
 .dots button>span { display:none; }
-.rotationToggle { padding:8px; }
 .hero :is(a,button):focus-visible,.hero:focus-visible { outline:2px solid #a5c8ff; outline-offset:4px; }
 .srOnly { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .hero[data-rotation-paused=true] .earth img,.hero[data-rotation-paused=true] .beatTrack { animation-play-state:paused; }
@@ -132,13 +131,11 @@
   .controls { bottom:16px; gap:0; padding:3px; }
   .dots { gap:0; }
   .dots button { padding:8px; font-size:11px; }
-  .rotationToggle { min-width:36px; padding:6px; }
 }
 @media (max-width:360px) {
   .layout { height:800px; grid-template-rows:350px 310px; padding:24px 18px 90px; }
   .hero .copy h1 { font-size:30px!important; }
   .dots button { padding:8px 6px; font-size:10px; }
-  .rotationToggle { min-width:32px; }
   .creatorManifesto>strong { font-size:32px; }
   .creatorPaths>a { gap:9px; }
   .playlistBundle>a { transform:translate(calc(-50% + (var(--card) - 1.5)*30px),-50%) rotate(calc((var(--card) - 1.5)*9deg)); }

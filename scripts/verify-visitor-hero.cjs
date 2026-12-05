@@ -101,11 +101,12 @@ async function main() {
           await page.screenshot({ path: path.join(output, `${width}-${index}.png`) });
         }
       }
-      await hero.getByRole('button', { name: 'Pause slideshow', exact: true }).click();
+      await expect(hero.getByRole('button', { name: /Pause slideshow|Resume slideshow/ })).toHaveCount(0);
+      await hero.focus(); await page.keyboard.press('Space');
       await page.locator('#outside').focus(); await hero.scrollIntoViewIfNeeded();
       const held = await hero.getAttribute('data-hero-slide'); await page.clock.runFor(17000);
       await expect(hero).toHaveAttribute('data-hero-slide', held);
-      await hero.getByRole('button', { name: 'Resume slideshow', exact: true }).click();
+      await hero.focus(); await page.keyboard.press('Space');
       await page.locator('#outside').focus(); await hero.scrollIntoViewIfNeeded();
       await expect(hero).toHaveAttribute('data-rotation-paused', String(reduced));
       await page.clock.runFor(8100); await expect(hero).toHaveAttribute('data-hero-slide', reduced ? held : String((Number(held) + 1) % 4));
