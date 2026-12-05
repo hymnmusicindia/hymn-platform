@@ -46,8 +46,9 @@ export function useShowcaseRotation(count: number, interval = 4500, autoplay = t
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.target === event.currentTarget && event.key === ' ') { event.preventDefault(); setTapped(current => !current); }
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      setFocused(true);
       event.preventDefault(); select(event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : index + (event.key === 'ArrowRight' ? 1 : -1));
     }
   };
-  return { root, index, select, paused, tapped, visible, handlers };
+  return { root, index, select, paused, tapped, visible, togglePause: () => setTapped(current => !current), handlers };
 }

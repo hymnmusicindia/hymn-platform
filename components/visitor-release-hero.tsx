@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, AudioLines, Globe2, Headphones, ListMusic, Play, Disc3 } from 'lucide-react';
+import { ArrowRight, AudioLines, Globe2, Headphones, ListMusic, Play, Pause, Disc3 } from 'lucide-react';
 import { CoverArt } from './cover-art';
 import { homePlaylists } from '@/lib/home-playlists';
 import { useShowcaseRotation } from './use-showcase-rotation';
@@ -16,7 +16,7 @@ const slides = [
   { name: 'Creators', title: 'Work with HYMN.', promise: 'Make room to grow.', copy: 'Sell your beats, deliver your best mixes or discover new artists. Build your presence with tools that take care of the details.', action: 'Explore creator roles', href: '#creator-invitation', secondary: 'Open my beat store', secondaryHref: '/producer-onboarding', Icon: Headphones }
 ] as const;
 export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { releases: ShowcaseRelease[]; beats?: ShowcaseBeat[]; liveTrackCount?: number | null }) {
-  const { root, index: active, select, paused, handlers } = useShowcaseRotation(slides.length, 8000, false);
+  const { root, index: active, select, paused, tapped, togglePause, handlers } = useShowcaseRotation(slides.length, 8000);
   const slide = slides[active];
   const releaseCovers = releases.slice(0, 12).map(item=>({title:item.title,artist:item.artistName,cover:item.artworkUrl,href:'#released'}));
   const beatCovers = beats.slice(0, 5).map(item=>({title:item.title,artist:item.producerName,cover:item.coverImage,href:'/beat-store'}));
@@ -24,7 +24,7 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { r
   const soundCovers = beatCovers.length ? beatCovers : releaseCovers;
   const backgrounds = [releases[0]?.artworkUrl || '/images/home-hero-1280.webp', beats[0]?.coverImage || '/home-studio.jpg', homePlaylists[0].cover, '/home-studio.jpg'];
   return <section ref={root} tabIndex={0} {...handlers} className={`landing-hero force-dark ${styles.hero}`} aria-label="Discover HYMN" aria-describedby="hero-rotation-help" aria-roledescription="carousel" data-hero-slide={active} data-rotation-paused={paused}>
-    <span id="hero-rotation-help" className={styles.srOnly}>Choose a service using the buttons below, or use the left and right arrow keys.</span>
+    <span id="hero-rotation-help" className={styles.srOnly}>Slides advance every eight seconds. Choose a service below, use the arrow keys, or pause the slideshow. Automatic rotation pauses while using the keyboard, when off screen, and when reduced motion is enabled.</span>
     <div className={styles.backdrops} aria-hidden="true">{backgrounds.map((src,index)=><div key={index} className={styles.backdrop} data-active={active===index}><CoverArt src={src} alt="" previewWidth={960} width={1200} height={800} loading={index===0?'eager':'lazy'}/></div>)}</div>
     <div className={styles.layout} aria-live={paused?'polite':'off'} aria-atomic="true">
       <div className={styles.copy} key={`copy-${active}`}>
@@ -38,6 +38,7 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { r
             <div className={styles.worldHeading}>
             <div className={styles.liveHeading}><span><i/> {liveTrackCount != null ? <><strong>{liveTrackCount.toLocaleString('en-IN')}</strong> tracks live with HYMN</> : 'Live with HYMN'}</span><a href="#released">Meet the artists <ArrowRight size={13}/></a></div>
             </div>
+            <div className={styles.worldTitle} aria-hidden="true"><span>Your music.</span><strong>Worldwide.</strong></div>
             <div className={styles.earth}><Image src="/assets/home/earth-silver-v1.webp" alt="Earth, representing worldwide music distribution" width={768} height={768} priority/></div>
           </div>
         </div>}
@@ -64,6 +65,6 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { r
         </div>}
       </div>
     </div>
-    <div className={styles.controls}><div className={styles.dots} role="group" aria-label="Choose a HYMN feature">{slides.map((item,index)=><button key={item.name} type="button" aria-label={`Show ${item.name} slide`} aria-current={active===index?'true':undefined} onClick={()=>select(index)}><span/>{item.name}</button>)}</div></div>
+    <div className={styles.controls}><div className={styles.dots} role="group" aria-label="Choose a HYMN feature">{slides.map((item,index)=><button key={item.name} type="button" aria-label={`Show ${item.name} slide`} aria-current={active===index?'true':undefined} onClick={()=>select(index)}><span/>{item.name}</button>)}</div><button type="button" className={styles.rotationToggle} onClick={togglePause} aria-label={tapped ? 'Resume slideshow' : 'Pause slideshow'}>{tapped ? <Play size={14}/> : <Pause size={14}/>}</button></div>
   </section>;
 }
