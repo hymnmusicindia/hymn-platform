@@ -49,13 +49,30 @@ export function ReleaseSummaryCard({
   const unpaidDraft = ["draft", "awaiting_payment"].includes(release.status.toLowerCase()) && release.paymentStatus !== "paid";
   const [offerAvailable, setOfferAvailable] = useState(false);
   useEffect(() => {
+    setOfferAvailable(false);
     if (!freeReleaseCandidate || !unpaidDraft) return;
-    const controller = new AbortController();
-    fetch('/api/promotions/first-release', { cache: 'no-store', signal: controller.signal })
-      .then(async response => { if (!response.ok) return; const data = await response.json(); if (!controller.signal.aborted) setOfferAvailable(data.eligible === true || data.reason === 'reserved'); })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [freeReleaseCandidate, unpaidDraft]);
+    let controller: AbortController | undefined;
+    const refresh = () => {
+      controller?.abort();
+      controller = new AbortController();
+      const current = controller;
+      setOfferAvailable(false);
+      fetch(`/api/promotions/first-release?releaseId=${release.id}`, { cache: 'no-store', signal: current.signal })
+        .then(async response => { if (!response.ok) return; const data = await response.json(); if (!current.signal.aborted) setOfferAvailable(data.eligible === true); })
+        .catch(() => undefined);
+    };
+    const visible = () => { if (document.visibilityState === 'visible') refresh(); };
+    refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('pageshow', refresh);
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      controller?.abort();
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, [freeReleaseCandidate, unpaidDraft, release.id]);
   const showFreeReleaseTag = freeReleaseCandidate && (!unpaidDraft || offerAvailable);
 
   useEffect(() => {

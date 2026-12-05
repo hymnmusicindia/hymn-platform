@@ -1325,12 +1325,12 @@ export function ReleaseForm({
     if (!draftCreationPromiseRef.current) {
       draftCreationRef.current = true;
       draftCreationPromiseRef.current = fetch("/api/distribution/drafts", { signal: AbortSignal.timeout(45000), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: displayedReleaseTitle, wizardFormatIntent: formatIntent, ...(firstReleaseOffer ? { promotionCode: "FIRST_RELEASE_FREE", attribution: campaignAttribution } : {}) }) })
-        .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not start draft."); draftVersionRef.current = typeof data.draft?.updatedAt === "string" ? data.draft.updatedAt : null; return Number(data.draft?.id); })
+        .then(async response => { const data = await response.json(); if (!response.ok) { if (response.status === 409) router.refresh(); throw new Error(data.error || "Could not start draft."); } draftVersionRef.current = typeof data.draft?.updatedAt === "string" ? data.draft.updatedAt : null; return Number(data.draft?.id); })
         .then(id => { if (!Number.isInteger(id) || id < 1) throw new Error("Draft creation returned an invalid identifier."); setDraftReleaseId(id); return id; })
         .catch(error => { draftCreationRef.current = false; draftCreationPromiseRef.current = null; throw error; });
     }
     return draftCreationPromiseRef.current;
-  }, [displayedReleaseTitle, draftReleaseId, initialRelease, firstReleaseOffer, campaignAttribution, formatIntent]);
+  }, [displayedReleaseTitle, draftReleaseId, initialRelease, firstReleaseOffer, campaignAttribution, formatIntent, router]);
   const selectedReleaseDate =
     release.releaseTiming === "schedule_release"
       ? release.scheduledReleaseDate
@@ -3272,7 +3272,7 @@ export function ReleaseForm({
       const orderData = await orderResponse.json();
       if (!orderResponse.ok) {
         if (Array.isArray(orderData.errors) && orderData.errors.length) setMissingDetails(orderData.errors.map(serverRequiredDetail));
-        if (["promotion_inactive", "promotion_exhausted", "release_already_submitted", "already_redeemed", "FIRST_RELEASE_OFFER_CHANGED"].includes(orderData.code)) {
+        if (["promotion_inactive", "promotion_exhausted", "promotion_excluded", "reserved", "release_already_submitted", "already_redeemed", "FIRST_RELEASE_OFFER_CHANGED"].includes(orderData.code)) {
           setReviewOpen(false);
           setReviewConfirmed(false);
           router.refresh();
@@ -3671,7 +3671,7 @@ export function ReleaseForm({
               <div className="flex justify-between gap-3"><dt style={{ color: "var(--text-muted)" }}>Plan</dt><dd className="text-right">{currentPlan.title}</dd></div>
               <div className="flex justify-between gap-3"><dt style={{ color: "var(--text-muted)" }}>Artists</dt><dd>{artistCount}</dd></div>
               <div className="flex justify-between gap-3"><dt style={{ color: "var(--text-muted)" }}>Tracks</dt><dd>{tracks.length}</dd></div>
-              <div className="release-due-today flex justify-between gap-3"><dt style={{ color: "var(--text-muted)" }}>Due today</dt><dd className="text-right">{distributionCheckoutAmount === 0 ? "₹0" : `₹${distributionCheckoutAmount.toLocaleString("en-IN")}`}</dd></div>
+              <div className="release-due-today flex justify-between gap-3"><dt style={{ color: "var(--text-muted)" }}>Due today</dt><dd className="text-right">{isPaidReleaseResubmission || distributionCheckoutAmount === 0 ? "₹0" : `₹${distributionCheckoutAmount.toLocaleString("en-IN")}`}</dd></div>
               <div className="flex justify-between gap-3"><dt style={{ color: "var(--text-muted)" }}>Save state</dt><dd aria-live="polite" style={{ color: autosaveEligible && autosaveStatus === "error" ? "var(--danger)" : autosaveEligible && autosaveStatus === "saved" ? "var(--success)" : "var(--text-muted)" }}>{autosaveLabel}</dd></div>
             </dl>
             {validationIssueCount > 0 ? <div className="release-summary-tasks mt-5 border-t pt-4" style={{ borderColor: "var(--border)" }}><p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--text-soft)" }}>Next up</p><ul className="mt-3 grid gap-1">{validationIssues.slice(0, 5).map((issue) => <li key={`${issue.key}-${issue.trackIndex ?? "release"}`}><button type="button" onClick={() => triggerFieldFocus(issue)} className="group flex w-full items-start justify-between gap-3 py-2 text-left text-xs leading-5 transition" style={{ color: "var(--text-muted)" }}><span>{customerMessage(issue.message)}</span><span className="shrink-0 text-[var(--text-soft)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" aria-hidden="true">→</span></button></li>)}</ul></div> : null}

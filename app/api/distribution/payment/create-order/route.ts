@@ -89,6 +89,41 @@ export async function POST(request: Request) {
         }
         return NextResponse.json({ requiresPayment: false, paidReleaseReusable: true });
       }
+      // Never replace an issued checkout while its payment can still complete.
+      // A fresh review may update the content hash, but never its price or options.
+      if (attachedOrder && attachedOrder.plan === "one_time" && savedPaymentModel === "one_time" && !attachedOrder.fulfilledAt && ["created", "authorized", "paid"].includes(attachedOrder.paymentStatus)) {
+        const quote = attachedOrder.quoteSnapshot as Record<string, unknown> | null;
+        const sameOptions = quote && quote.version === 1 && quote.releaseId === draft.id
+          && quote.plan === savedPlan && quote.paymentModel === savedPaymentModel
+          && quote.trackCount === savedTrackCount && quote.releaseType === savedReleaseType
+          && JSON.stringify(quote.platforms) === JSON.stringify(savedPlatforms)
+          && quote.youtubeContentIdEnabled === savedYoutubeContentId
+          && quote.currency === attachedOrder.currency && quote.payable === attachedOrder.amount
+          && quote.creditsUsed === attachedOrder.creditsUsed;
+        if (!sameOptions) return NextResponse.json({ code: "CHECKOUT_OPTIONS_CHANGED", error: "An earlier checkout is attached to this release. Restore its delivery options or contact HYMN support before paying again." }, { status: 409 });
+        if (attachedOrder.amount > 0 && attachedOrder.paymentStatus !== "paid") {
+          if (!razorpay) return NextResponse.json({ error: "Payment verification is temporarily unavailable. Your checkout is saved; please retry." }, { status: 503 });
+          try {
+            const payments = await razorpay.orders.fetchPayments(attachedOrder.razorpayOrderId);
+            const captures = payments.items.filter(payment => payment.status === "captured");
+            if (captures.length > 1) return NextResponse.json({ error: "This checkout needs a payment review. Contact HYMN support before paying again." }, { status: 409 });
+            const captured = captures[0];
+            if (captured) {
+              if (Number(captured.amount) !== attachedOrder.amount * 100 || captured.currency !== attachedOrder.currency) return NextResponse.json({ error: "The payment amount needs verification. Contact HYMN support before paying again." }, { status: 409 });
+              await confirmDistributionPayment({ razorpayOrderId: attachedOrder.razorpayOrderId, paymentId: String(captured.id), userId: session.sub, amountMinor: attachedOrder.amount * 100, currency: "INR", source: "reconciliation" });
+              attachedOrder.paymentStatus = "paid";
+              attachedOrder.razorpayPaymentId = String(captured.id);
+            }
+          } catch {
+            return NextResponse.json({ error: "We could not verify your earlier payment. Your checkout is saved. Please retry before making another payment." }, { status: 503 });
+          }
+        }
+        if (!draft.reviewConfirmedAt || draft.reviewConfirmedBy !== session.sub || draft.reviewMetadataHash !== await releaseReviewSnapshotHash(draft.id, session.sub)) return NextResponse.json({ error: "Review and confirm your saved release again. Your existing checkout will be preserved." }, { status: 409 });
+        const rebound = { ...quote, reviewMetadataHash: draft.reviewMetadataHash };
+        const updated = await prisma.distributionOrder.updateMany({ where: { id: attachedOrder.id, userId: session.sub, releaseId: draft.id, fulfilledAt: null, quoteSnapshot: { equals: attachedOrder.quoteSnapshot! } }, data: { quoteSnapshot: rebound as any } });
+        if (updated.count !== 1) return NextResponse.json({ error: "The checkout changed. Please retry; no new payment was created." }, { status: 409 });
+        if (attachedOrder.paymentStatus !== "paid") return NextResponse.json({ orderId: attachedOrder.razorpayOrderId, plan: attachedOrder.plan, requiresPayment: attachedOrder.amount > 0, resumedOrder: true, amount: attachedOrder.amount * 100, displayAmount: attachedOrder.amount, currency: attachedOrder.currency, creditsUsed: attachedOrder.creditsUsed, quote: { ...rebound, promotionRedemptionId: undefined }, key: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "" });
+      }
       if (attachedOrder?.paymentStatus === "paid" && attachedOrder.razorpayPaymentId && !attachedOrder.fulfilledAt && (!attachedOrder.razorpayOrderId.startsWith("sub_entitlement_") || payload.paymentModel === "subscription")) {
         // verify-submit still checks ownership, price, plan and the stored payment ID.
         return NextResponse.json({ orderId: attachedOrder.razorpayOrderId, paymentId: attachedOrder.razorpayPaymentId, plan: checkoutPlan(attachedOrder, payload.plan), requiresPayment: false, paidOrderReusable: true, amount: 0, currency: attachedOrder.currency, creditsUsed: attachedOrder.creditsUsed });

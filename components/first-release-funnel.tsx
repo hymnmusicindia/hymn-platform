@@ -38,7 +38,7 @@ export function FirstReleaseFunnel({ eligibility, query }: { eligibility: Eligib
   const track = useCallback((event: string) => fetch("/api/promotions/first-release", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, attribution }) }).catch(() => undefined), [attribution]);
   const state = releaseState(eligibility);
   const isUsed = state.status === "CLAIMED" || state.status === "MEMBER";
-  const unavailable = ["promotion_inactive", "promotion_exhausted"].includes(eligibility.reason);
+  const unavailable = ["promotion_inactive", "promotion_exhausted", "promotion_excluded"].includes(eligibility.reason);
   const subscriber = eligibility.reason === "active_subscription";
   useEffect(() => {
     const previous = document.body.style.overflow;

@@ -2,11 +2,24 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getFirstReleaseEligibility, isFirstReleaseOfferAvailable, trackFirstReleaseEvent } from "@/lib/first-release-promotion";
 import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
+import { prisma } from "@/lib/prisma";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const headers = { "Cache-Control": "private, no-store" };
+  try {
   const session = await getSession();
+  const rawReleaseId = new URL(request.url).searchParams.get("releaseId");
+  const releaseId = rawReleaseId === null ? undefined : Number(rawReleaseId);
+  if (rawReleaseId !== null && (!/^\d+$/.test(rawReleaseId) || !Number.isSafeInteger(releaseId) || releaseId! <= 0)) return NextResponse.json({ error: "Choose a valid release." }, { status: 400, headers });
+  if (releaseId !== undefined) {
+    if (!session) return NextResponse.json({ eligible: false, error: "Sign in to check this release." }, { status: 401, headers });
+    if (!await prisma.release.findFirst({ where: { id: releaseId, userId: session.sub }, select: { id: true } })) return NextResponse.json({ eligible: false, error: "Release not found." }, { status: 404, headers });
+  }
   if (!session) return NextResponse.json({ authenticated: false, eligible: false, reason: await isFirstReleaseOfferAvailable() ? "authentication_required" : "promotion_inactive" }, { headers: { "Cache-Control": "private, no-store" } });
-  return NextResponse.json({ authenticated: true, ...(await getFirstReleaseEligibility(session.sub)) }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ authenticated: true, ...(await getFirstReleaseEligibility(session.sub, releaseId)) }, { headers });
+  } catch {
+    return NextResponse.json({ eligible: false, code: "PROMOTION_STATUS_UNAVAILABLE", error: "We could not check the offer. Please try again before continuing." }, { status: 503, headers });
+  }
 }
 
 export async function POST(request: Request) {
