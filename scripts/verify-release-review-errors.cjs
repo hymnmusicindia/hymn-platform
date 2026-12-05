@@ -19,7 +19,7 @@ const path = require('node:path');
     '@/lib/distribution-db': 'export const getDetailedReleaseById=async()=>({id:12,userId:7,tracks:[]});',
     '@/lib/direnote-readiness': 'export const validateReleaseForDireNote=async()=>global.reviewValidation;',
     '@/lib/release-identifier-conflicts': 'export const findReleaseIdentifierConflicts=async()=>[];',
-    '@/lib/release-artist-verification': 'export class ArtistVerificationError extends Error{};export const assertReleaseArtistVerification=async()=>{};',
+    '@/lib/release-artist-verification': 'export class ArtistVerificationError extends Error{constructor(message,artistName){super(message);this.artistName=artistName}};export const assertReleaseArtistVerification=async()=>{if(global.reviewArtistMissing)throw new ArtistVerificationError("Instagram is required.","Missing Artist")};',
   };
   const result = await build({ entryPoints: ['app/api/distribution/review-confirm/route.ts'], write: false, bundle: true, platform: 'node', format: 'cjs', packages: 'external', plugins: [{ name: 'review-error-fixture', setup(b) {
     b.onResolve({ filter: /.*/ }, args => fixtures[args.path] ? { path: args.path, namespace: 'fixture' } : undefined);
@@ -33,6 +33,10 @@ const path = require('node:path');
   const body = await response.json();
   assert.deepEqual(body.errors.map(issue => issue.artistName), ['Primary', 'Guest', 'Track artist', 'Track guest', undefined]);
   assert.equal(body.code, 'RELEASE_VALIDATION_FAILED'); assert(!JSON.stringify(body).includes('MUST_NOT_LEAK'));
+  global.reviewArtistMissing = true;
+  const missingArtist = await POST(request(12)); assert.equal(missingArtist.status, 409);
+  const missingBody = await missingArtist.json(); assert.equal(missingBody.code, 'ARTIST_INSTAGRAM_REQUIRED'); assert.equal(missingBody.errors[0].artistName, 'Missing Artist');
+  global.reviewArtistMissing = false;
   assert.equal((await POST(request('bad'))).status, 400);
   global.reviewDraft = null; assert.equal((await POST(request(12))).status, 404);
   global.reviewAuth = { error: new Response('Unauthorized', { status: 401 }) }; assert.equal((await POST(request(12))).status, 401);

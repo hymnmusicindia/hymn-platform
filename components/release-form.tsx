@@ -27,6 +27,9 @@ import { matchingSafePrefills, usablePrefill } from "@/lib/release-prefill-revie
 import { ReleaseFieldErrors } from "./distribution/release-field-errors";
 import { ReleaseReviewDialog } from "./distribution/release-review-dialog";
 import { ArtistCardCorrectionDialog } from './artist-card-correction-dialog';
+import { MissingReleaseDetailsDialog, type RequiredReleaseDetail } from './distribution/missing-release-details-dialog';
+import { instagramProfilePattern } from '@/lib/validation';
+import { serverRequiredDetail } from '@/lib/release-required-details';
 import { useReleaseSheetNavigation } from "./distribution/use-release-sheet-navigation";
 import { ReleaseStageCarousel } from "./release-stage-carousel";
 import { ReleaseNavigationSlot } from "./release-navigation-slot";
@@ -63,7 +66,7 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
-import { useArtistProfileVerification } from "@/components/distribution/artist-profile-verification";
+import { useArtistProfileVerification, MissingArtistInstagramError } from "@/components/distribution/artist-profile-verification";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CustomerOverlay } from "@/components/customer-overlay";
 import { useAccessibleDialog } from "@/components/ui/use-accessible-dialog";
@@ -335,12 +338,7 @@ type LegalState = {
   fraudWarningAccepted: boolean;
 };
 
-type ValidationIssue = {
-  key: string;
-  step: number;
-  message: string;
-  trackIndex?: number;
-};
+type ValidationIssue = RequiredReleaseDetail;
 
 const RELEASE_WELCOME_MS = 2400;
 
@@ -1083,6 +1081,7 @@ export function ReleaseForm({
   const [status, setStatus] = useState<string | null>(null);
   const [serverArtistCorrectionName, setServerArtistCorrectionName] = useState<string | null>(null);
   const [artistCorrectionOpen, setArtistCorrectionOpen] = useState(false);
+  const [missingDetails, setMissingDetails] = useState<RequiredReleaseDetail[]>([]);
   const submissionFeedback = useOperationProgress(submitting, uploadProgress > 0 ? uploadProgress : undefined, submissionComplete, status ?? undefined);
   const [batchUploading, setBatchUploading] = useState(false);
   const batchUploadLockRef = useRef(false);
@@ -2594,7 +2593,7 @@ export function ReleaseForm({
     const issue = validationIssues[0];
     if (issue) {
       setVisitedSteps((current) => new Set([...current, issue.step]));
-      triggerFieldFocus(issue);
+      setMissingDetails(validationIssues);
       setValidationErrorKeys(new Set(validationIssues.map(item => item.key)));
       setStatus(null);
       return;
@@ -2604,12 +2603,17 @@ export function ReleaseForm({
 
   async function continueFromArtists() {
     if (stepTransitionRef.current) return;
+    const missingInstagram = releaseArtistIds.map(id => knownProfiles[id]).find(profile => profile && !instagramProfilePattern.test(profile.instagramUrl?.trim() || ''));
+    if (missingInstagram) {
+      setMissingDetails([{ key: 'artist-instagram', step: 1, artistName: missingInstagram.name, message: `Add a valid Instagram profile link for ${missingInstagram.name}. It is required before continuing to your music.` }]);
+      return;
+    }
     if (!primaryArtistComplete) {
       const issue = primaryArtistIssue!;
       setAttemptedStep(1);
       setValidationErrorKeys((current) => new Set([...current, issue.key]));
       setStatus(issue.message);
-      triggerFieldFocus(issue);
+      setMissingDetails([issue]);
       return;
     }
     stepTransitionRef.current = true;
@@ -2865,7 +2869,10 @@ export function ReleaseForm({
         signal: controller.signal,
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Submission failed.");
+      if (!response.ok) {
+        if (Array.isArray(data.errors) && data.errors.length) setMissingDetails(data.errors.map(serverRequiredDetail));
+        throw new Error(data.error || "Submission failed.");
+      }
       if (data.reviewEligibility) window.dispatchEvent(new CustomEvent("hymn:purchase-review-eligible", { detail: data.reviewEligibility }));
       return data;
     } finally { window.clearTimeout(requestTimeout); }
@@ -3174,7 +3181,7 @@ export function ReleaseForm({
       setValidationErrorKeys(new Set(validationIssues.map((item) => item.key)));
       setAttemptedStep(issue.step);
       setStatus(null);
-      triggerFieldFocus(issue);
+      setMissingDetails(validationIssues);
       return;
     }
 
@@ -3232,6 +3239,7 @@ export function ReleaseForm({
       const confirmationResponse = await fetch("/api/distribution/review-confirm", { signal: AbortSignal.timeout(45_000), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ releaseId: reviewReleaseId, metadataSnapshot: autosaveSnapshot }) });
       const confirmation = await confirmationResponse.json().catch(() => ({}));
       if (!confirmationResponse.ok) {
+        if (Array.isArray(confirmation.errors) && confirmation.errors.length) setMissingDetails(confirmation.errors.map(serverRequiredDetail));
         const artistIssue = Array.isArray(confirmation.errors) ? confirmation.errors.find((item: { field?: string; artistName?: unknown }) => item.field?.endsWith('.instagram_url') && typeof item.artistName === 'string') : null;
         if (artistIssue) setServerArtistCorrectionName(artistIssue.artistName);
         const details = Array.isArray(confirmation.errors) ? confirmation.errors.map((item: { message?: unknown }) => String(item?.message || "")).filter(Boolean) : [];
@@ -3263,6 +3271,7 @@ export function ReleaseForm({
       );
       const orderData = await orderResponse.json();
       if (!orderResponse.ok) {
+        if (Array.isArray(orderData.errors) && orderData.errors.length) setMissingDetails(orderData.errors.map(serverRequiredDetail));
         if (["promotion_inactive", "promotion_exhausted", "release_already_submitted", "already_redeemed", "FIRST_RELEASE_OFFER_CHANGED"].includes(orderData.code)) {
           setReviewOpen(false);
           setReviewConfirmed(false);
@@ -3389,6 +3398,7 @@ export function ReleaseForm({
       });
     } catch (error) {
       recordJourneyEvent(draftReleaseId, "submission_failed", 7, formatIntent, tracks.length, submissionPhase);
+      if (error instanceof MissingArtistInstagramError) setMissingDetails([{ key: 'artist-instagram', step: 1, message: error.message, artistName: error.artistName }]);
       setStatus(
         error instanceof DOMException && ["TimeoutError", "AbortError"].includes(error.name)
           ? "Submission confirmation timed out. Your saved release is safe. Check Your Releases before retrying; do not pay again."
@@ -3702,6 +3712,7 @@ export function ReleaseForm({
               />
               </div>
             </div>
+            <p className="mt-3 text-sm" style={{ color: 'var(--text-muted)' }}>Each artist needs a valid Instagram profile link before you continue.</p>
             {primaryArtistIssue && (releaseArtistIds.length ?? 0) > 0 ? <p role="alert" className="mt-3 text-sm" style={{ color: "var(--danger)" }}>{primaryArtistIssue.message}</p> : null}
             {artistSaveError ? <p id="artist-save-error" className="release-artist-save-error" role="alert">{customerMessage(artistSaveError)}</p> : null}
             {primaryArtistComplete ? <button type="button" onClick={continueFromArtists} disabled={stepTransitioning} aria-busy={stepTransitioning} aria-describedby={artistSaveError ? "artist-save-error" : undefined} aria-label="Continue to upload music" className="release-artist-next">{stepTransitioning ? <><LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> Saving artists...</> : <>Continue <ArrowRight size={20} aria-hidden="true" /></>}</button> : null}
@@ -5152,8 +5163,9 @@ export function ReleaseForm({
         ) : null}
         </div>
       </form>
-      {artistCorrectionOpen && serverArtistCorrectionName ? <ArtistCardCorrectionDialog creditedArtist={serverArtistCorrectionName} onClose={() => { setArtistCorrectionOpen(false); setReviewOpen(true); }} onSaved={profile => { setKnownProfiles(current => ({ ...current, [profile.id]: profile })); setArtistCorrectionOpen(false); setServerArtistCorrectionName(null); setStatus(null); setReviewConfirmed(false); setReviewOpen(true); }} /> : null}
-      <ReleaseReviewDialog open={reviewOpen && !finalConfirmationOpen && !submitting && !artistCorrectionOpen} onClose={() => { setReviewOpen(false); setStep(lastSheetStage.current); }} actions={
+      <MissingReleaseDetailsDialog details={missingDetails} onClose={() => setMissingDetails([])} onFix={detail => { setMissingDetails([]); setReviewOpen(false); if (detail.artistName) { setServerArtistCorrectionName(detail.artistName); setArtistCorrectionOpen(true); } else { triggerFieldFocus(detail); } }} />
+      {artistCorrectionOpen && serverArtistCorrectionName ? <ArtistCardCorrectionDialog creditedArtist={serverArtistCorrectionName} onClose={() => { setArtistCorrectionOpen(false); setReviewOpen(entryStage === null); }} onSaved={profile => { setKnownProfiles(current => ({ ...current, [profile.id]: profile })); setArtistCorrectionOpen(false); setServerArtistCorrectionName(null); setStatus(null); setReviewConfirmed(false); setReviewOpen(entryStage === null); }} /> : null}
+      <ReleaseReviewDialog open={reviewOpen && !finalConfirmationOpen && !submitting && !artistCorrectionOpen && missingDetails.length === 0} onClose={() => { setReviewOpen(false); setStep(lastSheetStage.current); }} actions={
             <div
               className="review-submit-bar sticky bottom-3 z-20 grid gap-3 py-3 backdrop-blur-xl sm:grid-cols-[auto,1fr,auto]"
               style={{

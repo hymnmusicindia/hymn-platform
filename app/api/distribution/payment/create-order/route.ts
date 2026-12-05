@@ -457,7 +457,7 @@ export async function POST(request: Request) {
       key: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || ""
     });
   } catch (error) {
-    if (error instanceof ArtistVerificationError) return NextResponse.json({ error: error.message, code: 'ARTIST_PROFILE_CONFIRMATION_REQUIRED' }, { status: 409 });
+    if (error instanceof ArtistVerificationError) return NextResponse.json({ error: error.message, code: error.artistName ? 'ARTIST_INSTAGRAM_REQUIRED' : 'ARTIST_PROFILE_CONFIRMATION_REQUIRED', ...(error.artistName ? { errors: [{ field: 'artists.instagram_url', message: error.message, artistName: error.artistName }] } : {}) }, { status: 409 });
     const message = error instanceof Error ? error.message : "Could not create distribution payment order.";
     if (error instanceof SubscriptionPlanConfigurationError) {
       console.error("Subscription plan configuration mismatch", { message });

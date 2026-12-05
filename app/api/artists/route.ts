@@ -40,6 +40,7 @@ export async function POST(request: Request) {
 
   try {
     const payload = artistProfileCreateSchema.parse(await request.json());
+    if (!payload.instagramUrl?.trim()) return NextResponse.json({ error: 'Instagram is required. Add the artist\'s Instagram profile link before continuing.', field: 'instagramUrl' }, { status: 400 });
     const name = payload.name.trim();
     const isLinked = Boolean(payload.hasLiveMusic);
     const spotifyUrl = isLinked ? payload.spotifyUrl?.trim() || "" : "";

@@ -1,5 +1,6 @@
 import 'server-only';
 import { validateArtistProfileLinks } from './artist-profile-links';
+import { instagramProfilePattern } from './validation';
 import { createHash } from 'node:crypto';
 import type { ArtistCard, Prisma, ReleaseArtistIdentity } from '@prisma/client';
 import { prisma } from './prisma';
@@ -29,7 +30,16 @@ export function cardIdentity(card: IdentityCard) {
 export const artistIdentityFingerprint = (card: IdentityCard) => hash(cardIdentity(card));
 const selectionHash = (ids: number[]) => hash([...new Set(ids)].sort((a, b) => a - b));
 const editable = new Set(['DRAFT', 'AWAITING_PAYMENT', 'CHANGES_REQUESTED', 'DISTRIBUTOR_CHANGES_REQUIRED', 'REJECTED', 'RESUBMITTED']);
-export class ArtistVerificationError extends Error { readonly status = 409; }
+export class ArtistVerificationError extends Error {
+  readonly status = 409;
+  constructor(message: string, public readonly artistName?: string) { super(message); }
+}
+
+function requireArtistInstagram(status: string, cards: ArtistCard[]) {
+  if (!['DRAFT', 'AWAITING_PAYMENT'].includes(status)) return;
+  const missing = cards.find(card => !instagramProfilePattern.test(card.instagramUrl?.trim() || ''));
+  if (missing) throw new ArtistVerificationError(`Add a valid Instagram profile link for ${missing.artistName}. Instagram is required before submitting; your draft remains saved.`, missing.artistName);
+}
 
 async function context(userId: number, releaseId: number, ids?: number[]) {
   const release = await prisma.release.findFirst({ where: { id: releaseId, userId, archivedAt: null }, include: { tracks: { select: { metadata: true } }, artistIdentities: true } });
@@ -48,6 +58,7 @@ async function liveArtistIds(userId: number, excludingReleaseId: number) {
 
 export async function getArtistVerification(userId: number, releaseId: number, ids?: number[]) {
   const ctx = await context(userId, releaseId, ids);
+  requireArtistInstagram(ctx.release.status, ctx.cards);
   if (!editable.has(ctx.release.status)) throw new ArtistVerificationError('This release is no longer open for artist verification.');
   const liveIds = await liveArtistIds(userId, releaseId);
   const artists = ctx.cards.map(card => {
@@ -127,6 +138,7 @@ export async function assertReleaseArtistVerification(userId: number, releaseId:
   await hub.assertHubParticipation(releaseId);
   const ctx = await context(userId, releaseId, ids);
   const submitted = !editable.has(ctx.release.status);
+  requireArtistInstagram(ctx.release.status, ctx.cards);
   const liveIds = await liveArtistIds(userId, releaseId);
   for (const card of ctx.cards) {
     const saved = ctx.release.artistIdentities.find(row => row.artistCardId === card.id);

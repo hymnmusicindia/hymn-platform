@@ -17,6 +17,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!id) return NextResponse.json({ error: "Invalid artist profile." }, { status: 400 });
   try {
     const payload = artistProfileUpdateSchema.parse(await request.json());
+    if (payload.instagramUrl !== undefined && !payload.instagramUrl.trim()) return NextResponse.json({ error: 'Instagram is required. Keep a valid artist Instagram profile link.', field: 'instagramUrl' }, { status: 400 });
     const patch = {
       ...(payload.name !== undefined ? { name: payload.name.trim() } : {}),
       ...(payload.hasLiveMusic !== undefined ? { isLinked: Boolean(payload.hasLiveMusic) } : {}),

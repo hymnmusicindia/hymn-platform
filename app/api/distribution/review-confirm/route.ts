@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   const detailed = await getDetailedReleaseById(releaseId);
   if (!detailed || detailed.userId !== auth.user.id) return NextResponse.json({ error: "Draft release not found." }, { status: 404 });
   try { await assertReleaseArtistVerification(auth.user.id, releaseId, undefined, true); }
-  catch (error) { if (error instanceof ArtistVerificationError) return NextResponse.json({ error: error.message, code: 'ARTIST_PROFILE_CONFIRMATION_REQUIRED' }, { status: 409 }); throw error; }
+  catch (error) { if (error instanceof ArtistVerificationError) return NextResponse.json({ error: error.message, code: error.artistName ? 'ARTIST_INSTAGRAM_REQUIRED' : 'ARTIST_PROFILE_CONFIRMATION_REQUIRED', ...(error.artistName ? { errors: [{ field: 'artists.instagram_url', message: error.message, artistName: error.artistName }] } : {}) }, { status: 409 }); throw error; }
   const validation = await validateReleaseForDireNote(detailed);
   const identifierConflicts = await findReleaseIdentifierConflicts({ releaseId, upc: detailed.upcCode, tracks: (detailed.tracks ?? []).map(track => ({ id: track.id, trackNumber: track.trackNumber, isrc: track.isrc, audioUrl: track.audioUrl })) });
   if (!validation.ready || identifierConflicts.length) return NextResponse.json({

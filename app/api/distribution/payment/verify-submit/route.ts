@@ -455,7 +455,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ release, reviewEligibility: { purchaseType: "service", purchaseId: persistedOrder.id, label: `${parsed.metadata.plan} · ${release.releaseTitle || release.trackName || resolvedReleaseTitle}` } }, { status: 201 });
   } catch (error) {
-    if (error instanceof ArtistVerificationError) return NextResponse.json({ error: error.message, code: 'ARTIST_PROFILE_CONFIRMATION_REQUIRED' }, { status: 409 });
+    if (error instanceof ArtistVerificationError) return NextResponse.json({ error: error.message, code: error.artistName ? 'ARTIST_INSTAGRAM_REQUIRED' : 'ARTIST_PROFILE_CONFIRMATION_REQUIRED', ...(error.artistName ? { errors: [{ field: 'artists.instagram_url', message: error.message, artistName: error.artistName }] } : {}) }, { status: 409 });
     const transient = releaseSaveFailure(error);
     if (transient) { console.error("Release persistence failed", { error }); return NextResponse.json(transient, { status: 503 }); }
     const message = error instanceof Error ? error.message : "Could not submit distribution release.";

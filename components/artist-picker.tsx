@@ -114,7 +114,7 @@ export function ArtistPicker({
   const [appleUrl, setAppleUrl] = useState("");
   const [isProducer, setIsProducer] = useState(false);
   const [producerArtistName, setProducerArtistName] = useState("");
-  const [requireInstagram, setRequireInstagram] = useState(false);
+  const requireInstagram = true;
   const [checkingName, setCheckingName] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
   const nameRequest = useRef<AbortController | null>(null);
@@ -324,7 +324,6 @@ export function ArtistPicker({
   function openCreateModal(options: { name?: string; requireInstagram?: boolean } = {}) {
     setHubMatch(null);
     const initialName = options.name ?? query.trim();
-    setRequireInstagram(options.requireInstagram ?? Boolean(onSelectName));
     setCreateName(initialName);
     setSpotifySearch(initialName);
     setSelectedSpotify(null);
@@ -345,7 +344,6 @@ export function ArtistPicker({
   }
 
   function openEditModal(profile: ArtistProfile) {
-    setRequireInstagram(false);
     setEditingProfile(profile);
     setCreateName(profile.name);
     setSpotifySearch(profile.name);
@@ -385,7 +383,7 @@ export function ArtistPicker({
       return;
     }
     if (requireInstagram && !instagramProfilePattern.test(instagramUrl.trim())) {
-      setSpotifyError("Add a valid Instagram profile for this featured artist.");
+      setSpotifyError("Add a valid Instagram profile link for this artist before continuing.");
       return;
     }
     if (hasLiveMusic && !selectedSpotify && !manualSpotifyUrl.trim() && !appleUrl.trim()) {
@@ -447,7 +445,7 @@ export function ArtistPicker({
     setSpotifyError(null);
     if (activeProfileStep === "name" && !createName.trim()) return setSpotifyError("Artist name is required.");
     if (activeProfileStep === "liveMusic" && hasLiveMusic === null) return setSpotifyError("Choose whether this artist already has store profiles.");
-    if (activeProfileStep === "instagram" && requireInstagram && !instagramProfilePattern.test(instagramUrl.trim())) return setSpotifyError("Add a valid Instagram profile for this featured artist.");
+    if (activeProfileStep === "instagram" && requireInstagram && !instagramProfilePattern.test(instagramUrl.trim())) return setSpotifyError("Add a valid Instagram profile link for this artist before continuing.");
     if (activeProfileStep === "apple" && !selectedSpotify && !manualSpotifyUrl.trim() && !appleUrl.trim()) return setSpotifyError("Add a Spotify or Apple Music artist profile, or go back and choose first release.");
     if (activeProfileStep === "producerName" && !producerArtistName.trim()) return setSpotifyError("Producer artist name is required.");
     setProfileStep((current) => Math.min(current + 1, profileSteps.length - 1));
@@ -573,7 +571,7 @@ export function ArtistPicker({
 
               {activeProfileStep === "spotify" ? <div><p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--text-soft)" }}>Spotify identity</p><label className="mt-3 block text-xl font-semibold" style={{ color: "var(--text)" }}>Find your Spotify</label><p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>Choose your official artist page.</p><input autoFocus className="field mt-6" value={spotifySearch} onChange={(event) => { setSpotifySearch(event.target.value); setSelectedSpotify(null); }} placeholder="Search Spotify artists" />{spotifyLoading ? <p className="mt-3 text-sm" style={{ color: "var(--text-soft)" }}>Searching Spotify...</p> : null}{selectedSpotify ? <div className="selection-chip mt-4 w-full justify-between"><span className="flex items-center gap-2"><ArtistAvatar name={selectedSpotify.name} imageUrl={selectedSpotify.imageUrl} /><span className="min-w-0 truncate">{selectedSpotify.name}</span></span><button type="button" className="text-xs" style={{ color: "var(--text-soft)" }} onClick={() => setSelectedSpotify(null)}>Clear</button></div> : null}{spotifyResults.length > 0 ? <div className="mt-3 grid max-h-48 gap-2 overflow-y-auto">{spotifyResults.map((artist) => <button key={artist.id} type="button" onClick={() => { setSelectedSpotify(artist); setCreateName(artist.name); setManualSpotifyUrl(artist.spotifyUrl); setSpotifySearch(artist.name); setSpotifyResults([]); setSpotifyError(null); }} className="flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left" style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--text)" }}><ArtistAvatar name={artist.name} imageUrl={artist.imageUrl} /><div className="min-w-0 flex-1"><p className="truncate font-medium">{artist.name}</p><p className="truncate text-xs" style={{ color: "var(--text-soft)" }}>{artist.followers ? `${artist.followers.toLocaleString("en-IN")} followers` : "Spotify artist"}</p></div><span className="text-xs" style={{ color: "var(--text-soft)" }}>Select</span></button>)}</div> : null}<button type="button" className="mt-4 text-sm underline underline-offset-4" style={{ color: "var(--text-muted)" }} onClick={() => setShowManualSpotify((value) => !value)}>Paste a link</button>{showManualSpotify ? <input className="field mt-3" value={manualSpotifyUrl} onChange={(event) => setManualSpotifyUrl(event.target.value)} placeholder="https://open.spotify.com/artist/..." /> : null}</div> : null}
 
-              {activeProfileStep === "instagram" ? <div><p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--text-soft)" }}>{requireInstagram ? "Required for this featured artist" : "Optional social profile"}</p><label htmlFor={`${dialogTitleId}-instagram`} className="mt-2 block text-lg font-semibold" style={{ color: "var(--text)" }}>Add the Instagram profile</label><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>{requireInstagram ? "Add an Instagram handle or profile link so HYMN can provision this featured artist." : "Optional. Add an @handle or profile link, or continue without one."}</p><input id={`${dialogTitleId}-instagram`} autoFocus required={requireInstagram} className="field mt-4" value={instagramUrl} onChange={(event) => setInstagramUrl(event.target.value)} placeholder="https://instagram.com/yourartistname" /></div> : null}
+              {activeProfileStep === "instagram" ? <div><p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--text-soft)" }}>{requireInstagram ? "Required artist profile" : "Optional social profile"}</p><label htmlFor={`${dialogTitleId}-instagram`} className="mt-2 block text-lg font-semibold" style={{ color: "var(--text)" }}>Add the Instagram profile</label><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>{requireInstagram ? "Add their Instagram handle or profile link before continuing." : "Optional. Add an @handle or profile link, or continue without one."}</p><input id={`${dialogTitleId}-instagram`} autoFocus required={requireInstagram} className="field mt-4" value={instagramUrl} onChange={(event) => setInstagramUrl(event.target.value)} placeholder="https://instagram.com/yourartistname" /></div> : null}
               {activeProfileStep === "apple" ? <div><p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--text-soft)" }}>Optional link</p><label className="mt-2 block text-lg font-semibold" style={{ color: "var(--text)" }}>Add the Apple Music profile</label><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Optional. Add it later.</p><input autoFocus className="field mt-4" value={appleUrl} onChange={(event) => setAppleUrl(event.target.value)} placeholder="https://music.apple.com/..." /></div> : null}
               {activeProfileStep === "youtube" ? <div><p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--text-soft)" }}>Optional link</p><label className="mt-2 block text-lg font-semibold" style={{ color: "var(--text)" }}>Add the YouTube channel</label><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Use the artist’s official channel when available.</p><input autoFocus className="field mt-4" value={youtubeUrl} onChange={(event) => setYoutubeUrl(event.target.value)} placeholder="https://youtube.com/@artist" /></div> : null}
               {activeProfileStep === "producer" ? <div><p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--text-soft)" }}>Credits automation</p><h4 className="mt-2 text-lg font-semibold" style={{ color: "var(--text)" }}>Also a producer?</h4><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Add producer credits automatically.</p><div className="mt-4 grid grid-cols-2 gap-3"><button type="button" className={isProducer ? "btn-primary pressable" : "btn-outline pressable"} onClick={() => { setIsProducer(true); setProducerArtistName(current => current || createName.trim()); }}>Yes</button><button type="button" className={!isProducer ? "btn-primary pressable" : "btn-outline pressable"} onClick={() => { setIsProducer(false); setProducerArtistName(""); }}>No</button></div></div> : null}

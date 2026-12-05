@@ -24,6 +24,6 @@ export async function POST(request: Request) {
     }
     return NextResponse.json(await getArtistVerification(auth.user.id, body.releaseId, ids), { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof ArtistVerificationError ? error.message : error instanceof z.ZodError ? 'Check the profile links and approval details.' : 'Could not verify artist profiles. Please retry.' }, { status: error instanceof ArtistVerificationError ? 409 : error instanceof z.ZodError ? 400 : 500 });
+    return NextResponse.json({ error: error instanceof ArtistVerificationError ? error.message : error instanceof z.ZodError ? 'Check the profile links and approval details.' : 'Could not verify artist profiles. Please retry.', ...(error instanceof ArtistVerificationError && error.artistName ? { code: 'ARTIST_INSTAGRAM_REQUIRED', artistName: error.artistName } : {}) }, { status: error instanceof ArtistVerificationError ? 409 : error instanceof z.ZodError ? 400 : 500 });
   }
 }
