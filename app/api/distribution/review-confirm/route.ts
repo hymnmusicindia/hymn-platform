@@ -8,6 +8,16 @@ import { getDetailedReleaseById } from "@/lib/distribution-db";
 import { validateReleaseForDireNote } from "@/lib/direnote-readiness";
 import { findReleaseIdentifierConflicts } from "@/lib/release-identifier-conflicts";
 
+function issueArtistName(payload: unknown, field: string) {
+  if (!field.endsWith('.instagram_url')) return undefined;
+  let value = payload;
+  for (const key of field.split('.').slice(0, -1)) {
+    if (!value || typeof value !== 'object') return undefined;
+    value = Reflect.get(value, key);
+  }
+  return value && typeof value === 'object' && typeof Reflect.get(value, 'name') === 'string' ? Reflect.get(value, 'name') as string : undefined;
+}
+
 export async function POST(request: Request) {
   const auth = await requireUser(); if ("error" in auth) return auth.error;
   const policyGate = await requireCurrentPolicyAcceptance(auth.user.id);
@@ -26,7 +36,7 @@ export async function POST(request: Request) {
   if (!validation.ready || identifierConflicts.length) return NextResponse.json({
     error: "Fix the release validation errors before payment.",
     code: "RELEASE_VALIDATION_FAILED",
-    errors: [...validation.issues.map(issue => ({ code: issue.field.toUpperCase().replace(/[^A-Z0-9]+/g, "_"), scope: issue.field.startsWith("tracks.") ? "track" : "release", field: issue.field, message: issue.message })), ...identifierConflicts.map(issue => ({ ...issue, scope: issue.field.startsWith("tracks.") ? "track" : "release" }))],
+    errors: [...validation.issues.map(issue => ({ code: issue.field.toUpperCase().replace(/[^A-Z0-9]+/g, "_"), scope: issue.field.startsWith("tracks.") ? "track" : "release", field: issue.field, message: issue.message, artistName: issueArtistName(validation.payload, issue.field) })), ...identifierConflicts.map(issue => ({ ...issue, scope: issue.field.startsWith("tracks.") ? "track" : "release" }))],
     warnings: validation.warnings
   }, { status: 422 });
   const metadataHash = await releaseReviewSnapshotHash(releaseId, auth.user.id);

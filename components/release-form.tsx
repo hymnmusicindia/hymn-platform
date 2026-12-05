@@ -26,6 +26,7 @@ import { ReleasePrefillPanel } from "./distribution/release-prefill-panel";
 import { matchingSafePrefills, usablePrefill } from "@/lib/release-prefill-review";
 import { ReleaseFieldErrors } from "./distribution/release-field-errors";
 import { ReleaseReviewDialog } from "./distribution/release-review-dialog";
+import { ArtistCardCorrectionDialog } from './artist-card-correction-dialog';
 import { useReleaseSheetNavigation } from "./distribution/use-release-sheet-navigation";
 import { ReleaseStageCarousel } from "./release-stage-carousel";
 import { ReleaseNavigationSlot } from "./release-navigation-slot";
@@ -1080,6 +1081,8 @@ export function ReleaseForm({
   const [finalConfirmationOpen, setFinalConfirmationOpen] = useState(false);
   const confirmationFingerprintRef = useRef<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [serverArtistCorrectionName, setServerArtistCorrectionName] = useState<string | null>(null);
+  const [artistCorrectionOpen, setArtistCorrectionOpen] = useState(false);
   const submissionFeedback = useOperationProgress(submitting, uploadProgress > 0 ? uploadProgress : undefined, submissionComplete, status ?? undefined);
   const [batchUploading, setBatchUploading] = useState(false);
   const batchUploadLockRef = useRef(false);
@@ -3196,6 +3199,7 @@ export function ReleaseForm({
     setUploadProgress(0);
     setStatus(null);
     let submissionPhase = "save";
+    setServerArtistCorrectionName(null);
     recordJourneyEvent(draftReleaseId, "submission_started", 7, formatIntent, tracks.length, submissionPhase);
     try {
       await autosavePendingRef.current;
@@ -3228,6 +3232,8 @@ export function ReleaseForm({
       const confirmationResponse = await fetch("/api/distribution/review-confirm", { signal: AbortSignal.timeout(45_000), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ releaseId: reviewReleaseId, metadataSnapshot: autosaveSnapshot }) });
       const confirmation = await confirmationResponse.json().catch(() => ({}));
       if (!confirmationResponse.ok) {
+        const artistIssue = Array.isArray(confirmation.errors) ? confirmation.errors.find((item: { field?: string; artistName?: unknown }) => item.field?.endsWith('.instagram_url') && typeof item.artistName === 'string') : null;
+        if (artistIssue) setServerArtistCorrectionName(artistIssue.artistName);
         const details = Array.isArray(confirmation.errors) ? confirmation.errors.map((item: { message?: unknown }) => String(item?.message || "")).filter(Boolean) : [];
         throw new Error(details.length ? [...new Set(details)].join(" · ") : confirmation.error || "Could not save review confirmation.");
       }
@@ -5146,7 +5152,8 @@ export function ReleaseForm({
         ) : null}
         </div>
       </form>
-      <ReleaseReviewDialog open={reviewOpen && !finalConfirmationOpen && !submitting} onClose={() => { setReviewOpen(false); setStep(lastSheetStage.current); }} actions={
+      {artistCorrectionOpen && serverArtistCorrectionName ? <ArtistCardCorrectionDialog creditedArtist={serverArtistCorrectionName} onClose={() => { setArtistCorrectionOpen(false); setReviewOpen(true); }} onSaved={profile => { setKnownProfiles(current => ({ ...current, [profile.id]: profile })); setArtistCorrectionOpen(false); setServerArtistCorrectionName(null); setStatus(null); setReviewConfirmed(false); setReviewOpen(true); }} /> : null}
+      <ReleaseReviewDialog open={reviewOpen && !finalConfirmationOpen && !submitting && !artistCorrectionOpen} onClose={() => { setReviewOpen(false); setStep(lastSheetStage.current); }} actions={
             <div
               className="review-submit-bar sticky bottom-3 z-20 grid gap-3 py-3 backdrop-blur-xl sm:grid-cols-[auto,1fr,auto]"
               style={{
@@ -5190,6 +5197,7 @@ export function ReleaseForm({
             </div>
       }>
         <section className="release-review-stage release-record-review">
+            {status ? <div role="alert" className="mb-4 rounded-xl border p-4" style={{ borderColor: 'var(--danger)', color: 'var(--text)' }}><p>{customerMessage(status)}</p>{serverArtistCorrectionName ? <button type="button" className="btn-outline mt-3" onClick={() => { setReviewOpen(false); setArtistCorrectionOpen(true); }}>Edit artist profiles</button> : null}</div> : null}
             <header className="record-review-heading"><div><p>YOUR NEXT RELEASE</p><h2>Check your release</h2><p className="record-review-intro">Your artwork, music and details, together in one final look.</p></div><span>{validationIssues.length === 0 ? "Ready for review" : `${validationIssues.length} items to finish`}</span></header>
             <article className="record-review-card">
               <div className="record-review-cover">{artworkPreview ? <img src={artworkPreview} alt={`${displayedReleaseTitle} artwork`} /> : <Disc3 aria-label="Artwork missing" />}</div>
