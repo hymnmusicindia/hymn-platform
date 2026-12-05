@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, AudioLines, Globe2, Headphones, ListMusic, Play, Pause, Disc3 } from 'lucide-react';
+import { ArrowRight, AudioLines, Globe2, Headphones, ListMusic, Play, Pause, Disc3, UserRound } from 'lucide-react';
 import { CoverArt } from './cover-art';
 import { homePlaylists } from '@/lib/home-playlists';
 import { useShowcaseRotation } from './use-showcase-rotation';
@@ -15,7 +15,7 @@ const slides = [
   { name: 'Discovery', title: 'Your music.', promise: 'Its next introduction.', copy: 'Explore playlists, get personal feedback and find a useful next step for your track.', action: 'Explore playlist reviews', href: '/login?next=%2Fdashboard%2Fplaylists', secondary: 'Explore all playlists', secondaryHref: '/playlists', Icon: ListMusic },
   { name: 'Creators', title: 'Work with HYMN.', promise: 'Make room to grow.', copy: 'Sell your beats, deliver your best mixes or discover new artists. Build your presence with tools that take care of the details.', action: 'Explore creator roles', href: '#creator-invitation', secondary: 'Open my beat store', secondaryHref: '/producer-onboarding', Icon: Headphones }
 ] as const;
-export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { releases: ShowcaseRelease[]; beats?: ShowcaseBeat[]; liveTrackCount?: number | null }) {
+export function VisitorReleaseHero({ releases, beats = [], liveTrackCount, artistAvatars = [] }: { releases: ShowcaseRelease[]; beats?: ShowcaseBeat[]; liveTrackCount?: number | null; artistAvatars?: string[] }) {
   const { root, index: active, select, paused, tapped, togglePause, handlers } = useShowcaseRotation(slides.length, 8000);
   const slide = slides[active];
   const releaseCovers = releases.slice(0, 12).map(item=>({title:item.title,artist:item.artistName,cover:item.artworkUrl,href:'#released'}));
@@ -36,7 +36,7 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount }: { r
         {active===0 && <div className={styles.releaseScene} data-hero-visual="releases">
           <div className={styles.globeStage}>
             <div className={styles.worldHeading}>
-            <div className={styles.liveHeading}><span><i/> {liveTrackCount != null ? <><strong>{liveTrackCount.toLocaleString('en-IN')}</strong> tracks live with HYMN</> : 'Live with HYMN'}</span><a href="#released">Meet the artists <ArrowRight size={13}/></a></div>
+            <div className={styles.liveHeading}><span><i/> {liveTrackCount != null ? <><strong>{liveTrackCount.toLocaleString('en-IN')}</strong> tracks live with HYMN</> : 'Live with HYMN'}</span><a className={styles.artistLink} href="#released"><span className={styles.artistAvatars} aria-hidden="true">{Array.from({length:4},(_,index)=><span className={styles.artistAvatar} key={index}><UserRound size={15}/>{artistAvatars[index] && <Image unoptimized src={artistAvatars[index]} alt="" width={22} height={22} loading="eager" decoding="async" referrerPolicy="no-referrer" onError={event=>{event.currentTarget.style.display='none';}}/>}</span>)}</span>Meet the artists <ArrowRight size={13}/></a></div>
             </div>
             <div className={styles.worldTitle} aria-hidden="true"><span>Your music.</span><strong>Worldwide.</strong></div>
             <div className={styles.earth}><Image src="/assets/home/earth-silver-v1.webp" alt="Earth, representing worldwide music distribution" width={768} height={768} priority/></div>

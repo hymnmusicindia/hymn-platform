@@ -20,7 +20,7 @@ async function main() {
     createRoot(document.getElementById('root')).render(<>
       <header id="fixture-header" style={{height:64,display:'flex',alignItems:'center',padding:'0 24px',background:'#121315',color:'#fff'}}>HYMN <span style={{marginLeft:36}}>Home</span></header>
       <main className="hymn-landing landing-visitor"><div className="landing-workspace"><div className="landing-canvas"><div className="landing-page-content">
-      <VisitorReleaseHero liveTrackCount={37} releases={[{id:1,title:'Independent evenings',artistName:'Fixture artist',artworkUrl:'/home-hero-crowd.jpg'}]} beats={[{id:1,title:'After hours',producerName:'Fixture producer',coverImage:'/home-studio.jpg'}]}/>
+      <VisitorReleaseHero artistAvatars={Array(4).fill('/assets/onboarding/artist.jpg')} liveTrackCount={37} releases={[{id:1,title:'Independent evenings',artistName:'Fixture artist',artworkUrl:'/home-hero-crowd.jpg'}]} beats={[{id:1,title:'After hours',producerName:'Fixture producer',coverImage:'/home-studio.jpg'}]}/>
       </div></div></div></main><button id="outside">Outside the slideshow</button><div style={{height:1800}}/>
     </>);
   `, resolveDir: process.cwd(), loader: 'tsx' }, bundle: true, write: false, outfile: 'hero.js', jsx: 'automatic', external: ['/fonts/*'],
@@ -76,9 +76,15 @@ async function main() {
         if (width <= 760) assert(copy.y + copy.height <= visual.y + 1, `${name}: copy does not overlap visual`);
         assert(visual.y + visual.height <= controls.y + 1, `${name}: visual stays clear of controls`);
         if (index === 0) {
+          await expect(hero.locator('[class*=artistAvatar] img')).toHaveCount(4);
+          assert(await page.evaluate(() => document.fonts.check('80px "HYMN Allura"')), 'Self-hosted cursive font loads');
           const title = hero.locator('[class*=worldTitle]');
           const titleBox = await title.boundingBox(), earthBox = await hero.locator('[class*=earth]').boundingBox();
-          assert(titleBox.y + titleBox.height <= earthBox.y + 2, 'Risen text clears the globe horizon');
+          assert(Math.abs(titleBox.y + titleBox.height - earthBox.y) <= 36, 'Risen lettering sits against the globe horizon');
+          assert(titleBox.y < earthBox.y, 'The heading remains above the globe');
+          assert((await hero.locator('[class*=artistAvatar]').last().boundingBox()).width <= 22, 'Profile circles stay compact');
+          const socialBox = await hero.locator('[class*=worldHeading]').boundingBox();
+          assert(socialBox.y + socialBox.height <= titleBox.y + 1, 'Avatar row stays clear of the globe heading');
           assert.equal(await title.evaluate(el => getComputedStyle(el).animationName.includes('worldRise')), !reduced);
           if (!reduced) {
             const movement = await title.evaluate(el => {
