@@ -58,7 +58,7 @@ const commonMocks = {
   '@/lib/commerce-offers': 'export const isBeatSinglePackage=()=>false;export const BEAT_SINGLE_PRICE=120;',
   '@/lib/db': 'export const getSubscriptionByUserId=async()=>null;export const listArtistProfilesByUser=async()=>[];export const touchArtistProfiles=async()=>{};export const createNotification=async()=>{};',
   '@/lib/subscription-billing': 'export const subscriptionHasEntitlement=()=>false;export const subscriptionHasReleaseAllowance=()=>false;export const isSubscriptionProduct=()=>false;export const createProviderSubscription=async()=>{throw Error("unexpected subscription")};export const attachReservedSubscriptionRelease=async()=>{};export const releaseReservedSubscriptionSlot=async()=>{};export const reserveSubscriptionReleaseSlot=async()=>{};',
-  '@/lib/first-release-promotion': 'export const FIRST_RELEASE_PROMOTION_CODE="FIRST_RELEASE_FREE";export const calculateFirstReleasePrice=({normalAmount})=>({originalAmount:normalAmount,discountAmount:99,finalAmount:normalAmount-99});export const getFirstReleaseEligibility=async()=>({eligible:false,reason:"promotion_inactive"});export const reserveFirstRelease=async()=>({id:9});export const redeemFirstRelease=async()=>{};export const releaseFirstReleaseReservation=async()=>{};export const trackFirstReleaseEvent=async()=>{};',
+  '@/lib/first-release-promotion': 'export const FIRST_RELEASE_PROMOTION_CODE="FIRST_RELEASE_FREE";export const calculateFirstReleasePrice=({normalAmount})=>({originalAmount:normalAmount,discountAmount:99,finalAmount:normalAmount-99});export const getFirstReleaseEligibility=async()=>global.removalCheckout.eligibility??({eligible:false,reason:"promotion_inactive"});export const reserveFirstRelease=async()=>{if(global.removalCheckout.reservationError)throw Error(global.removalCheckout.reservationError);return {id:9}};export const redeemFirstRelease=async()=>{};export const releaseFirstReleaseReservation=async()=>{};export const trackFirstReleaseEvent=async()=>{};',
   '@/lib/distribution-db': 'export const getDistributionPricing=()=>149;export const createDistributionOrder=async(data)=>{global.removalCheckout.storedOrders.push({...data,id:99,currency:"INR",paymentStatus:"created",fulfilledAt:null});return {id:99};};export const getDetailedReleaseById=async()=>null;export const submitPaidDistributionRelease=async()=>{throw Error("unexpected submission")};export const updatePaidDistributionRelease=async()=>{throw Error("unexpected submission")};',
   '@/lib/payment-webhooks': 'export const confirmDistributionPayment=async(data)=>{const f=global.removalCheckout;f.captures.push(data);f.order.paymentStatus="paid";f.order.razorpayPaymentId=data.paymentId;};export const attachDistributionOrderRelease=async()=>{};export const claimDistributionOrderForSubmission=async()=>{};export const confirmDistributionEntitlement=async()=>{};export const releaseDistributionOrderClaim=async()=>{};',
   '@/lib/rate-limit': 'export const consumeRateLimit=async()=>({allowed:true});',
@@ -94,6 +94,12 @@ function verifyRequest() {
     const r = await create.POST(checkoutRequest({ ...basePayload, promotionCode: CODE }));
     assert.equal(r.status, 409); assert.equal(f.providerCreated.length, 0);
     assert.equal((await r.json()).code, 'FIRST_RELEASE_OFFER_CHANGED');
+  });
+  await test('Pause racing reservation gives stale tab a clear refresh directive', async () => {
+    const f=reset(); f.eligibility={eligible:true}; f.reservationError='The first-release offer is not available.';
+    f.draft.metadata.promotionCode=CODE;
+    const r=await create.POST(checkoutRequest({...basePayload,promotionCode:CODE}));const data=await r.json();
+    assert.equal(r.status,409);assert.equal(data.code,'FIRST_RELEASE_OFFER_CHANGED');assert.equal(f.providerCreated.length,0);
   });
   await test('A full-price paid order remains reusable after offer removal', async () => {
     const f = reset(); f.order = order(false, 'paid');

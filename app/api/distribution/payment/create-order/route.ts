@@ -494,6 +494,11 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof ArtistVerificationError) return NextResponse.json({ error: error.message, code: error.artistName ? 'ARTIST_INSTAGRAM_REQUIRED' : 'ARTIST_PROFILE_CONFIRMATION_REQUIRED', ...(error.artistName ? { errors: [{ field: 'artists.instagram_url', message: error.message, artistName: error.artistName }] } : {}) }, { status: 409 });
     const message = error instanceof Error ? error.message : "Could not create distribution payment order.";
+    // The campaign may pause between the initial eligibility check and the
+    // serializable reservation. Give stale tabs the same recovery in that race.
+    if (["The first-release offer is not available.", "The first-release offer is not available for this release.", "The first-release offer has ended."].includes(message)) {
+      return NextResponse.json({ error: "The first-release offer changed. Your draft is saved. Review the standard charges before continuing.", code: "FIRST_RELEASE_OFFER_CHANGED" }, { status: 409 });
+    }
     if (error instanceof SubscriptionPlanConfigurationError) {
       console.error("Subscription plan configuration mismatch", { message });
       return NextResponse.json({ error: subscriptionCheckoutUnavailable, code: "SUBSCRIPTION_PLAN_UNAVAILABLE" }, { status: 503 });
