@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
-import { getFirstReleaseEligibility, trackFirstReleaseEvent } from "@/lib/first-release-promotion";
+import { getFirstReleaseEligibility, isFirstReleaseOfferAvailable, trackFirstReleaseEvent } from "@/lib/first-release-promotion";
 import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
 
 export async function GET() {
   const session = await getSession();
-  if (!session) return NextResponse.json({ authenticated: false, eligible: false, reason: "authentication_required" });
+  if (!session) return NextResponse.json({ authenticated: false, eligible: false, reason: await isFirstReleaseOfferAvailable() ? "authentication_required" : "promotion_inactive" }, { headers: { "Cache-Control": "private, no-store" } });
   return NextResponse.json({ authenticated: true, ...(await getFirstReleaseEligibility(session.sub)) }, { headers: { "Cache-Control": "private, no-store" } });
 }
 

@@ -34,6 +34,14 @@ async function promotion() {
   });
 }
 
+export async function isFirstReleaseOfferAvailable() {
+  const offer = await promotion();
+  if (!offer) return false;
+  if (offer.maxRedemptions == null) return true;
+  const used = await prisma.promotionRedemption.count({ where: { promotionId: offer.id, status: "REDEEMED" } });
+  return used < offer.maxRedemptions;
+}
+
 export async function getFirstReleaseEligibility(userId: number, releaseId?: number) {
   const subscription = await prisma.subscription.findUnique({ where: { userId } });
   if (subscriptionHasEntitlement(subscription)) return { eligible: false as const, reason: "active_subscription" as const };
@@ -68,16 +76,20 @@ export function calculateFirstReleasePrice(input: { plan: string; releaseType: s
   return { originalAmount: input.normalAmount, discountAmount, finalAmount: Math.max(0, input.normalAmount - discountAmount) };
 }
 
-export async function reserveFirstRelease(input: { userId: number; releaseId?: number; originalAmount: number; discountAmount: number; finalAmount: number; attribution?: CampaignAttribution }) {
+export async function reserveFirstRelease(input: { userId: number; releaseId?: number; originalAmount: number; discountAmount: number; finalAmount: number; attribution?: CampaignAttribution; existingReservationId?: number }) {
   return prisma.$transaction(async (tx) => {
     const subscription = await tx.subscription.findUnique({ where: { userId: input.userId } });
     if (subscriptionHasEntitlement(subscription)) throw new Error("Your active subscription already covers distribution. The first-release offer is for non-subscribers only.");
     const offer = await tx.promotion.findUnique({ where: { code: FIRST_RELEASE_PROMOTION_CODE } });
     const now = new Date();
-    if (!offer || !offer.active || (offer.startsAt && offer.startsAt > now) || (offer.endsAt && offer.endsAt <= now)) throw new Error("The first-release offer is not available.");
+    if (!offer) throw new Error("The first-release offer is not available.");
+    const prior = await tx.promotionRedemption.findUnique({ where: { promotionId_userId: { promotionId: offer.id, userId: input.userId } } });
+    // Verification may honour an immutable checkout quote issued before the pause.
+    // New checkout creation never supplies this server-validated reservation ID.
+    const quotedReservation = prior?.status === "RESERVED" && prior.id === input.existingReservationId && prior.releaseId === input.releaseId;
+    if ((!offer.active || (offer.startsAt && offer.startsAt > now) || (offer.endsAt && offer.endsAt <= now)) && !quotedReservation) throw new Error("The first-release offer is not available.");
     const submittedReleaseCount = await tx.release.count({ where: submittedReleaseWhere(input.userId) });
     if (submittedReleaseCount > 0) throw new Error("The free first-release offer has already been used on this account.");
-    const prior = await tx.promotionRedemption.findUnique({ where: { promotionId_userId: { promotionId: offer.id, userId: input.userId } } });
     if (prior?.status === "REDEEMED") throw new Error("You have already used the first-release offer.");
     if (prior?.status === "RESERVED" && prior.releaseId === input.releaseId) {
       return tx.promotionRedemption.update({

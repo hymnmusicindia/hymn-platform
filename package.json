@@ -6,6 +6,7 @@
     "node": ">=20.19.0"
   },
   "scripts": {
+    "build:pause-first-release": "npm run build && node --conditions=react-server --import tsx scripts/pause-first-release-offer.ts",
     "test:conversion": "tsx scripts/verify-customer-experience-isolated.ts --production --conversion",
     "test:conversion:entries": "tsx scripts/verify-customer-experience-isolated.ts --production --entry-points",
     "test:agent-readiness": "tsx scripts/verify-agent-readiness.ts && node scripts/verify-seo.cjs && node scripts/verify-agent-readiness-browser.cjs",

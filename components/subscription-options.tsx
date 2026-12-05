@@ -66,7 +66,7 @@ export function SubscriptionOptions() {
         if (controller.signal.aborted) return;
         if (data.eligible === true || (data.authenticated === false && data.reason === "authentication_required")) setOffer("gift");
         else if (data.reason === "reserved") setOffer("reserved");
-        else if (data.authenticated === true && data.eligible === false) setOffer("one-time");
+        else if (data.reason === "promotion_inactive" || data.reason === "promotion_exhausted" || data.authenticated === true && data.eligible === false) setOffer("one-time");
         else setOffer("unverified");
       })
       .catch(() => { if (!controller.signal.aborted) setOffer("unverified"); });

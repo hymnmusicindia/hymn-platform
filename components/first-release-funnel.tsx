@@ -92,7 +92,7 @@ export function FirstReleaseFunnel({ eligibility, query }: { eligibility: Eligib
   const passVisible = revealState !== "sealed" && revealState !== "pressed" && revealState !== "sealBreaking";
   const actionVisible = revealState === "revealed";
 
-  if (isUsed) return <main className={`${styles.scene} ${styles.emptyScene}`}>
+  if (isUsed || unavailable) return <main className={`${styles.scene} ${styles.emptyScene}`}>
     <Link href="/" className={styles.home} aria-label="HYMN home"><Image src="/assets/hymnlogowhite.png" alt="HYMN" width={100} height={34} /></Link>
     <section className={styles.emptyShell} aria-labelledby="first-release-empty-offer-title">
       <div className={styles.emptyArt}><Image src="/assets/first-release-empty-envelope.png" alt="An empty open envelope with a housefly leaving a dotted trail" width={1280} height={1280} priority /></div>

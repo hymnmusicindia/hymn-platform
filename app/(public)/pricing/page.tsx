@@ -1,3 +1,4 @@
+import { publicFirstReleaseOfferAvailable } from '@/lib/first-release-public';
 import { DetailPeek } from '@/components/detail-peek';
 import { Check, Users } from 'lucide-react';
 import ui from '@/components/discovery.module.css';
@@ -8,7 +9,8 @@ import { publicOffers, publicPricingNotes } from "@/lib/public-agent-content";
 import { getPublicAppUrl } from "@/lib/public-app-url";
 
 export const metadata = publicPageMetadata("Music Distribution Pricing", "Compare HYMN distribution prices in INR, subscriptions, optional fees and royalty terms. Public pricing with no sign-in required.", "/pricing");
-export default function PricingPage() {
+export default async function PricingPage() {
+  const firstReleaseEnabled = await publicFirstReleaseOfferAvailable();
   const origin = getPublicAppUrl();
   const schema = { "@context": "https://schema.org", "@graph": [
     { "@type": "Service", "@id": `${origin}/#service-distribution`, name: "HYMN Music distribution", provider: { "@id": `${origin}/#organization` }, offers: publicOffers(origin) },
@@ -19,7 +21,7 @@ export default function PricingPage() {
     <h1 className="text-4xl font-semibold">Music distribution pricing</h1>
     <section className="mt-6 flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-6"><div className="min-w-0 flex-1"><h2 className="text-xl font-semibold">Build your music package</h2><p className="mt-2 text-base leading-7 text-[var(--text-muted)]">Beats, Studio, distribution. One plan built around your next record.</p></div><Link href="/bundles" className="inline-flex min-h-12 items-center rounded-lg border border-[var(--border)] px-5 py-3 text-base font-semibold">Build my music plan</Link></section>
     <p className="mt-4 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">Clear prices in INR. Choose your pace.</p>
-    <div className="mt-6 flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-5"><div className="min-w-0 flex-1"><h2 className="text-lg font-semibold">Releasing your first single?</h2><p className="mt-1 text-base leading-7 text-[var(--text-muted)]">Eligible first single: base fee covered. Extras separate.</p></div><Link href="/first-release" className="inline-flex min-h-12 items-center rounded-lg bg-[var(--text)] px-5 py-3 text-base font-semibold text-[var(--surface)]">Check my eligibility</Link></div>
+    {firstReleaseEnabled && <div className="mt-6 flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-5"><div className="min-w-0 flex-1"><h2 className="text-lg font-semibold">Releasing your first single?</h2><p className="mt-1 text-base leading-7 text-[var(--text-muted)]">Eligible first single: base fee covered. Extras separate.</p></div><Link href="/first-release" className="inline-flex min-h-12 items-center rounded-lg bg-[var(--text)] px-5 py-3 text-base font-semibold text-[var(--surface)]">Check my eligibility</Link></div>}
     <div id="distribution-pricing" className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{distributionPlanCards.map(plan => <article id={plan.key} key={plan.key} className="scroll-mt-24 rounded-xl border border-[var(--border)] p-5">
       <h2 className="text-xl font-semibold">{plan.title}</h2><p className="mt-2 text-base leading-7 text-[var(--text-muted)]">{({one_time:"For one single at a time.",half_yearly:"For your next six months of releases.",yearly:"For a full year of music.",yearly_plus:"For labels managing a larger roster."})[plan.key]}</p><p className="mt-4 text-3xl font-semibold">₹{plan.price.toLocaleString("en-IN")}</p><p className="mt-2 text-sm text-[var(--text-muted)]">{plan.cadence}</p>
       <div className={ui.planFacts}><span><Users size={16}/>{plan.artistLimit} artist profiles</span><span><Check size={16}/>{plan.key==='one_time'?'One single release':'Release review included'}</span></div>

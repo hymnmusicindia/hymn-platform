@@ -301,7 +301,7 @@ export async function POST(request: Request) {
       : parsed.metadata.releaseTitle?.trim() || parsed.metadata.tracks[0]?.trackTitle || "Untitled release";
     let promotionRedemption: Awaited<ReturnType<typeof reserveFirstRelease>> | null = null;
     if (isFirstReleaseOffer) {
-      promotionRedemption = await reserveFirstRelease({ userId: session.sub, releaseId: parsed.draftReleaseId, ...promotionQuote!, attribution: parsed.attribution });
+      promotionRedemption = await reserveFirstRelease({ userId: session.sub, releaseId: parsed.draftReleaseId, ...promotionQuote!, attribution: parsed.attribution, existingReservationId: storedQuote ? Number(storedQuote.promotionRedemptionId) : undefined });
     }
     let release;
     let orderClaimed = false;
