@@ -150,18 +150,25 @@ html body .release-catalogue-filters .release-filter-count { padding:4px 0 8px!i
 }
 
 /* Sign-in sits within the workspace surface rather than an inset black panel. */
-.hymn-public-workspace .auth-standalone-page { min-height:calc(100svh - 190px); display:grid; align-items:center; padding:36px 24px; border-radius:24px; background:transparent; }
+.hymn-public-workspace .auth-standalone-page { min-height:calc(100svh - 80px); display:grid; align-items:center; padding:16px 24px; border-radius:24px; background:transparent; }
 .auth-standalone-page > .absolute { border-radius:inherit; }
 .auth-standalone-page > .shell { width:100%; padding:0; }
-.auth-standalone-page .auth-minimal { min-height:420px; max-width:544px; padding:28px 24px 40px; }
-.auth-minimal > a { margin-bottom:44px; color:var(--text-muted); font-size:12px; font-weight:500; }
+.auth-standalone-page .auth-minimal { position:relative; min-height:0; max-width:544px; padding:8px 24px 16px; }
+.auth-minimal > a { position:absolute; top:8px; left:24px; margin:0; color:var(--text-muted); font-size:12px; font-weight:500; }
+.auth-minimal > div:first-of-type img { width:120px; }
+.auth-minimal > h1 { margin-top:14px; font-size:28px; line-height:1.2; }
+.auth-minimal > p { margin-top:8px; font-size:14px; line-height:1.5; }
+.auth-minimal > p + p { display:none; }
 .auth-minimal > a:hover { color:var(--text); }
-.auth-minimal > div:last-child { margin-top:36px; padding-top:28px; border-color:var(--border); }
+.auth-minimal > div:last-child { margin-top:18px; padding-top:16px; border-color:var(--border); }
+.auth-minimal > div:last-child > .my-5 { margin-top:12px; margin-bottom:12px; }
+.auth-minimal > div:last-child > p:last-of-type { margin-top:12px; font-size:12px; line-height:1.5; }
+.auth-minimal > div:last-child > a:last-child { margin-top:4px; min-height:32px; font-size:12px; }
 .auth-minimal > div:last-child > details { border-radius:12px; }
 @media(max-width:700px) {
- .hymn-public-workspace .auth-standalone-page { min-height:calc(100svh - 200px); border-radius:18px; padding:24px 12px; }
- .auth-standalone-page .auth-minimal { min-height:360px; padding:20px 8px 32px; }
- .auth-minimal > a { margin-bottom:40px; min-height:44px; display:inline-flex; align-items:center; }
+ .hymn-public-workspace .auth-standalone-page { min-height:0; border-radius:18px; padding:12px; }
+ .auth-standalone-page .auth-minimal { min-height:0; padding:8px 8px 20px; }
+ .auth-minimal > a { left:8px; min-height:36px; display:inline-flex; align-items:center; }
 }
 
 html body .auth-minimal button.group { background:var(--accent)!important; color:var(--accent-foreground)!important; border:1px solid var(--border)!important; border-radius:12px!important; box-shadow:var(--shadow-soft)!important; }

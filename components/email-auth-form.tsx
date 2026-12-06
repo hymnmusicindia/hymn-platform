@@ -2,8 +2,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Mail, RefreshCw } from 'lucide-react';
 import styles from './email-auth-form.module.css';
+import { signInCompletionPath } from '@/lib/sign-in-transition';
 
-export function EmailAuthForm({ signup = false, askForName = signup, showCallbackErrors = false, initialName = "", returnTo, onAuthenticated, dark = false }: { signup?: boolean; askForName?: boolean; showCallbackErrors?: boolean; initialName?: string; returnTo?: string; onAuthenticated?: () => Promise<void> | void; dark?: boolean }) {
+export function EmailAuthForm({ signup = false, askForName = signup, showCallbackErrors = false, initialName = "", returnTo, onAuthenticated, dark = false, completeSignIn = false, onPendingChange }: { signup?: boolean; askForName?: boolean; showCallbackErrors?: boolean; initialName?: string; returnTo?: string; onAuthenticated?: () => Promise<void> | void; dark?: boolean; completeSignIn?: boolean; onPendingChange?: (pending: boolean) => void }) {
   const id = useId(), locked = useRef(false), controller = useRef<AbortController | null>(null);
   const codeInput = useRef<HTMLInputElement>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -14,6 +15,8 @@ export function EmailAuthForm({ signup = false, askForName = signup, showCallbac
   useEffect(() => { if (challenge && !busy) codeInput.current?.focus(); }, [challenge, busy]);
   async function request(action: 'request' | 'verify') {
     if (locked.current) return; locked.current = true; setBusy(true); setError(''); setMessage('');
+    let navigating = false;
+    if (action === 'verify') onPendingChange?.(true);
     const abort = new AbortController(); controller.current = abort;
     const timer = window.setTimeout(() => abort.abort(), 30000);
     try {
@@ -35,10 +38,10 @@ export function EmailAuthForm({ signup = false, askForName = signup, showCallbac
             window.location.assign(destination);
           }
         }
-        else window.location.assign(destination);
+        else { window.location.assign(completeSignIn ? signInCompletionPath(destination) : destination); navigating = true; }
       }
     } catch (e) { if (!abort.signal.aborted) setError(e instanceof Error ? e.message : 'Please try again.'); else setError('The request timed out. Check your connection and try again.'); }
-    finally { clearTimeout(timer); locked.current = false; setBusy(false); }
+    finally { clearTimeout(timer); if (!navigating) { locked.current = false; setBusy(false); if (action === 'verify') onPendingChange?.(false); } }
   }
   function submit(event: FormEvent) { event.preventDefault(); void request(challenge ? 'verify' : 'request'); }
   return <form className={styles.form} data-tone={dark ? 'dark' : undefined} onSubmit={submit} aria-busy={busy || !hydrated}>

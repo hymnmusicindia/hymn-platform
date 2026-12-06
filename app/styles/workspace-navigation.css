@@ -15,6 +15,12 @@ header.hymn-studio-header>div:first-child { display:flex; justify-content:flex-s
 .studio-header-plans { display:flex; align-items:center; gap:6px; padding:10px 4px; color:var(--money); font-size:12px; font-weight:600; }
 .studio-header-tool { display:grid; place-items:center; width:30px; height:34px; color:var(--text-muted); }
 .hymn-studio-header .site-header-cta { min-width:0; padding:8px 12px; border:0!important; background:none!important; color:var(--text)!important; box-shadow:none!important; }
+html body header.hymn-studio-header .site-header-login,
+html body header.hymn-studio-header .site-header-login:hover,
+html body header.hymn-studio-header .site-header-login:active { background:transparent!important; background-image:none!important; border-color:transparent!important; box-shadow:none!important; transform:none; }
+html body header.hymn-studio-header .site-header-login { color:color-mix(in srgb,var(--text) 82%,transparent)!important; transition:color .18s ease; }
+html body header.hymn-studio-header .site-header-login:hover { color:var(--text)!important; }
+html body header.hymn-studio-header .site-header-login::after { display:none; }
 .hymn-studio-header .site-header-bare-icon { border:0!important; background:none!important; box-shadow:none!important; }
 .hymn-studio-header .site-header-bare-icon::before,.hymn-studio-header .site-header-bare-icon::after { display:none; }
 .hymn-studio-header .hymn-mobile-page-link { border:0; border-radius:0; background:none; box-shadow:none; color:var(--text-muted); }

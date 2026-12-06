@@ -4,6 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Check } from "lucide-react";
 import { useState } from "react";
+import { createPortal } from 'react-dom';
+import { SignInProgress } from './sign-in-progress';
 import { GoogleAuthButton } from "@/components/google-auth-button";
 import { EmailAuthForm } from "@/components/email-auth-form";
 import type { UserRole } from "@/lib/types";
@@ -18,6 +20,7 @@ export function UnifiedAuthForm({
   referralError,
   invitedBy,
   returnTo,
+  signInError,
 }: {
   initialRole?: AuthRole;
   initialMode?: AuthMode;
@@ -25,10 +28,14 @@ export function UnifiedAuthForm({
   referralError?: string;
   invitedBy?: string;
   returnTo?:string;
+  signInError?: boolean;
 }) {
   const [code, setCode] = useState(initialReferralCode || "");
   const [appliedCode, setAppliedCode] = useState(initialReferralCode || "");
   const [applying, setApplying] = useState(false);
+  const [emailPending, setEmailPending] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
+  const pending = emailPending || googlePending;
   const [referralState, setReferralState] = useState<string | null>(referralError ? "This invitation is unavailable. Ask your friend for a new link, or continue without a referral." : initialReferralCode ? "Referral code applied" : null);
 
   async function applyReferralCode() {
@@ -44,7 +51,7 @@ export function UnifiedAuthForm({
   }
 
   return (
-    <section className="auth-minimal mx-auto flex min-h-[70svh] w-full max-w-xl flex-col justify-center px-1 py-10 sm:px-6">
+    <><section inert={pending} className="auth-minimal mx-auto flex w-full max-w-xl flex-col justify-center px-1 sm:px-6">
       <Link href="/" className="mb-14 inline-flex w-fit items-center gap-2 py-2 text-sm font-semibold text-[var(--text-muted)] transition hover:text-[var(--text)]">
         <ArrowLeft className="h-4 w-4" />
         Back
@@ -64,13 +71,14 @@ export function UnifiedAuthForm({
           {appliedCode && code !== appliedCode ? <p className="mt-2 text-xs">{appliedCode} stays applied until you apply a new code.</p> : null}
           {referralState ? <p role="status" className="mt-2 flex items-center gap-1.5 text-sm" style={{ color: referralState === "Referral code applied" ? "var(--success)" : "var(--danger)" }}>{referralState === "Referral code applied" ? <Check className="h-3.5 w-3.5" /> : null}{referralState}</p> : null}
         </details> : null}
-        <EmailAuthForm signup={initialMode === 'signup'} returnTo={returnTo}/>
+        {signInError ? <p role="alert" className="mb-3 text-sm text-[var(--danger)]">We couldn’t confirm your session. Please sign in again.</p> : null}
+        <EmailAuthForm signup={initialMode === 'signup'} returnTo={returnTo} completeSignIn onPendingChange={setEmailPending}/>
         <div className="my-5 flex items-center gap-3 text-xs text-[var(--text-muted)]"><span className="h-px flex-1 bg-[var(--border)]"/>or<span className="h-px flex-1 bg-[var(--border)]"/></div>
-        <GoogleAuthButton returnTo={returnTo} label="Continue with Google" className="w-full" appearance="quiet" expectedRole={initialRole} referralCode={appliedCode || undefined} />
+        <GoogleAuthButton returnTo={returnTo} label="Continue with Google" className="w-full" appearance="quiet" expectedRole={initialRole} referralCode={appliedCode || undefined} completeSignIn onPendingChange={setGooglePending}/>
         <p className="mt-6 text-center text-sm leading-6 text-[var(--text-muted)]">By continuing, you agree to the <Link className="underline" href="/terms-of-service">Terms of Service</Link> and <Link className="underline" href="/privacy-policy">Privacy Policy</Link>.</p>
         <Link href="/services" className="mt-4 flex min-h-11 items-center justify-center text-sm underline">Explore services first</Link>
       </div>
-    </section>
+    </section>{pending ? createPortal(<SignInProgress />, document.body) : null}</>
   );
 }
 

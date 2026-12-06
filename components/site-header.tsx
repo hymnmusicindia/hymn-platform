@@ -682,7 +682,7 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
             {isAuthenticated ? <AppLauncher /> : (
               <Link prefetch={false}
                 href={loginHref}
-                className="site-header-cta inline-flex min-w-[120px] items-center justify-center rounded-full border px-4 py-2 text-center text-sm font-semibold"
+                className="site-header-cta site-header-login inline-flex min-w-[120px] items-center justify-center rounded-full border px-4 py-2 text-center text-sm font-semibold"
                 style={{ borderColor: "color-mix(in srgb, var(--accent) 42%, var(--border))", background: "linear-gradient(180deg, var(--accent-strong), var(--accent))", color: "var(--accent-foreground)", boxShadow: "0 0 32px color-mix(in srgb, var(--accent) 18%, transparent)" }}
               >
                 Login

@@ -8,6 +8,7 @@ import cueStyles from "./google-login-cue.module.css";
 import { profileAvatarDataUrl } from "@/lib/avatar";
 import { queueReferralWelcome } from "@/lib/referral-welcome-client";
 import { reportReturnPath } from '@/lib/routes';
+import { signInCompletionPath } from '@/lib/sign-in-transition';
 
 const GOOGLE_SCRIPT_SRC = "https://accounts.google.com/gsi/client";
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -25,6 +26,8 @@ interface GoogleAuthButtonProps {
   autoPrompt?: boolean;
   showActionCue?: boolean;
   returnTo?:string;
+  completeSignIn?: boolean;
+  onPendingChange?: (pending: boolean) => void;
 }
 
 export function GoogleAuthButton({
@@ -37,7 +40,9 @@ export function GoogleAuthButton({
   appearance = "default",
   autoPrompt = false,
   showActionCue = false,
-  returnTo
+  returnTo,
+  completeSignIn = false,
+  onPendingChange
 }: GoogleAuthButtonProps) {
   const router = useRouter();
   const [scriptReady, setScriptReady] = useState(false);
@@ -49,17 +54,27 @@ export function GoogleAuthButton({
   const initializedRef = useRef(false);
   const autoPromptedRef = useRef(false);
   const googleButtonRef = useRef<HTMLDivElement>(null);
+  const credentialLock = useRef(false);
+  const requestController = useRef<AbortController | null>(null);
+  useEffect(() => () => requestController.current?.abort(), []);
   const useLocalGoogleDemo = !GOOGLE_CLIENT_ID && process.env.NODE_ENV !== "production";
 
   const handleCredentialResponse = useCallback(
     async (response: GoogleCredentialResponse) => {
+      if (credentialLock.current) return;
       if (!response.credential) {
         setButtonError("Google did not return a credential. Please try again.");
         return;
       }
 
+      credentialLock.current = true;
       setProcessing(true);
+      onPendingChange?.(true);
       setButtonError(null);
+      let navigating = false;
+      const abort = new AbortController();
+      requestController.current = abort;
+      const timer = window.setTimeout(() => abort.abort(), 30000);
 
       try {
         const payload: Record<string, string> = {
@@ -80,7 +95,8 @@ export function GoogleAuthButton({
           headers: {
             "Content-Type": "application/json"
           },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: abort.signal
         });
 
         const data = await res.json();
@@ -95,6 +111,12 @@ export function GoogleAuthButton({
           return;
         }
 
+        if (completeSignIn) {
+          window.location.assign(signInCompletionPath(reportReturnPath(returnTo) ?? data?.redirectPath));
+          navigating = true;
+          return;
+        }
+
         if (reportReturnPath(returnTo) || data?.redirectPath) {
           router.push(reportReturnPath(returnTo) ?? data.redirectPath);
           router.refresh();
@@ -103,12 +125,13 @@ export function GoogleAuthButton({
 
         router.refresh();
       } catch (error) {
-        setButtonError(error instanceof Error ? error.message : "Authentication failed.");
+        setButtonError(abort.signal.aborted ? 'Sign-in timed out. Please try again.' : error instanceof Error ? error.message : "Authentication failed.");
       } finally {
-        setProcessing(false);
+        clearTimeout(timer);
+        if (!navigating) { credentialLock.current = false; setProcessing(false); onPendingChange?.(false); }
       }
     },
-    [expectedRole, loginContext, onAuthenticated, referralCode, router, returnTo]
+    [expectedRole, loginContext, onAuthenticated, referralCode, router, returnTo, completeSignIn, onPendingChange]
   );
 
   const handleScriptLoad = useCallback(() => {

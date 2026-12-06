@@ -14,6 +14,7 @@ async function main() {
       resolveDir: process.cwd()
     },
     bundle: true,
+    external: ['/fonts/*', '/assets/*'],
     outfile: path.join(output, "header.js"),
     jsx: "automatic",
     define: { "process.env.NODE_ENV": '"production"' },
