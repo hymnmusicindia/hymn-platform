@@ -519,7 +519,7 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
       audio.onplaying = () => { clearTimer(); if (current()) { setLoading(false); setPlaying(true); setError(null); } };
       audio.onpause = () => { clearTimer(); if (current()) { setLoading(false); setPlaying(false); } };
       audio.onended = () => { clearTimer(); if (current()) { setLoading(false); setPlaying(false); if (autoNextRef.current && !audio.loop) advanceRef.current(); } };
-      audio.onwaiting = audio.onstalled = () => { if (current() && !audio.paused) { setPlaying(false); watch(); } };
+      audio.onwaiting = audio.onstalled = () => { if (current() && !audio.paused && audio.readyState < 3) { setPlaying(false); watch(); } };
       audio.onerror = fail;
       watch();
       audio.src = url;

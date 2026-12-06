@@ -17,7 +17,9 @@ const stalled=await page.evaluate(async()=>{const beat={id:88,title:'Stall test'
 await page.clock.fastForward(8100);await page.waitForFunction(()=>window.audios.at(-1).src==='/fallback.wav');
 assert.equal(await page.evaluate(()=>window.audios.length),stalled+1,'A silent startup must fall back within eight seconds');
 await page.evaluate(()=>window.audios.at(-1).resolve());await page.waitForFunction(()=>window.player.playing&&!window.player.loading);
-await page.evaluate(()=>{window.audios.at(-1).currentTime=3;window.audios.at(-1).onwaiting();});
+const bufferedCount=await page.evaluate(()=>{const a=window.audios.at(-1);a.readyState=4;a.onstalled();return window.audios.length;});
+await page.clock.fastForward(8100);assert.equal(await page.evaluate(()=>window.audios.length),bufferedCount,'A network stall with playable buffered audio must not trigger fallback');assert.equal(await page.evaluate(()=>window.player.playing),true);
+await page.evaluate(()=>{window.audios.at(-1).readyState=2;window.audios.at(-1).currentTime=3;window.audios.at(-1).onwaiting();});
 await page.clock.fastForward(8100);await page.waitForFunction(()=>Boolean(window.player.error)&&!window.player.loading);
 await page.evaluate(()=>window.player.togglePlay());await page.waitForFunction(()=>window.audios.at(-1).src==='/stuck.mp3');
 await page.evaluate(()=>window.player.togglePlay());const pausedCount=await page.evaluate(()=>window.audios.length);await page.clock.fastForward(16000);assert.equal(await page.evaluate(()=>window.audios.length),pausedCount,'Pausing must cancel the timeout');
