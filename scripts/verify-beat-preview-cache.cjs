@@ -55,6 +55,7 @@ function wav(bits = 16, channels = 1, rate = 44100, floating = false) {
   const response=await GET(request({Range:'bytes=0-'}),context);assert.equal(response.status,206);assert(Number(response.headers.get('content-length'))<=65536);assert.equal(response.headers.get('content-type'),'audio/mpeg');await response.arrayBuffer();
   assert.deepEqual(global.lastPreviewQuery.where,{id:4,enabled:true,status:{in:['PUBLISHED','EXCLUSIVE_RESERVED']},user:{status:'ACTIVE'}});
   assert.equal((await GET(request({'If-None-Match':response.headers.get('etag')}),context)).status,304);
+  const continued=await GET(request({Range:'bytes=1000-'}),context);assert.equal(continued.status,206);assert(Number(continued.headers.get('content-length'))<=65536);await continued.arrayBuffer();
   assert.equal((await GET(request({Range:'bytes=99999999-'}),context)).status,416);
   assert.equal((await HEAD(request({},'HEAD'),context)).body,null);
   global.previewBeat=null;assert.equal((await GET(request(),context)).status,404);

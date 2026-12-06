@@ -34,7 +34,7 @@ async function main() {
     res.on('close', () => { transfer.closed = true;controller.abort(); });
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
-      const response = await audioFileResponse(new Request('http://localhost' + req.url, { headers: req.headers.range ? { Range: req.headers.range } : {}, signal: controller.signal }), await fs.open(audioFilename, 'r'), { mimeType, cacheControl: 'private, no-cache',maxRangeBytes:bufferedProxy?(req.headers.range?.startsWith('bytes=0-')?65536:1024*1024):undefined });
+      const response = await audioFileResponse(new Request('http://localhost' + req.url, { headers: req.headers.range ? { Range: req.headers.range } : {}, signal: controller.signal }), await fs.open(audioFilename, 'r'), { mimeType, cacheControl: 'private, no-cache',maxRangeBytes:bufferedProxy?65536:undefined });
       if(bufferedProxy){
         // Reproduce Hostinger buffering: send nothing until the entire origin
         // response has completed. Small initial ranges must still start promptly.
@@ -72,6 +72,7 @@ async function main() {
       await page.getByRole('button', { name: 'Play test 2', exact: true }).click();
       await page.waitForFunction(() => (window as any).player.playing && (window as any).player.activeBeatId === 2 && !(window as any).player.error);
       await page.waitForFunction(() => (window as any).player.currentTime > 0);
+      if(bufferedProxy){await page.waitForFunction(()=>(window as any).player.currentTime>3);await page.evaluate(()=>(window as any).player.seek(15));await page.waitForFunction(()=>(window as any).player.currentTime>15.1);}
       assert.ok(transfers.slice(firstIndex).filter(t => t.url === '/audio/1.wav').every(t => t.closed), 'Switching must close the previous transfer');
       console.log(`PASS ${width}px ${bufferedProxy?'buffered proxy':'progressive'} native playback started at ${initialBytes}/${sourceLength} bytes; first start + switch ${Date.now()-begin}ms; old stream cancelled`);
       await page.close();

@@ -19,7 +19,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return await audioFileResponse(request, source.file, {
       mimeType: source.mimeType, cacheControl: 'private, no-cache',
       etag: `"${createHash('sha256').update(source.identity).digest('hex')}"`,
-      maxRangeBytes: /^bytes=0-/.test(request.headers.get('range') || '') ? 64 * 1024 : 1024 * 1024
+      // Keep every range within one origin chunk. Larger follow-up ranges stall
+      // behind the hosting proxy even after the initial audio has started.
+      maxRangeBytes: 64 * 1024
     });
   } catch (error) {
     console.warn('Beat preview preparation needs retry', { beatId: id, reason: error instanceof Error ? error.name : 'unknown' });
