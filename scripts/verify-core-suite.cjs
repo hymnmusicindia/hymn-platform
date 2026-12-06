@@ -16,12 +16,12 @@ if (!fs.existsSync(npmCli)) throw Error('Run the regression suite through npm te
     });
     if (code !== 0) { process.exitCode = code; return; }
   }
-  for (const script of ['verify-request-boundaries.ts', 'verify-draft-request-boundaries.ts', 'verify-validator-update-semantics.ts', 'verify-music-phone-notifications.ts']) {
+  for (const script of ['verify-request-boundaries.ts', 'verify-draft-request-boundaries.ts', 'verify-validator-update-semantics.ts', 'verify-music-phone-notifications.ts', 'verify-hostinger-read-offload.ts']) {
     const code = await new Promise((resolve, reject) => {
       const child = spawn(process.execPath, ['--import', 'tsx', `scripts/${script}`], { env, stdio: 'inherit', windowsHide: true });
       child.on('error', reject); child.on('exit', code => resolve(code ?? 1));
     });
     if (code !== 0) { process.exitCode = code; return; }
   }
-  console.log(`PASS all ${suites.length} core regression groups and request/update boundary regressions.`);
+  console.log(`PASS all ${suites.length} core regression groups, request/update boundaries and Hostinger read offload.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

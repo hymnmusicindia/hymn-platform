@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from '@prisma/client';
 import { diverseHomeReleases } from './home-release-variety';
 import { canonicalReleaseArtworkUrl } from './release-media';
+import { cachedPublicTrackCount, publicCountCacheEnabled } from './public-count-cache';
 
 const HOME_BEAT_LIMIT = 8;
 const HOME_PRODUCER_LIMIT = 12;
@@ -36,6 +37,10 @@ export async function homeReleaseShowcase(selected: number[] = []) {
 // Count the whole live catalogue, independently of the curated artwork limit.
 // Legacy single releases without child track rows still represent one track.
 export async function homeLiveTrackCount() {
+  return publicCountCacheEnabled() ? cachedPublicTrackCount(loadHomeLiveTrackCount) : getNextCachedLiveTrackCount();
+}
+
+async function loadHomeLiveTrackCount() {
   if (/^postgres(?:ql)?:\/\//i.test(process.env.DATABASE_URL || '')) {
     const [row] = await prisma.$queryRaw<Array<{ total: bigint }>>(Prisma.sql`
       SELECT COALESCE(SUM(GREATEST(track_count, 1)), 0)::bigint AS total
@@ -48,19 +53,26 @@ export async function homeLiveTrackCount() {
     .reduce((total, row) => total + Math.max(row.tracks?.length ?? 0, 1), 0);
 }
 
-export const getPublicHomePreview = unstable_cache(
+const getNextCachedLiveTrackCount = unstable_cache(loadHomeLiveTrackCount, ["public-live-track-count-v1"], { revalidate: 300 });
+
+const getCachedHomePreview = unstable_cache(
   async () => {
-    const [beats, producerProfiles, googleAvatarUrls, featuredReviews, featuredReleases, liveTrackCount] = await Promise.all([
+    const [beats, producerProfiles, googleAvatarUrls, featuredReviews, featuredReleases] = await Promise.all([
       listAllBeats(HOME_BEAT_LIMIT),
       listProducerProfiles(HOME_PRODUCER_LIMIT),
       listRecentGoogleAvatarUrls(4),
       prisma.purchaseReview.findMany({ where: { status: "approved", rating: { gte: 4 } }, orderBy: [{ featured: 'desc' }, { featuredOrder: 'asc' }, { moderatedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }], take: 12, select: { id: true, rating: true, body: true, featured: true, featuredOrder: true, purchaseType: true, user: { select: { id: true, name: true, avatar: true } } } }).catch(() => []),
-      getSiteSettings().then(settings => homeReleaseShowcase(settings.homeFeaturedReleaseIds)).catch(() => []),
-      homeLiveTrackCount().catch(() => null)
+      getSiteSettings().then(settings => homeReleaseShowcase(settings.homeFeaturedReleaseIds)).catch(() => [])
     ]);
     featuredReviews.sort((a, b) => Number(b.featured) - Number(a.featured) || a.featuredOrder - b.featuredOrder);
-    return { beats, producerProfiles, googleAvatarUrls, featuredReviews, featuredReleases, liveTrackCount };
+    return { beats, producerProfiles, googleAvatarUrls, featuredReviews, featuredReleases };
   },
-  ["public-home-preview-v13"],
+  ["public-home-preview-v14"],
   { revalidate: 300, tags: ["public-home-preview"] }
 );
+
+// Keep the count outside the preview cache so the two TTLs cannot compound.
+export async function getPublicHomePreview() {
+  const [preview, liveTrackCount] = await Promise.all([getCachedHomePreview(), homeLiveTrackCount().catch(() => null)]);
+  return { ...preview, liveTrackCount };
+}

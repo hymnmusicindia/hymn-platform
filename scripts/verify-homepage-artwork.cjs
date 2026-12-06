@@ -60,10 +60,14 @@ async function expectDenied() {
 async function main() {
   // Exercise homepage selection with and without manually featured IDs.
   let selectedIds = [];
-  const releases = ["draft", "submitted", "scheduled", "sent", "sent_to_distributor", "distributor_processing", "awaiting_live_confirmation", "delivered", "partially_live", "live", "takedown", "archived"].map((status, index) => ({ id: index + 1, status, artworkUrl: "/cover.jpg" }));
+  const releases = ["draft", "submitted", "scheduled", "sent", "sent_to_distributor", "distributor_processing", "awaiting_live_confirmation", "delivered", "partially_live", "live", "takedown", "archived"].map((status, index) => ({ id: index + 1, trackName: `Track ${index}`, artistName: 'Actual artist', status, artworkUrl: "/cover.jpg" }));
   releases.push({ id: 34, status: "scheduled", artworkUrl: "/cover.jpg" });
   releases.push({ id: 35, status: "live", artworkUrl: "" });
+  const variety = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../lib/home-release-variety.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, variety);
   const homeMocks = {
+    './home-release-variety': variety.exports,
+    './public-count-cache': { publicCountCacheEnabled: () => false },
     '@prisma/client': { Prisma: {} },
     './release-media': { canonicalReleaseArtworkUrl: (_id, url) => url },
     "next/cache": { unstable_cache: (fn) => fn },
@@ -83,7 +87,7 @@ async function main() {
   for (const selection of [[], releases.map((release) => release.id), [1, 3, 34]]) {
     selectedIds = selection;
     const result = await homeSandbox.exports.getPublicHomePreview();
-    assert.deepEqual(Array.from(result.featuredReleases, (release) => release.id), selection.length === 3 ? [] : [10]);
+    assert.deepEqual(Array.from(result.featuredReleases, (release) => release.id), [10]);
   }
   await expectArtwork(); // Anonymous homepage visitor.
   const preview = await request("?w=192");

@@ -9,6 +9,7 @@ import { randomUUID } from "crypto";
 import mysql from "mysql2/promise";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { positiveCapabilityCache } from "./positive-capability-cache";
 import { beatUsageKeys } from '@/lib/beat-licence-terms';
 import { persistCheckoutOrder } from "@/lib/checkout-order-persistence";
 import { ensureClaimedContributorParty } from "@/lib/contributor-identity";
@@ -2917,11 +2918,15 @@ export async function deleteProducerProfile(id: number) {
   return true;
 }
 
+const siteSettingsTableExists = positiveCapabilityCache(async () => {
+  const [{ tableName } = { tableName: null }] = await prisma.$queryRaw<Array<{ tableName: string | null }>>(Prisma.sql`SELECT to_regclass('public.site_settings')::text AS "tableName"`);
+  return Boolean(tableName);
+});
+
 export async function getSiteSettings() {
   if (usesPostgresPrisma()) {
     try {
-      const [{ tableName } = { tableName: null }] = await prisma.$queryRaw<Array<{ tableName: string | null }>>(Prisma.sql`SELECT to_regclass('public.site_settings')::text AS "tableName"`);
-      if (!tableName) return memory.siteSettings;
+      if (!await siteSettingsTableExists()) return memory.siteSettings;
       const rows = await prisma.$queryRaw<Array<{ homeHeroImageUrl?: string | null; homeFeaturedReleaseIds?: number[] | null }>>(Prisma.sql`
         SELECT "home_hero_image_url" AS "homeHeroImageUrl", "home_featured_release_ids" AS "homeFeaturedReleaseIds"
         FROM "site_settings"
@@ -2950,8 +2955,7 @@ export async function getSiteSettings() {
 
 export async function updateSiteSettings(input: Partial<SiteSettings>) {
   if (usesPostgresPrisma()) {
-    const [{ tableName } = { tableName: null }] = await prisma.$queryRaw<Array<{ tableName: string | null }>>(Prisma.sql`SELECT to_regclass('public.site_settings')::text AS "tableName"`);
-    if (!tableName) throw new Error("Persistent site settings table is missing. Run the Prisma database update with the owner Neon URL before saving homepage release selections.");
+    if (!await siteSettingsTableExists()) throw new Error("Persistent site settings table is missing. Run the Prisma database update with the owner Neon URL before saving homepage release selections.");
     const current = await getSiteSettings();
     const next: SiteSettings = {
       homeHeroImageUrl: typeof input.homeHeroImageUrl === "undefined" ? current.homeHeroImageUrl ?? null : input.homeHeroImageUrl ?? null,
