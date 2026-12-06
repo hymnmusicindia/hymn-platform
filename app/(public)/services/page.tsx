@@ -1,25 +1,53 @@
-import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowUpRight, Disc3, Headphones, Radio, Music2, Youtube, Megaphone } from 'lucide-react';
-import { DetailPeek } from '@/components/detail-peek';
+import Link from 'next/link';
+import { ArrowDown, ArrowUpRight, Check, Headphones, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { PublicEntryProof } from '@/components/public-entry-experience';
+import { ServicesCatalog } from '@/components/services-catalog';
 import { publicPageMetadata } from '@/lib/seo';
 import { distributionPlanCards } from '@/lib/distribution-plans';
-import s from '@/components/discovery.module.css';
-export const metadata=publicPageMetadata('Artist & Music Services','Distribution, beats, mixing and mastering, playlist reviews and artist support. Find your next step with HYMN.','/services');
-const single=distributionPlanCards.find(p=>p.key==='one_time')!;
-const services=[
- {name:'Distribution',Icon:Disc3,image:'/assets/onboarding/artist.jpg',line:'Your next record. Out in the world.',facts:[`From Rs ${single.price}`,'Singles & subscriptions'],href:'/distribution/start',cta:'Start a release',details:'Prepare your audio, artwork and credits, review the final bill, and follow your release through QC and store delivery. Active subscription coverage and eligible first-release offers are checked at submission.',note:'Optional extras cost separately. Rights, QC and store acceptance apply. HYMN adds zero royalty commission; the distribution partner’s share still applies.'},
- {name:'Beats',Icon:Music2,image:'/assets/onboarding/producer.jpg',line:'Find the sound that starts it all.',facts:['Preview first','Choose your licence'],href:'/beat-store',cta:'Find a beat',details:'Listen to the catalogue, compare available formats and usage rights, then purchase the licence that fits your project. Your agreement and downloads stay in your account.',note:'Prices and usage limits belong to each listing. Non-exclusive licences do not include Content ID. Bulk offers apply only to eligible purchases.'},
- {name:'Mixing & mastering',Icon:Headphones,image:'/assets/onboarding/engineer.jpg',line:'Meet the person behind your final sound.',facts:['Choose your engineer','Clear project scope'],href:'/studio?view=engineers',cta:'Meet the engineers',details:'Compare engineer profiles, listen to their work and review delivery estimates, revisions and prices. Pay for a defined project, share source files privately and track delivery in your workspace.',note:'Prices are set by each engineer. Bulk projects use one agreed scope. Any beat-customer offer is verified before checkout and does not stack with bulk discounts.'},
- {name:'Playlist review',Icon:Radio,image:'/assets/playlist-images/1.png',line:'A closer listen. Thoughtful feedback.',facts:['From Rs 50 / track','No placement guarantee'],href:'/playlists',cta:'Explore playlists',details:'Choose a curator and send your track for an editorial review. Read written feedback and follow the review status from your account. HYMN release reviews cost Rs 50; external-track reviews cost Rs 80. Independent curator fees are listing-specific.',note:'A review is a listening and feedback service. It never guarantees placement, streams or audience growth.'},
- {name:'YouTube artist channel',Icon:Youtube,image:'/assets/promotion/youtube-overview.webp',line:'Bring your artist presence together.',facts:['Eligibility review','Manual assistance'],href:'/promotion/youtube-oac',cta:'Check requirements',details:'Review the Official Artist Channel requirements, prepare ownership and release evidence, then request HYMN assistance with your application.',note:'Channel ownership, qualifying releases and platform requirements apply. Submission does not guarantee approval.'},
- {name:'Release marketing',Icon:Megaphone,image:'/assets/promotion/community-concert.jpg',line:'Give your release a considered rollout.',facts:['Discuss your goals','Custom scope'],href:'/consultation',cta:'Talk to HYMN',details:'Discuss your audience, release timeline and creative goals with the team. HYMN can help define campaign scope and suggest appropriate services before quoting.',note:'Scope, pricing and availability are confirmed by the team. No guaranteed streams, audience growth or playlist placement.'},
+import s from '@/components/artist-services.module.css';
+
+export const metadata = publicPageMetadata('Artist & Music Services', 'Make your next record happen with HYMN. Explore distribution, beats, mixing and mastering, playlist reviews and release marketing. Clear choices, from idea to release.', '/services');
+const single = distributionPlanCards.find(plan => plan.key === 'one_time')!;
+const questions = [
+  { question: 'Which service should I start with?', answer: 'If you are still writing, start with beats. If your recording needs its final polish, explore mixing and mastering. Have your final audio and cover ready? Start with distribution. For a release that is already out, explore playlist reviews, your YouTube artist channel or a marketing consultation.' },
+  { question: 'Can I use one service without buying the others?', answer: 'Yes. Choose the service your project needs now. Each service has its own scope and pricing. If you need several services, the music plan builder helps you explore a combination before you commit.' },
+  { question: 'What does the distribution price include?', answer: `The ₹${single.price} single-release base fee includes release submission, metadata review, and artwork and audio quality checks before delivery to the distribution partner. Optional services cost separately. Rights, QC and store acceptance apply. HYMN adds zero royalty commission; the distribution partner’s share still applies.` },
+  { question: 'Does a playlist review guarantee placement or streams?', answer: 'No. You pay for a listening and feedback service. Playlist reviews do not guarantee placement, streams or audience growth. Review the curator’s listing and terms before submitting your track.' },
+  { question: 'How do I know the final price and delivery scope?', answer: 'Review the relevant service page or listing before purchasing. Beat licences set their own usage rights. Engineers set project prices, revisions and delivery estimates. Marketing scope and pricing are confirmed with the team. Platform approval and release dates remain subject to the relevant checks.' },
 ];
-export default function ServicesPage(){return <main className="shell py-8 sm:py-12">
- <header className={s.serviceHeader}><p>MADE FOR YOUR NEXT MOVE</p><h1>A good record.<br/>A great next step.</h1><p>Find what your music needs. Take a closer look when you’re ready.</p></header>
- <div className={s.serviceGrid}>{services.map(({name,Icon,image,line,facts,href,cta,details,note})=><article className={s.serviceCard} key={name}><div className={s.serviceArt}><Image src={image} alt="" fill sizes="(max-width:650px) 100vw, 50vw" className="object-cover"/></div><div className={s.serviceBody}><div className={s.serviceTitle}><span><Icon size={20}/></span><h2>{name}</h2></div><p>{line}</p><div className={s.serviceFacts}>{facts.map(fact=><span key={fact}>{fact}</span>)}</div><div className={s.serviceActions}><DetailPeek title={name} eyebrow="HYMN ARTIST SERVICES" actionLabel={cta} actionHref={href}><p>{details}</p><h3>Before you begin</h3><p>{note}</p></DetailPeek><Link href={href}>{cta}<ArrowUpRight size={15}/></Link></div></div></article>)}</div>
- <div className={s.journey} aria-label="Your release journey">{[['Make','Find your sound'],['Finish','Shape the final record'],['Release','Prepare & submit'],['Grow','Review your next move']].map(([title,body],i)=><div key={title}><span>{i+1}</span><div><strong>{title}</strong><small>{body}</small></div></div>)}</div>
- <section className={s.nextStep}><div><h2>A few services in mind?</h2><p>Build a music plan around your project.</p></div><Link href="/bundles" className="btn-primary">Build my plan<ArrowUpRight size={16}/></Link></section>
- <PublicEntryProof/>
- </main>}
+
+export default function ServicesPage() {
+  return <main className={s.page}>
+    <header className={s.hero}>
+      <Image src="/assets/services/artist-studio.webp" alt="An artist at a studio microphone beside a mixing console" fill preload sizes="(max-width: 900px) 100vw, calc(100vw - 240px)" className={s.heroImage} />
+      <div className={s.heroShade} />
+      <div className={s.heroCopy}>
+        <p className={s.heroLabel}><span />Artist services by HYMN</p>
+        <h1>Make it.<br />Release it.<br />Make it heard.</h1>
+        <p className={s.heroDescription}>You bring the music. Find the sound, the finishing touch and the release support to take it further.</p>
+        <div className={s.heroActions}><a href="#services-catalog" className={s.heroPrimary}>Find your next step <ArrowDown size={17} /></a><Link href="/consultation" prefetch={false} className={s.heroSecondary}>Talk to HYMN <ArrowUpRight size={17} /></Link></div>
+        <p className={s.heroNote}>For your first track. And everything that comes next.</p>
+      </div>
+      <div className={s.heroCaption}><span className={s.recordMark} aria-hidden="true"><i /></span><span>From the studio<br /><strong>to your next chapter.</strong></span></div>
+    </header>
+    <div className={s.assurances} aria-label="The HYMN approach">
+      <div><ShieldCheck size={21} /><p><strong>Know what you’re paying for</strong><span>Clear scope before you commit.</span></p></div>
+      <div><SlidersHorizontal size={21} /><p><strong>Choose what you need</strong><span>One service or a whole release plan.</span></p></div>
+      <div><Headphones size={21} /><p><strong>Keep the music yours</strong><span>Review rights and terms at every step.</span></p></div>
+    </div>
+    <ServicesCatalog singleReleasePrice={single.price} />
+    <section className={s.plan} aria-labelledby="release-plan-title">
+      <div className={s.planPhoto}><Image src="/assets/promotion/record-rights.jpg" alt="A vinyl record on a turntable" fill sizes="(max-width: 700px) 100vw, 40vw" /><span>One record. A bigger picture.</span></div>
+      <div className={s.planCopy}>
+        <h2 id="release-plan-title">Think beyond<br />the upload.</h2>
+        <p>A strong release starts before release day. Bring your sound, distribution and promotion into one considered plan.</p>
+        <ul>{['Start with the services your track actually needs.', 'Check the scope, rights and price of each choice.', 'Build around your budget and release timeline.'].map(item => <li key={item}><Check size={16} />{item}</li>)}</ul>
+        <div className={s.planActions}><Link prefetch={false} href="/bundles" className={s.primary}>Build my music plan <ArrowUpRight size={17} /></Link><Link prefetch={false} href="/consultation" className={s.textLink}>Help me choose <ArrowUpRight size={15} /></Link></div>
+        <small>Each service has its own terms. Your selections and final costs are shown before purchase.</small>
+      </div>
+    </section>
+    <section className={s.faq} aria-labelledby="services-faq-title"><div><h2 id="services-faq-title">A little clarity.<br />A better next step.</h2><p>Good decisions start with clear answers.</p><Link href="/consultation" prefetch={false} className={s.textLink}>Ask the HYMN team <ArrowUpRight size={16} /></Link></div><div className={s.questions}>{questions.map(({ question, answer }) => <details key={question}><summary>{question}<span data-disclosure-icon aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></section>
+    <div className={s.proof}><PublicEntryProof offer={false} /></div>
+  </main>;
+}
