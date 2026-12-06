@@ -25,7 +25,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     // Original purchase downloads retain their separate entitlement/integrity checks.
     return await audioFileResponse(request, await openPrivateAssetAudio(asset), {
       mimeType: asset.mimeType, cacheControl: "private, no-cache",
-      etag: `"${asset.checksum}"`
+      etag: `"${asset.checksum}"`, maxRangeBytes: 1024 * 1024
     });
   } catch {
     return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });

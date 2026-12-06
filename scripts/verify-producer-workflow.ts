@@ -16,6 +16,8 @@ import * as storage from '../lib/storage';
 import { beatAssetRelativePath } from '../lib/storage-service';
 import { producerSetup } from '../lib/producer-setup';
 import { fixtureWav } from './direnote-browser-fixture';
+import { encodeBeatPreview } from '../lib/beat-preview-encoder';
+import path from 'node:path';
 
 async function main(){
   if(!/^postgresql:\/\/fixture:fixture@127\.0\.0\.1:554[0-9]+\//.test(process.env.DATABASE_URL||''))throw Error('Isolated fixture database required.');
@@ -41,16 +43,27 @@ async function main(){
   const adapters:Record<string,unknown>={'@/lib/access':{requireRole:async()=>({user:{id:user.id,name:user.name,role:'producer'}})},'@/lib/db':db,'@/lib/storage':storage,'@/lib/private-storage':{localPrivateStorage},'@/lib/storage-service':{beatAssetRelativePath},'@/lib/beat-readiness':{validateBeatReadiness},'@/lib/task-queue':{createAdminTaskOnce:async()=>{}},'@/lib/prisma':{prisma},'@/lib/producer-setup':{producerSetup},'@/lib/validation':{beatMutationSchema},'@/lib/beat-publication':{autoPublishProducerBeat}};
   vm.runInNewContext(uploadCompiled,{exports:uploadRoute.exports,console,File,Buffer,require:(id:string)=>adapters[id] ?? (id.startsWith('@/')?nativeRequire('../'+id.slice(2)):nativeRequire(id))});
   const coverBytes=await sharp({create:{width:1000,height:1000,channels:3,background:"#333333"}}).png().toBuffer();
-  const upload=async(licensed=false,proof=true,confirmed=true)=>{
+  const fixtureRoot = path.join(process.env.HYMN_STORAGE_ROOT!, 'format-fixture');
+  await fs.promises.mkdir(fixtureRoot, { recursive: true });
+  const wavPath = path.join(fixtureRoot, 'master.wav'), mp3Path = path.join(fixtureRoot, 'preview.mp3');
+  await fs.promises.writeFile(wavPath, Buffer.from(fixtureWav()));
+  const source = await fs.promises.open(wavPath, 'r'), destination = await fs.promises.open(mp3Path, 'w');
+  try { await encodeBeatPreview(source, destination); } finally { await source.close(); await destination.close(); }
+  const previewBytes = await fs.promises.readFile(mp3Path);
+  const upload=async(licensed=false,proof=true,confirmed=true,files='both')=>{
     const form=new FormData();for(const [key,value] of Object.entries({title:'Actual upload',bpm:'100',genre:'Trap',mood:'Dark, Chill',keySignature:'Cmin',price:'120',generalPrice:'500',stemPrice:'999',exclusivePrice:'5000',audioFormat:'WAV',sampleDeclaration:licensed?'LICENSED_SAMPLES':'NO_UNCONTROLLED_SAMPLES',sampleDisclosure:licensed?'Splice certificate and buyer permissions':''}))form.set(key,value);
     if(confirmed)form.set('sampleRightsConfirmed','on');form.set('masterContentConfirmed','on');
     form.set('artwork',new File([coverBytes],'cover.png',{type:'image/png'}));
-    form.set('file',new File([fixtureWav()],'master.wav',{type:'audio/wav'}));
+    if(files!=='mp3-only')form.set('file',new File([files==='fake-wav'?Buffer.from('not audio'):fixtureWav()],'master.wav',{type:'audio/wav'}));
+    if(files!=='wav-only')form.set('preview',new File([files==='fake-mp3'?Buffer.from('not audio'):files==='empty-mp3'?Buffer.alloc(0):previewBytes],'preview.mp3',{type:'audio/mpeg'}));
     if(licensed && proof)form.set('sampleLicenseEvidence',new File(['%PDF-1.4\nFixture licence\n%%EOF'],'certificate.pdf',{type:'application/pdf'}));
     return uploadRoute.exports.POST({formData:async()=>form} as unknown as Request);
   };
   assert.equal((await upload(false,true,false)).status,400,'Rights declaration must be explicit.');
   assert.equal((await upload(true,false)).status,400,'Licensed samples require PDF evidence.');
+  const beforeInvalid = await prisma.beat.count({where:{userId:user.id}});
+  for (const files of ['mp3-only','wav-only','fake-wav','fake-mp3','empty-mp3']) assert.equal((await upload(false,true,true,files)).status,400,`Reject ${files}.`);
+  assert.equal(await prisma.beat.count({where:{userId:user.id}}),beforeInvalid,'Invalid formats must not create incomplete drafts.');
   const uploadResponse=await upload();const uploaded=await uploadResponse.json();assert.equal(uploadResponse.status,201,JSON.stringify(uploaded));assert.equal(uploaded.status,'published');assert.equal(uploaded.beat.keySignature,'C Minor');
   const licensedResponse=await upload(true);assert.equal(licensedResponse.status,201);const licensedUpload=await licensedResponse.json();assert.equal(licensedUpload.status,'pending_review');
   const proof=await prisma.storedAsset.findFirstOrThrow({where:{entityType:'BEAT',entityId:String(licensedUpload.beat.id),category:'BEAT_SAMPLE_LICENSE'}});

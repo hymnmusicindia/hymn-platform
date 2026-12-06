@@ -6,6 +6,8 @@ const fs = require('node:fs/promises'), path = require('node:path'), assert = re
   const audioPath = path.join(root, 'master.wav'); await fs.writeFile(audioPath, bytes);
   global.waveformAudioPath = audioPath; global.waveformRoot = path.join(root, 'managed'); global.audioOpens = 0; global.queries = 0;
   await build({ entryPoints: ['app/api/beats/[id]/waveform/route.ts'], outfile: path.join(root, 'route.cjs'), bundle: true, platform: 'node', format: 'cjs', packages: 'external', plugins: [{ name: 'fixtures', setup(b) {
+    b.onResolve({filter:/^\.\/beat-preview-maintenance$/},()=>({path:'preview-maintenance',namespace:'maintenance-fixture'}));
+    b.onLoad({filter:/.*/,namespace:'maintenance-fixture'},()=>({contents:'export async function prepareBeatPreview(){return true}'}));
     b.onResolve({ filter: /^@\/lib\/(prisma|private-storage|storage|hostinger-storage)$/ }, a => ({ path: a.path, namespace: 'fixture' }));
     b.onLoad({ filter: /.*/, namespace: 'fixture' }, a => ({ contents: a.path.endsWith('/prisma') ? 'export const prisma={beat:{findUnique:async({where})=>{global.queries++;return where.id===1?global.fixtureBeat:null}}}' : a.path.endsWith('/private-storage') ? 'import{open}from"node:fs/promises";export async function openPrivateAssetAudio(){global.audioOpens++;return open(global.waveformAudioPath,"r")}' : a.path.endsWith('/hostinger-storage') ? 'export const managedStorageRoot=()=>global.waveformRoot' : 'export const normalizePublicUploadUrl=x=>x;export const resolvePublicUploadPaths=()=>[global.waveformAudioPath]' }));
   } }] });

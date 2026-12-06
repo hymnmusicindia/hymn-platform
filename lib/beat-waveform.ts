@@ -5,6 +5,7 @@ import { normalizePublicUploadUrl, resolvePublicUploadPaths } from "@/lib/storag
 import { openPrivateAssetAudio } from "@/lib/private-storage";
 import { managedStorageRoot } from "@/lib/hostinger-storage";
 import { cachedWaveform } from "./waveform-cache";
+import { prepareBeatPreview } from './beat-preview-maintenance';
 
 export type BeatWaveformSource = "preview" | "master";
 
@@ -16,6 +17,8 @@ export async function beatWaveform(beatId: number, source: BeatWaveformSource, p
   if (!beat || (publicOnly && (!beat.enabled || !["PUBLISHED", "EXCLUSIVE_RESERVED"].includes(beat.status) || beat.user.status !== "ACTIVE"))) return null;
   let file: Awaited<ReturnType<typeof fs.open>> | null = null;
   let identity: string;
+  // A generated MP3 preview represents the same master and uses its prepared peaks.
+  if (source === 'preview' && !beat.preview) source = 'master';
   if (source === "preview") {
     const preview = beat.preview;
     const url = normalizePublicUploadUrl(preview?.publicUrl);
@@ -44,6 +47,7 @@ export async function beatWaveform(beatId: number, source: BeatWaveformSource, p
 
 /** Uploads prepare both playable sources before publication; legacy beats use the same cache. */
 export async function prepareBeatWaveforms(beatId: number) {
+  await prepareBeatPreview(beatId);
   const outcomes: Array<{ source: BeatWaveformSource; state: string }> = [];
   for (const source of ["preview", "master"] as const) {
     const result = await beatWaveform(beatId, source, false);

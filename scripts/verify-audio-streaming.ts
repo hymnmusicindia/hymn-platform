@@ -38,6 +38,19 @@ async function main() {
   const abortedFile = await fs.open(filename, 'r');const controller = new AbortController();
   const aborted = await audioFileResponse(new Request('https://hymn.test/audio', { signal: controller.signal }), abortedFile, { mimeType: 'audio/mpeg', cacheControl: 'private, no-cache' });
   controller.abort();await assert.rejects(() => aborted.arrayBuffer());await new Promise(resolve => setTimeout(resolve, 30));await assert.rejects(() => abortedFile.stat());
+  const capped = await audioFileResponse(new Request('https://hymn.test/audio', { headers: { Range: 'bytes=0-' } }), await fs.open(filename,'r'), { mimeType:'audio/mpeg',cacheControl:'private, no-cache',maxRangeBytes:65536 });
+  assert.equal(capped.headers.get('Content-Range'),`bytes 0-65535/${size}`);assert.equal((await capped.arrayBuffer()).byteLength,65536);
+  // Rapid switching cancels while asynchronous reads are in flight. This used to
+  // crash the host with "Controller is already closed" in Node's stream adapter.
+  await Promise.all(Array.from({length:100},async(_,index)=>{
+    const handle=await fs.open(filename,'r'), aborter=new AbortController();
+    const response=await audioFileResponse(new Request('https://hymn.test/audio',{signal:aborter.signal}),handle,{mimeType:'audio/mpeg',cacheControl:'private, no-cache'});
+    const reader=response.body!.getReader(), pending=reader.read().catch(()=>undefined);
+    if(index%2)aborter.abort();else await reader.cancel();
+    await pending;
+    const deadline=Date.now()+2000;while(handle.fd!==-1&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,10));
+    await assert.rejects(()=>handle.stat());
+  }));
   process.env.STORAGE_ROOT = root;process.env.HYMN_STORAGE_ROOT = root;
   const context = { params: Promise.resolve({ path: ['beats', 'preview.mp3'] }) };
   const publicRange = await GET(new NextRequest('https://hymn.test/api/public-uploads/beats/preview.mp3', { headers: { Range: 'bytes=0-1' } }), context);

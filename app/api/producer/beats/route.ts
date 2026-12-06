@@ -15,6 +15,7 @@ import { beatMutationSchema } from "@/lib/validation";
 import { autoPublishProducerBeat } from '@/lib/beat-publication';
 import { normalizeBeatKey, normalizeBeatMoods } from '@/lib/beat-metadata';
 import { prepareBeatWaveforms } from '@/lib/beat-waveform';
+import { verifyAudioIntegrity } from '@/lib/media-integrity';
 
 import { readBeatUsageForm } from '@/lib/beat-licence-terms';
 function normalizedAudioMime(file: File) {
@@ -84,8 +85,13 @@ export async function POST(request: Request) {
     if (audioFormat === "WAV" && !file.name.toLowerCase().endsWith(".wav")) {
       return NextResponse.json({ error: "Invalid file format. WAV expected." }, { status: 400 });
     }
-    if (!['audio/mpeg', 'audio/wav'].includes(masterMime)) return NextResponse.json({ error: "The master must be a genuine WAV or MP3 audio file." }, { status: 400 });
-    if (preview instanceof File && preview.size && (!preview.name.toLowerCase().endsWith(".mp3") || normalizedAudioMime(preview) !== "audio/mpeg")) return NextResponse.json({ error: "The public preview must be an MP3 file." }, { status: 400 });
+    if (!file.size || file.size > 500 * 1024 * 1024 || !file.name.toLowerCase().endsWith('.wav') || masterMime !== 'audio/wav') return NextResponse.json({ error: "Upload a WAV master (up to 500 MB) and an MP3 preview for every beat." }, { status: 400 });
+    if (!(preview instanceof File) || !preview.size || preview.size > 50 * 1024 * 1024 || !preview.name.toLowerCase().endsWith('.mp3') || normalizedAudioMime(preview) !== 'audio/mpeg') return NextResponse.json({ error: "Upload the required MP3 preview (up to 50 MB), alongside your WAV master." }, { status: 400 });
+    // Validate bytes before creating a draft or saving any assets. Renaming a file
+    // or submitting directly to the API cannot bypass the two-format requirement.
+    const masterBytes = Buffer.from(await file.arrayBuffer());
+    await verifyAudioIntegrity(masterBytes, 'audio/wav');
+    await verifyAudioIntegrity(Buffer.from(await preview.arrayBuffer()), 'audio/mpeg');
 
     const beatDraft = await createBeat({
       producerId: result.user.id,
@@ -117,7 +123,6 @@ export async function POST(request: Request) {
       await updateBeat(beatDraft.id,{sampleDisclosure});
     }
 
-    const masterBytes = Buffer.from(await file.arrayBuffer());
     const privateAudio = await localPrivateStorage.upload({ ownerUserId: result.user.id, ownerName: result.user.name, beatId: beatDraft.id, beatTitle: title, assetType: "private_beat_deliverable", fileName: file.name, mimeType: masterMime, bytes: masterBytes });
     privateAudioAssetId = privateAudio.id;
     const previewPath = preview instanceof File && preview.size ? beatAssetRelativePath({ producerName: result.user.name, producerId: result.user.id, beatTitle: title, beatId: beatDraft.id, assetName: "Preview Audio", originalFilename: preview.name, mimeType: preview.type }) : null;
@@ -129,7 +134,7 @@ export async function POST(request: Request) {
       beatId: beatDraft.id,
       producerId: result.user.id,
       audio: { url: privateAudio.downloadPath, storageKey: beatAssetRelativePath({ producerName: result.user.name, producerId: result.user.id, beatTitle: title, beatId: beatDraft.id, assetName: "Master Audio", originalFilename: file.name, mimeType: masterMime }), fileName: file.name, mimeType: masterMime, sizeBytes: privateAudio.byteSize, checksum: privateAudio.checksum },
-      preview: preview instanceof File && preview.size && previewUrl ? { url: previewUrl, storageKey: previewUrl, fileName: preview.name, mimeType: preview.type, sizeBytes: preview.size } : undefined,
+      preview: preview instanceof File && preview.size && previewUrl ? { url: previewUrl, storageKey: previewUrl, fileName: preview.name, mimeType: "audio/mpeg", sizeBytes: preview.size } : undefined,
       artwork: artwork instanceof File && artwork.size && artworkUrl ? { url: artworkUrl, storageKey: artworkUrl, fileName: artwork.name, mimeType: artwork.type, sizeBytes: artwork.size } : undefined
     });
     if (!beat) throw new Error("The beat draft could not be finalized. No incomplete beat was kept.");

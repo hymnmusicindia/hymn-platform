@@ -26,7 +26,7 @@ async function main() {
         const url = new URL(route.request().url());
         if (url.pathname === "/api/notifications") return route.fulfill({ json: { notifications: [] } });
         if (url.pathname === "/api/producer/profile") { fixture.profile = profile; return route.fulfill({ json: { profile } }); }
-        if (url.pathname === "/api/producer/beats") { uploadAttempts++; if (uploadAttempts === 1) return route.fulfill({status:503,json:{error:"Temporary upload failure. Retry."}}); const payload=route.request().postData() || ""; assert(payload.includes('name="audioFormat"')); assert(payload.includes("MP3")); assert(payload.includes("master.mp3")); fixture.beats = [beat]; return route.fulfill({ json: { beat } }); }
+        if (url.pathname === "/api/producer/beats") { uploadAttempts++; if (uploadAttempts === 1) return route.fulfill({status:503,json:{error:"Temporary upload failure. Retry."}}); const payload=route.request().postData() || ""; assert(payload.includes('name="audioFormat"')); assert(payload.includes("WAV")); assert(payload.includes("master.wav")); assert(payload.includes("preview.mp3")); fixture.beats = [beat]; return route.fulfill({ json: { beat } }); }
         return route.fulfill({ contentType: "text/html", body: `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><style>body{background:#11151b;color:#edf0f7;--card:#1b2029;--border:#343b48;--text:#edf0f7;--text-muted:#aeb7c6;--bg-soft:#252c38;--accent:#a6b6ff;--accent-soft:#252e48}#app{padding:16px}</style></head><body class="hymn-portal-root"><div class="hymn-portal"><div id="app"></div></div><script>window.fixture=${JSON.stringify(fixture)}</script></body></html>` });
       });
       async function load(tab = "overview") { await page.goto(`http://producer.fixture/producer/dashboard?tab=${tab}`); await page.addScriptTag({ path: ".cache/producer-setup-browser.js" }); }
@@ -56,13 +56,13 @@ async function main() {
       await page.getByRole("heading", { name: "Upload beat", exact: true }).waitFor();
       assert.equal(await page.getByRole("button", { name: "Performance", exact: true }).count(), 0);
       await page.getByRole("button", {name:"Continue",exact:true}).click();
-      await page.getByRole("alert").filter({hasText:"Choose a WAV or MP3 master."}).waitFor();
+      await page.getByRole("alert").filter({hasText:"Choose a WAV master, up to 500 MB."}).waitFor();
       if(width===1440) {
         const workspace=await page.getByRole("region",{name:"Beat upload workspace"}).boundingBox();
         assert(workspace && workspace.y+workspace.height<900,"Default upload fits desktop screen");
       }
       await page.screenshot({path:`.cache/producer-upload-files-${width}.png`,fullPage:true});
-      await page.locator('input[name="file"]').setInputFiles({ name: "master.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("fixture") });
+      await page.locator('input[name="file"]').setInputFiles({ name: "master.wav", mimeType: "audio/wav", buffer: Buffer.from("fixture") });
       await page.getByLabel("Selected master audio").waitFor();
       const masterSource = await page.locator("audio").getAttribute("src");
       await page.locator('input[name="preview"]').setInputFiles({name:"preview.mp3",mimeType:"audio/mpeg",buffer:Buffer.from("preview fixture")});
@@ -70,7 +70,10 @@ async function main() {
       assert.notEqual(await page.locator("audio").getAttribute("src"),masterSource,"Separate preview takes priority");
       await page.locator('input[name="preview"]').setInputFiles([]);
       await page.getByRole("button", { name: "Continue", exact: true }).click();
-      assert.equal(await page.getByLabel("Selected master audio").count(),1,"Master is playable when no preview is provided");
+      await page.getByRole("alert").filter({hasText:"Choose the required MP3 preview"}).waitFor();
+      assert.equal(uploadAttempts,0,"Missing MP3 cannot advance or upload");
+      await page.locator('input[name="preview"]').setInputFiles({name:"preview.mp3",mimeType:"audio/mpeg",buffer:Buffer.from("preview fixture")});
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
       for (const [name, value] of Object.entries({ title: "First beat", bpm: "140" })) await page.locator(`[name="${name}"]`).fill(value);
       await page.locator('[name="keySignature"]').selectOption('F Minor');
       await page.locator('[name="genre"]').selectOption('Trap');
@@ -108,7 +111,7 @@ async function main() {
       assert.equal(fixture.beats.length,0,"Continue must not submit the final upload automatically");
       await page.getByRole("button", { name: "Submit for review", exact: true }).click();
       await page.getByRole("alert").filter({hasText:"Temporary upload failure"}).waitFor();
-      assert.equal(await page.locator('input[name="file"]').evaluate((input:HTMLInputElement)=>input.files?.[0]?.name),"master.mp3","Retry preserves the selected master");
+      assert.equal(await page.locator('input[name="file"]').evaluate((input:HTMLInputElement)=>input.files?.[0]?.name),"master.wav","Retry preserves the selected master");
       await page.getByRole("button", {name:"Submit for review",exact:true}).click();
       await page.waitForURL("**/producer/dashboard?tab=overview");
       await page.addScriptTag({ path: ".cache/producer-setup-browser.js" });

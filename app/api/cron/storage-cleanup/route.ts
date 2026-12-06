@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { localStorageProvider } from "@/lib/storage-service";
 import { localPrivateStorage } from "@/lib/private-storage";
 import { cleanExpiredStudioUploads } from "@/lib/studio-uploads";
+import { repairBeatPreviews } from "@/lib/beat-preview-maintenance";
 
 async function runJob(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();
@@ -49,6 +50,8 @@ async function runJob(request: Request) {
       console.error("Expired private asset cleanup failed", { assetId: asset.id, error });
     }
   }
-  console.info("Storage cleanup completed", { candidates: expired.length, cleaned, staleFinalizations: staleFinalizations.length, recovered, expiredAssets: expiredAssets.length, assetsDeleted });
-  return NextResponse.json({ candidates: expired.length, cleaned, staleFinalizations: staleFinalizations.length, recovered, expiredAssets: expiredAssets.length, assetsDeleted, errors, budgetReached: Date.now() >= deadline }, { status: errors.length ? 503 : 200 });
+  const beatPreviews = Date.now() + 28_000 < deadline ? await repairBeatPreviews().catch(() => ({ checked: 0, ready: 0, failed: [-1] })) : null;
+  if (beatPreviews?.failed.length) errors.push('Beat preview health check needs retry.');
+  console.info("Storage cleanup completed", { candidates: expired.length, cleaned, staleFinalizations: staleFinalizations.length, recovered, expiredAssets: expiredAssets.length, assetsDeleted, beatPreviews });
+  return NextResponse.json({ candidates: expired.length, cleaned, staleFinalizations: staleFinalizations.length, recovered, expiredAssets: expiredAssets.length, assetsDeleted, beatPreviews, errors, budgetReached: Date.now() >= deadline }, { status: errors.length ? 503 : 200 });
 }

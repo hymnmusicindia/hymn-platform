@@ -35,6 +35,7 @@ type BeatPreviewContextValue = {
   activeBeat: StorefrontBeat | null;
   activeBeatId: number | null;
   playing: boolean;
+  loading: boolean;
   currentTime: number;
   duration: number;
   sourceUrl: string;
@@ -356,7 +357,7 @@ function BottomPlayer({ value, licensingOpen }: { value: BeatPreviewContextValue
         <button type="button" className="hymn-player-price" onClick={() => value.openLicensing(beat, "wav")}>From {formatMoney(fromPrice)}</button>
       </div>
     </div>
-    {value.error || shareNotice ? <p className="hymn-player-status" role={value.error ? "alert" : "status"}>{value.error ? customerMessage(value.error) : shareNotice}</p> : null}
+    {value.error || value.loading || shareNotice ? <p className="hymn-player-status" role={value.error ? "alert" : "status"}>{value.error ? customerMessage(value.error) : value.loading ? 'Loading preview…' : shareNotice}</p> : null}
   </aside>;
 }
 
@@ -374,9 +375,12 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
   useEffect(() => { autoNextRef.current = autoNext; }, [autoNext]);
   const activeBeatRef = useRef<StorefrontBeat | null>(null);
   const attemptRef = useRef(0);
+  const clearAttemptRef = useRef<() => void>(() => {});
+  const resumeAttemptRef = useRef<() => void>(() => {});
   const [activeBeat, setActiveBeat] = useState<StorefrontBeat | null>(null);
   useArtistListening(audioRef, activeBeat?.id ?? null);
   const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [sourceUrl, setSourceUrl] = useState("");
@@ -412,6 +416,7 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
 
   useEffect(() => () => {
     attemptRef.current++;
+    clearAttemptRef.current();
     audioRef.current?.pause();
     if (audioRef.current) audioRef.current.src = "";
   }, []);
@@ -439,50 +444,66 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
     if (activeBeatRef.current?.id === beat.id && previous.src && !previous.error) {
       if (!previous.paused) { previous.pause(); return; }
       const attempt = attemptRef.current;
+      resumeAttemptRef.current();
       void previous.play().catch(reason => {
         if (attempt !== attemptRef.current || reason?.name === "AbortError") return;
+        clearAttemptRef.current(); setLoading(false);
         setError(reason?.name === "NotAllowedError" ? "Tap play to start the preview." : "Unable to play. Tap play to retry.");
       });
       return;
     }
     const attempt = ++attemptRef.current;
+    clearAttemptRef.current();
     previous.pause();
     previous.removeAttribute("src");
     previous.load();
     activeBeatRef.current = beat;
     setActiveBeat(beat);
     setPlaying(false);
+    setLoading(true);
     setCurrentTime(0);
     setDuration(0);
     setError(null);
     const sources = [...new Set([beat.previewUrl, beat.fileUrl].filter(Boolean))];
     let index = 0;
+    let resumeAt = 0;
     function start() {
       if (attempt !== attemptRef.current) return;
       const url = sources[index++];
-      if (!url) { setPlaying(false); setError("Preview unavailable for this beat. Tap play to retry."); return; }
+      if (!url) { setLoading(false); setPlaying(false); setError("Preview unavailable for this beat. Tap play to retry."); return; }
       const audio = new Audio();
       audio.addEventListener("play",()=>claimAudio(audio));
-      audio.preload = "metadata";
+      audio.preload = "auto";
       audio.volume = previous.volume;
       audio.muted = previous.muted;
       audio.loop = previous.loop;
       audioRef.current = audio;
       let failed = false;
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const clearTimer = () => { clearTimeout(timeout); timeout = undefined; };
       const current = () => attempt === attemptRef.current && audioRef.current === audio;
       const fail = () => {
         if (!current() || failed) return;
         failed = true;
-        clearTimeout(timeout);
+        clearTimer();
+        resumeAt = audio.currentTime || resumeAt;
         audio.pause();
         audio.removeAttribute("src");
         audio.load();
         start();
       };
+      const watch = () => {
+        if (!current() || failed) return;
+        setLoading(true);
+        if (!timeout) timeout = setTimeout(fail, 8000);
+      };
+      clearAttemptRef.current = clearTimer;
+      resumeAttemptRef.current = watch;
       let lastPosition = 0, lastClock = performance.now();
       audio.addEventListener('seeking', () => { lastPosition = audio.currentTime; lastClock = performance.now(); });
       audio.ontimeupdate = audio.onloadedmetadata = audio.ondurationchange = () => {
         if (!current()) return;
+        if (resumeAt && audio.readyState >= 1) { const position = resumeAt; resumeAt = 0; audio.currentTime = Math.min(position, Number.isFinite(audio.duration) ? Math.max(0, audio.duration - .1) : position); }
         const clock = performance.now();
         if (!audio.paused && !audio.muted && audio.volume > 0 && !audio.seeking && audio.readyState >= 2) {
           const record = recordListening(listeningRef.current[beat.id], lastPosition, audio.currentTime, (clock-lastClock)/1000);
@@ -495,18 +516,19 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
         setCurrentTime(audio.currentTime || 0);
         setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
       };
-      audio.onplaying = () => { clearTimeout(timeout); if (current()) { setPlaying(true); setError(null); } };
-      audio.onpause = () => { clearTimeout(timeout); if (current()) setPlaying(false); };
-      audio.onended = () => { if (current()) { setPlaying(false); if (autoNextRef.current && !audio.loop) advanceRef.current(); } };
+      audio.onplaying = () => { clearTimer(); if (current()) { setLoading(false); setPlaying(true); setError(null); } };
+      audio.onpause = () => { clearTimer(); if (current()) { setLoading(false); setPlaying(false); } };
+      audio.onended = () => { clearTimer(); if (current()) { setLoading(false); setPlaying(false); if (autoNextRef.current && !audio.loop) advanceRef.current(); } };
+      audio.onwaiting = audio.onstalled = () => { if (current() && !audio.paused) { setPlaying(false); watch(); } };
       audio.onerror = fail;
-      const timeout = setTimeout(fail, 12000);
+      watch();
       audio.src = url;
       setSourceUrl(url);
       // Start inside the original tap, without a fetch/await that loses iOS activation.
       void audio.play().catch(reason => {
         if (!current() || reason?.name === "AbortError") return;
         if (reason?.name === "NotAllowedError") {
-          clearTimeout(timeout);
+          clearTimer(); setLoading(false);
           setPlaying(false);
           setError("Tap play to start the preview.");
         } else fail();
@@ -543,6 +565,7 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
     activeBeat,
     activeBeatId: activeBeat?.id ?? null,
     playing,
+    loading,
     currentTime,
     duration,
     sourceUrl,
@@ -574,7 +597,7 @@ export function BeatPreviewPlayerProvider({ children }: { children: ReactNode })
       setLicensingOpen(true);
     },
     closeLicensing: () => setLicensingOpen(false)
-  }), [replays.bins, replays.status, listening, queue, autoNext, activeBeat, currentTime, duration, sourceUrl, ensureAudio, error, loop, muted, playBeat, playQueueOffset, playing, shuffle, volume]);
+  }), [replays.bins, replays.status, listening, queue, autoNext, activeBeat, currentTime, duration, sourceUrl, ensureAudio, error, loop, muted, playBeat, playQueueOffset, playing, loading, shuffle, volume]);
 
   const showPlayer = Boolean(activeBeat && (inBeatStore || playing));
   return (

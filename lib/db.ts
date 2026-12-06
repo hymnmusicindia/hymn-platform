@@ -3817,7 +3817,7 @@ export function mapPrismaBeat(prismaBeat: any): Beat {
     generalLicensesSold: prismaBeat.generalLicensesSold,
     exclusiveReservationExpiresAt: prismaBeat.exclusiveReservationExpiresAt?.toISOString() ?? null,
     fileUrl: prismaBeat.audioUploadId ? `/api/beats/${prismaBeat.id}/audio` : "",
-    previewUrl: normalizePublicUploadUrl(prismaBeat.preview?.publicUrl) ?? "",
+    previewUrl: prismaBeat.audioUploadId || prismaBeat.preview?.publicUrl ? `/api/beats/${prismaBeat.id}/preview` : "",
     artworkUrl: normalizePublicUploadUrl(prismaBeat.artwork?.publicUrl) ?? undefined,
     enabled: prismaBeat.enabled,
     status: prismaBeat.status,

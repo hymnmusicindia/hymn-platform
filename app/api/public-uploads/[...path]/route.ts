@@ -36,7 +36,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ pa
           if (error.code === "ENOENT") return null;
           throw error;
         });
-        if (file) return await audioFileResponse(_request, file, { mimeType, cacheControl: "public, max-age=31536000, immutable" });
+        if (file) return await audioFileResponse(_request, file, { mimeType, cacheControl: "public, max-age=31536000, immutable", maxRangeBytes: 1024 * 1024 });
       }
       throw Object.assign(new Error("Public media not found."), { code: "ENOENT" });
     }
