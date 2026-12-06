@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript');
+const source=ts.createSourceFile('db.ts',fs.readFileSync('lib/db.ts','utf8'),ts.ScriptTarget.Latest,true);
+const mapper=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='mapPrismaBeat');
+const moduleFixture={exports:{}};
+vm.runInNewContext(ts.transpileModule(mapper.getText(source),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:moduleFixture.exports,normalizePublicUploadUrl:value=>value??null,exclusiveBeatEligible:()=>false});
+const map=moduleFixture.exports.mapPrismaBeat;
+const beat={id:7,userId:9,enabled:true,status:'PUBLISHED',audioUploadId:2,createdAt:new Date(),generalPriceCents:50000,priceCents:99900,exclusivePriceCents:500000,preview:{publicUrl:'/api/public-uploads/beats/preview.mp3'}};
+for(const status of ['PUBLISHED','EXCLUSIVE_RESERVED'])assert.equal(map({...beat,status}).previewUrl,'/api/beats/7/preview');
+for(const status of ['PENDING_REVIEW','CHANGES_REQUESTED','ARCHIVED','EXCLUSIVELY_SOLD'])assert.equal(map({...beat,status}).previewUrl,beat.preview.publicUrl,'Owner/admin Listen must retain the existing preview for unpublished beats');
+assert.equal(map({...beat,enabled:false}).previewUrl,beat.preview.publicUrl);
+assert.equal(map({...beat,preview:null}).previewUrl,'/api/beats/7/preview','Published legacy masters receive generated previews');
+assert.equal(map({...beat,audioUploadId:null,preview:null}).previewUrl,'');
+console.log('PASS published/legacy preview routing and pending, unlisted, correction and sold owner-dashboard compatibility');
