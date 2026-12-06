@@ -8,7 +8,7 @@ type ObjectRecord = Record<string, unknown>;
 const object = (value: unknown): ObjectRecord => value && typeof value === "object" ? value as ObjectRecord : {};
 const string = (value: unknown) => typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
 const identifier = (value: unknown) => string(value).replace(/[\s-]+/g, "").toUpperCase();
-const month = (value: unknown) => /^\d{4}-(0[1-9]|1[0-2])$/.test(string(value)) ? new Date(`${string(value)}-01T00:00:00.000Z`) : null;
+const month = (value: unknown) => /^\d{4}-(0[1-9]|1[0-2])(?:-01)?$/.test(string(value)) ? new Date(`${string(value).slice(0, 7)}-01T00:00:00.000Z`) : null;
 const numeric = (value: unknown) => (typeof value === "number" || typeof value === "string" && value.trim() !== "") ? Number(value) : NaN;
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -29,9 +29,10 @@ export function normalizeDireNoteRevenueReport(report: unknown): DireNoteNormali
     const summary = object(monthly); const reportingMonth = month(summary.reporting_month); const salesMonth = month(summary.sales_month);
     if (!reportingMonth || summary.sales_month != null && !salesMonth || !Array.isArray(summary.breakdown)) throw new Error("Revenue report contains an invalid month or missing breakdown.");
     for (const item of Array.isArray(summary.breakdown) ? summary.breakdown : []) {
-      const breakdown = object(item); const netRevenue = numeric(breakdown.revenue); const quantity = numeric(breakdown.quantity);
+      const breakdown = object(item); const netRevenue = numeric('net_revenue' in breakdown ? breakdown.net_revenue : breakdown.revenue); const quantity = numeric(breakdown.quantity);
+      if (breakdown.net_revenue != null && breakdown.revenue != null && numeric(breakdown.net_revenue) !== numeric(breakdown.revenue)) throw new Error("Revenue report contains conflicting revenue values.");
       if (!Number.isFinite(netRevenue) || !Number.isSafeInteger(quantity) || !/^[A-Z]{3}$/.test(string(breakdown.currency).toUpperCase())) throw new Error("Revenue report contains invalid financial values or currency.");
-      rows.push({ reportingMonth, salesMonth, platform: string(breakdown.platform) || "Unknown", country: string(breakdown.country_region) || null, salesType: string(breakdown.sales_type) || null, quantity: Math.trunc(quantity), currency: string(breakdown.currency).toUpperCase() || "USD", netRevenue, isrc, upc: identifier(track.upc) || null, originalValues: json({ track, reporting_month: string(summary.reporting_month), sales_month: string(summary.sales_month), month_revenue: summary.month_revenue ?? null, month_quantity: summary.month_quantity ?? null, breakdown }) });
+      rows.push({ reportingMonth, salesMonth, platform: string(breakdown.platform) || "Unknown", country: string(breakdown.country_region) || null, salesType: string(breakdown.sales_type) || null, quantity: Math.trunc(quantity), currency: string(breakdown.currency).toUpperCase() || "USD", netRevenue, isrc, upc: identifier(track.upc) || null, originalValues: json({ track, reporting_month: string(summary.reporting_month), sales_month: string(summary.sales_month), month_revenue: summary.month_revenue ?? summary.month_net_revenue ?? null, month_quantity: summary.month_quantity ?? null, breakdown }) });
     }
   }
   return rows;

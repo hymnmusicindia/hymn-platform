@@ -53,6 +53,16 @@ async function main() {
   assert.equal(rejectOrCorrectionStatus({ release: { status: "Correction required" } }), "changes_required");
   assert.equal(rejectOrCorrectionStatus({ release: { album_name: "Rejected", label_name: "Failed Records", status: "Pending" }, tracks: [{ track_name: "Denied", status: "Pending" }] }), null, "Metadata text cannot change lifecycle status");
   assert.equal(rejectOrCorrectionStatus({ tracks: [{ remarks: "Rejected by reviewer" }] }), "rejected");
+  const deliveryRemark = "We have resubmitted the release. Kindly note that, due to the previous rejection, the release may take additional time to process and might not go live on the originally scheduled release date.";
+  for (const status of ['Approved', 'Pending', 'Live']) {
+    const update = { tracks: [{ ...payload.tracks[0], status, remarks: deliveryRemark }] };
+    assert.equal(extractDireNoteCorrections(update, tracks, 19).length, 0, 'Historical rejection in a delivery update is not an edit request');
+    assert.equal(rejectOrCorrectionStatus(update), null);
+  }
+  assert.equal(rejectOrCorrectionStatus({tracks:[{status:'Rejected',remarks:deliveryRemark}]}), 'rejected', 'Informational remarks never override a blocking status');
+  assert.equal(extractDireNoteCorrections({tracks:[{...payload.tracks[0],status:'Approved',remarks:'Delivery is being processed by stores.'}]},tracks,19).length,0);
+  assert.equal(extractDireNoteCorrections({tracks:[{...payload.tracks[0],status:'Approved',remarks:deliveryRemark+' Please replace the artwork.'}]},tracks,19).length,1,'Actual instructions appended to a delivery update remain actionable');
+  assert.equal(rejectOrCorrectionStatus({tracks:[{status:'Pending',remarks:deliveryRemark+' It was rejected again.'}]}),'rejected','A new rejection appended to an informational update must remain actionable');
   let response: unknown = payload;
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify(response), { status: 200 });

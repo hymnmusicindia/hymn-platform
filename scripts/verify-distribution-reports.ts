@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { prisma } from "../lib/prisma";
-import { normalizeDireNoteRevenueReport } from "../lib/direnote-revenue";
+import { normalizeDireNoteRevenueReport, royaltyEconomicFingerprint } from "../lib/direnote-revenue";
 import { getDireNoteTrackRevenue } from "../lib/direnote-service";
 
 assert.match(process.env.DATABASE_URL ?? "", /^postgresql:\/\/fixture:fixture@127\.0\.0\.1:55439\/direnote_virtual/);
@@ -9,6 +9,14 @@ const report = { success: true, track: { isrc, upc: "012345678905" }, revenue_by
 const originalFetch = globalThis.fetch;
 async function main() {
   assert.equal(normalizeDireNoteRevenueReport(report).length, 1);
+  const currentReport = { ...report, revenue_by_month: report.revenue_by_month.map(month => ({ ...month, reporting_month: `${month.reporting_month}-01`, sales_month: `${month.sales_month}-01`, breakdown: month.breakdown.map(({ revenue, ...row }) => ({ ...row, net_revenue: revenue })) })) };
+  assert.equal(royaltyEconomicFingerprint(normalizeDireNoteRevenueReport(report)[0]), royaltyEconomicFingerprint(normalizeDireNoteRevenueReport(currentReport)[0]), 'Both provider formats represent the same economic event');
+  for (const invalid of ['2026-11-02','2026-02-30','2026-00-01','not-a-date']) {
+    assert.throws(()=>normalizeDireNoteRevenueReport({...currentReport,revenue_by_month:[{...currentReport.revenue_by_month[0],reporting_month:invalid}]}),/month/);
+  }
+  assert.throws(()=>normalizeDireNoteRevenueReport({...currentReport,revenue_by_month:[{...currentReport.revenue_by_month[0],breakdown:[{...currentReport.revenue_by_month[0].breakdown[0],revenue:999}]}]}),/conflicting/);
+  assert.equal(normalizeDireNoteRevenueReport({...currentReport,revenue_by_month:[{...currentReport.revenue_by_month[0],breakdown:[{...currentReport.revenue_by_month[0].breakdown[0],net_revenue:0}]}]})[0].netRevenue,0);
+  for(const invalid of [null,'',true,'invalid'])assert.throws(()=>normalizeDireNoteRevenueReport({...currentReport,revenue_by_month:[{...currentReport.revenue_by_month[0],breakdown:[{...currentReport.revenue_by_month[0].breakdown[0],net_revenue:invalid}]}]}),/financial/);
   for (const field of ["revenue", "quantity"]) for (const invalid of [null, "", true, "invalid"]) {
     const bad = structuredClone(report); Object.assign(bad.revenue_by_month[0].breakdown[0], { [field]: invalid });
     assert.throws(() => normalizeDireNoteRevenueReport(bad), /financial/);
@@ -30,6 +38,8 @@ async function main() {
   assert.equal(await prisma.direNoteLog.count({ where: { action: "revenue_report", success: true } }), 0, "Import failure must remain retryable");
   response = report;
   assert.equal((await getDireNoteTrackRevenue(isrc, actor.id, true)).ingestion?.imported, 1);
+  await getDireNoteTrackRevenue(isrc, actor.id, true);
+  response = currentReport;
   await getDireNoteTrackRevenue(isrc, actor.id, true);
   assert.equal(await prisma.royaltyLineItem.count({ where: { releaseId: release.id } }), 1, "Replay must not credit royalties twice");
   const balance = await prisma.artistPayoutBalance.findUniqueOrThrow({ where: { userId: actor.id } });

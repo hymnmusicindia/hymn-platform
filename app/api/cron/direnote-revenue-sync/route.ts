@@ -58,7 +58,7 @@ async function runJob(request: Request) {
   for (const track of tracks) {
     if (Date.now() >= deadline) break;
     try {
-      const imported = await getDireNoteTrackRevenue(track.isrc!, actorId, true, { timeoutMs: Math.max(1000, Math.min(12000, deadline - Date.now())) });
+      const imported = await getDireNoteTrackRevenue(track.isrc!, actorId, true, { automatic: true, timeoutMs: Math.max(1000, Math.min(12000, deadline - Date.now())) });
       results.push({ trackId: track.id, success: true, imported: imported.ingestion?.imported ?? 0, unmatched: imported.ingestion?.unmatched ?? 0, duplicatesIgnored: imported.ingestion?.duplicatesIgnored ?? 0 });
     } catch (error) {
       if (isDireNoteRateLimit(error)) { retryAfterSeconds = error.retryAfterSeconds; break; }

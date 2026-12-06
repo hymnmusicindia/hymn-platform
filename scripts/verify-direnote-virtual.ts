@@ -88,8 +88,10 @@ async function main() {
       return;
     }
     if (process.argv.includes("--cron-only")) {
+      await run(["--conditions=react-server", "--import", "tsx", "scripts/verify-direnote-poll-policy.ts"]);
       if (process.argv.includes("--build")) await run(["node_modules/next/dist/bin/next", "build", "--webpack"]);
       await run(["--conditions=react-server", "--import", "tsx", "scripts/verify-cron-integration.ts"]);
+      await run(["--conditions=react-server", "--import", "tsx", "scripts/verify-informational-release-remarks.ts"]);
       return;
     }
     if (process.argv.includes("--reconciliation-cron-only")) {

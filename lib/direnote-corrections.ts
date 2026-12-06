@@ -6,6 +6,15 @@ const value = (input: unknown) => typeof input === "string" ? input.replace(/\s+
 const identifier = (input: unknown) => value(input).replace(/[\s-]/g, "").toUpperCase();
 const object = (input: unknown): Row => input && typeof input === "object" && !Array.isArray(input) ? input as Row : {};
 
+/** A delivery update can mention an old rejection without requesting a new edit. */
+export function isInformationalDireNoteRemark(input: unknown) {
+  const note = value(input);
+  if (/\b(?:please|kindly)\s+(?:select|change|update|fix|correct|provide|upload|remove|replace|submit|resubmit)|\b(?:must|need to|you should)\b|\b(?:action|corrections?|changes?)\s+(?:is\s+|are\s+)?required\b|\b(?:missing|mismatch|invalid|incorrect|not allowed)\b/i.test(note)) return false;
+  if (providerRequiresCorrections(note.replace(/\b(?:previous|earlier|prior|original)\s+rejection\b|\bpreviously rejected\b/gi, ''))) return false;
+  return /\b(?:we have|we've|has been|have been|is being)\s+resubmitted\b/i.test(note)
+    && /\b(?:additional time|process|scheduled release date|previous rejection|earlier rejection)\b/i.test(note);
+}
+
 export function providerRequiresCorrections(input: unknown) {
   return /reject|denied|declin|correction|changes?\s*required|action\s*required|fix\s*required|failed|error|invalid|blocked/.test(value(input).toLowerCase().replace(/[_-]/g, " "));
 }
@@ -56,8 +65,9 @@ export function extractDireNoteCorrections(payload: Row, tracks: LocalTrack[], r
       }
       const rawMessage = typeof input === "string" ? input.replace(/\r\n?/g, "\n").trim().slice(0, 20000) : "";
       const message = value(rawMessage);
-      if (!message || ignored.test(message) || /^(submitted|accepted|under review|release fetched successfully)[.!]?$/i.test(message) || /\bno (?:issues|corrections|action)\b|\b(?:fetched|generated|submitted) successfully\b/i.test(message)) return;
+      if (!message || ignored.test(message) || isInformationalDireNoteRemark(message) || /^(submitted|accepted|under review|release fetched successfully)[.!]?$/i.test(message) || /\bno (?:issues|corrections|action)\b|\b(?:fetched|generated|submitted) successfully\b/i.test(message)) return;
       if (!strong && !rejected && !action.test(message)) return;
+      if (reviewKeys.has(key) && /^(approved|live|accepted|scheduled)$/i.test(value(row.status)) && !action.test(message)) return;
       // A provider can repeat one album decision on every track. Explicit track
       // references take precedence over the row carrying that decision.
       const refs = [...message.matchAll(/\btracks?\s+(\d+)((?:(?:\s*(?:,|&|and)\s*)(?:tracks?\s+)?\d+)*)/gi)];

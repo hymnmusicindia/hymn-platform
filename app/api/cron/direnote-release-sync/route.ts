@@ -10,6 +10,8 @@ import { submitRelease } from "@/lib/distribution-service";
 import { getPublicAppUrl } from "@/lib/public-app-url";
 import { isDireNoteRateLimit } from "@/lib/direnote-rate-limit";
 import { escalateOverdueCorrectionReviews } from "@/lib/release-review-handoff";
+import { direNotePollDueWhere } from "@/lib/direnote-poll-policy";
+import { createAdminTaskOnce } from "@/lib/task-queue";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -85,10 +87,7 @@ async function runJob(request: Request) {
         // Accepted requests that need reconciliation are still safe to poll:
         // this path only reads release status and never submits another ingest.
         provider: "direnote", isCurrent: true, state: { in: ["submitted", "reconciliation_required"] }, release: { archivedAt: null },
-        OR: [
-          { lastCheckedAt: null },
-          { lastCheckedAt: { lte: new Date(Date.now() - STATUS_POLL_INTERVAL_MS) } }
-        ]
+        ...direNotePollDueWhere()
       },
       include: { release: { select: { id: true, title: true } } },
       orderBy: [{ lastCheckedAt: { sort: "asc", nulls: "first" } }, { id: "asc" }],
@@ -113,6 +112,7 @@ async function runJob(request: Request) {
         const candidate = candidates[cursor++];
         try {
           const outcome = await syncDireNoteRelease(candidate.releaseId, null, { deadlineAt: started + 55_000 });
+          if ('skipped' in outcome) await prisma.distributionSubmissionAttempt.updateMany({ where: { id: candidate.id, isCurrent: true }, data: { lastCheckedAt: new Date() } });
           results.push({ releaseId: candidate.releaseId, title: candidate.release.title, success: true, ...( "skipped" in outcome ? { pending: true, reason: outcome.skipped } : { upc: outcome.upc, status: outcome.status, statusChanged: outcome.diff.statusChanged, identifiersChanged: outcome.diff.upcChanged || outcome.diff.isrcChanges.length > 0, changed: outcome.diff.statusChanged || outcome.diff.upcChanged || outcome.diff.isrcChanges.length > 0 || outcome.diff.correctionsChanged || outcome.diff.artistLinksChanged || outcome.diff.songwriterIdsChanged }) });
         }
         catch (error) {
@@ -129,31 +129,41 @@ async function runJob(request: Request) {
       }
     };
     const staleBefore = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const identityBudget = 10;
+    const identityBudget = 2;
     const refreshIdentities = async () => {
+      // A mismatched identity must not occupy the first slot indefinitely.
+      // Keep successful freshness honest and rotate failed lookups for an hour.
+      const failures = await prisma.direNoteLog.findMany({ where: { action: 'identity_refresh_failed', createdAt: { gte: new Date(Date.now() - 3600000) } }, select: { requestPayloadRedacted: true }, take: 100, orderBy: { id: 'desc' } });
+      const blocked = (kind: string) => failures.flatMap(row => {
+        const value = row.requestPayloadRedacted as { kind?: string; id?: number } | null;
+        return value?.kind === kind && Number.isSafeInteger(value.id) ? [value.id!] : [];
+      });
+      const blockedArtists = blocked('artist'), blockedSongwriters = blocked('songwriter');
       // Newly provisioned artists can gain their store pages days apart. Keep asking
       // check_artist hourly until both music identities arrive, then refresh weekly.
       const pendingArtists = await prisma.artistCard.findMany({
-        where: { direNoteArtistId: { not: null }, archivedAt: null, AND: [
+        where: { id: { notIn: blockedArtists }, direNoteArtistId: { not: null }, archivedAt: null, AND: [
           { OR: [{ spotifyProfileUrl: null }, { spotifyProfileUrl: "" }, { appleMusicProfileUrl: null }, { appleMusicProfileUrl: "" }] },
           { OR: [{ direNoteLastSyncedAt: null }, { direNoteLastSyncedAt: { lte: new Date(Date.now() - 60 * 60 * 1000) } }] }
         ] }, select: { id: true }, take: identityBudget, orderBy: { direNoteLastSyncedAt: { sort: "asc", nulls: "first" } }
       });
       const [staleArtists, songwriters] = await Promise.all([
-        identityBudget > pendingArtists.length ? prisma.artistCard.findMany({ where: { id: { notIn: pendingArtists.map(item => item.id) }, direNoteArtistId: { not: null }, archivedAt: null, OR: [{ direNoteLastSyncedAt: null }, { direNoteLastSyncedAt: { lt: staleBefore } }] }, select: { id: true }, take: identityBudget - pendingArtists.length, orderBy: { direNoteLastSyncedAt: { sort: "asc", nulls: "first" } } }) : Promise.resolve([]),
-        prisma.contributorParty.findMany({ where: { direNoteSongwriterId: { not: null }, mergedIntoId: null, OR: [{ direNoteLastSyncedAt: null }, { direNoteLastSyncedAt: { lt: staleBefore } }] }, select: { id: true }, take: 3, orderBy: { direNoteLastSyncedAt: { sort: "asc", nulls: "first" } } })
+        identityBudget > pendingArtists.length ? prisma.artistCard.findMany({ where: { id: { notIn: [...blockedArtists, ...pendingArtists.map(item => item.id)] }, direNoteArtistId: { not: null }, archivedAt: null, OR: [{ direNoteLastSyncedAt: null }, { direNoteLastSyncedAt: { lt: staleBefore } }] }, select: { id: true }, take: identityBudget - pendingArtists.length, orderBy: { direNoteLastSyncedAt: { sort: "asc", nulls: "first" } } }) : Promise.resolve([]),
+        prisma.contributorParty.findMany({ where: { id: { notIn: blockedSongwriters }, direNoteSongwriterId: { not: null }, mergedIntoId: null, OR: [{ direNoteLastSyncedAt: null }, { direNoteLastSyncedAt: { lt: staleBefore } }] }, select: { id: true }, take: 1, orderBy: { direNoteLastSyncedAt: { sort: "asc", nulls: "first" } } })
       ]);
       const artists = [...pendingArtists, ...staleArtists];
       const identityTimeout = () => ({ timeoutMs: Math.max(1000, Math.min(12000, started + 55_000 - Date.now())) });
-      const tasks = [...artists.map(item => () => syncDireNoteArtistInformation(item.id, null, null, identityTimeout())), ...songwriters.map(item => () => syncDireNoteSongwriterInformation(item.id, null, null, identityTimeout()))];
+      const tasks = [...artists.map(item => ({ kind: 'artist', id: item.id, run: () => syncDireNoteArtistInformation(item.id, null, null, identityTimeout()) })), ...songwriters.map(item => ({ kind: 'songwriter', id: item.id, run: () => syncDireNoteSongwriterInformation(item.id, null, null, identityTimeout()) }))];
       const outcomes: PromiseSettledResult<unknown>[] = [];
       let identityCursor = 0;
       await Promise.all(Array.from({ length: Math.min(2, tasks.length) }, async () => {
         while (!retryAfterSeconds && identityCursor < tasks.length && Date.now() - started < START_WORK_UNTIL_MS) {
           const task = tasks[identityCursor++];
-          try { outcomes.push({ status: "fulfilled", value: await task() }); }
+          try { outcomes.push({ status: "fulfilled", value: await task.run() }); }
           catch (reason) {
             if (isDireNoteRateLimit(reason)) { retryAfterSeconds = Math.max(retryAfterSeconds, reason.retryAfterSeconds); break; }
+            await prisma.direNoteLog.create({ data: { action: 'identity_refresh_failed', success: false, requestPayloadRedacted: { kind: task.kind, id: task.id }, errorMessage: 'Identity refresh failed; retry deferred for one hour. See sync run diagnostics.' } });
+            if (reason instanceof Error && /does not match/.test(reason.message)) await createAdminTaskOnce({ eventKey: `direnote:identity-mismatch:${task.kind}:${task.id}`, type: 'Distribution identity review', priority: 'high', title: 'Distribution identity needs review', body: `The ${task.kind} identity ${task.id} does not match the attached provider record. No names or store links were overwritten. Verify the mapping before changing it.`, href: task.kind === 'songwriter' ? '/admin/contributors' : '/admin/integrations/direnote', entityType: task.kind, entityId: task.id });
             outcomes.push({ status: "rejected", reason });
           }
         }
@@ -163,15 +173,16 @@ async function runJob(request: Request) {
     // Runs alongside the release syncs so a full release batch cannot use up the
     // time budget and starve identity refresh. allSettled keeps a failed identity
     // lookup from leaving the release workers running after the response.
-    const [, identity] = await Promise.allSettled([
+    const [releaseWorkers, identity] = await Promise.allSettled([
       Promise.all(Array.from({ length: Math.min(CONCURRENCY, candidates.length) }, worker)),
       refreshIdentities()
     ]);
+    if (releaseWorkers.status === "rejected") throw releaseWorkers.reason;
     if (identity.status === "rejected") throw identity.reason;
     const identityResults = identity.value;
     const identityErrors = identityResults.filter(item => item.status === "rejected").length;
     const summary = { runId, candidateCount: candidates.length, autoQcRecoveryCount: autoQcResults.length, autoQcResults, providerRequestCount: results.length + identityResults.length + autoQcResults.length, processedCount: results.length, changedCount: results.filter(result => result.success && result.changed).length, pendingCount: results.filter(result => result.pending).length, identifierRepairCount: results.filter(result => result.success && result.identifiersChanged).length, statusRepairCount: results.filter(result => result.success && result.statusChanged).length, correctionCount: results.filter(result => result.status === "changes_required").length, identityRefreshCount: identityResults.length - identityErrors, identityErrorCount: identityErrors, errorCount: results.filter(result => !result.success).length + identityErrors + autoQcResults.filter(result => result.outcome === "failed").length, deferredCount: candidates.length - results.length, durationMs: Date.now() - started, eligible: candidates.length, checked: results.length };
-    const diagnosticSummary = { ...summary, rateLimited: retryAfterSeconds > 0, retryAfterSeconds, syncVersion: "corrections-v2", results };
+    const diagnosticSummary = { ...summary, identityErrors: identityResults.filter((item): item is PromiseRejectedResult => item.status === 'rejected').map(item => String(item.reason instanceof Error ? item.reason.message : 'Identity lookup failed').slice(0, 300)), rateLimited: retryAfterSeconds > 0, retryAfterSeconds, syncVersion: "corrections-v3", results };
     await prisma.direNoteSyncRun.update({ where: { runId }, data: { status: summary.errorCount ? "completed_with_errors" : "completed", completedAt: new Date(), candidateCount: summary.candidateCount, providerRequestCount: summary.providerRequestCount, processedCount: summary.processedCount, changedCount: summary.changedCount, identifierRepairCount: summary.identifierRepairCount, statusRepairCount: summary.statusRepairCount, correctionCount: summary.correctionCount, errorCount: summary.errorCount, deferredCount: summary.deferredCount, durationMs: summary.durationMs, summary: diagnosticSummary } });
     await prisma.direNoteLog.create({ data: { action: "hourly_status_sync", success: summary.errorCount === 0, responseJson: diagnosticSummary } });
     return NextResponse.json({ success: true, ...diagnosticSummary });

@@ -83,17 +83,17 @@ async function main() {
 
   try {
     failedUpc = fixtures[3].upc;
-    const first = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+    const first = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
     const firstResult = await first.json();
     const failedFixture = fixtures.find(fixture => fixture.upc === failedUpc)!;
     assert.equal(firstResult.candidateCount, 9, "Pending correction responses must remain in the provider polling batch.");
     assert.equal(firstResult.checked, 9, "The worker must continue through all eligible releases after one provider failure.");
     assert.equal((await prisma.release.findUniqueOrThrow({where:{id:abandoned.id}})).status,"UNDER_REVIEW","An unchanged provider correction must preserve the submitted response");
-    assert.ok((await prisma.distributionSubmissionAttempt.findUniqueOrThrow({where:{id:resolvedAttempt.id}})).lastCheckedAt,"Pending review must still fetch fresh provider observations");
+    assert.ok((await prisma.distributionSubmissionAttempt.findUniqueOrThrow({where:{id:resolvedAttempt.id}})).lastCheckedAt,"Pending correction delivery must receive a bounded reconciliation check without polling the old package");
     assert.equal((await prisma.adminTask.findUniqueOrThrow({where:{id:reviewTask.id}})).priority,"critical","Overdue review must escalate the existing task");
     assert.equal(firstResult.errorCount, 1, `A failed status lookup must be reported while other releases still sync: ${JSON.stringify(firstResult.results)}`);
     assert.equal(firstResult.results.find((item: any) => item.releaseId === failedFixture.id).success, false);
-    assert.equal(firstResult.results.filter((item: any) => item.status === "changes_required").length, 8);
+    assert.equal(firstResult.results.filter((item: any) => item.status === "changes_required").length, 7);
     assert.equal(firstResult.statusRepairCount,7,"Observation of an unchanged pending response is not a status repair");
     assert.equal(ingestRequests, 0, "Status polling must never repeat provider ingestion for an ambiguous accepted attempt.");
     for (const fixture of fixtures.filter(fixture => fixture.id !== failedFixture.id)) {
@@ -101,22 +101,22 @@ async function main() {
       assert.equal(await prisma.emailLog.count({ where: { entityId: String(fixture.id), template: "release_changes_requested" } }), 1);
     }
 
-    const immediate = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+    const immediate = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
     assert.equal((await immediate.json()).checked, 0, "Processing, correction and failed attempts must respect the polling interval.");
     await prisma.distributionSubmissionAttempt.updateMany({ where: { releaseId: { in: fixtures.map(fixture => fixture.id) }, isCurrent: true }, data: { lastCheckedAt: new Date(0) } });
-    const second = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+    const second = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
     const secondResult = await second.json();
     assert.equal(secondResult.checked, 8, "The failed release and already-corrected releases remain eligible for later reconciliation.");
     assert.equal((await prisma.release.findUniqueOrThrow({ where: { id: failedFixture.id } })).status, "CHANGES_REQUESTED");
     assert.equal(secondResult.statusRepairCount,1,"Unchanged observations must not inflate repair counts");
     assert.equal(await prisma.auditLog.count({where:{action:"CORRECTION_REVIEW_OVERDUE",entityId:String(abandoned.id)}}),1,"Escalation must not repeat each polling cycle");
     for (const fixture of fixtures) assert.equal(await prisma.emailLog.count({ where: { entityId: String(fixture.id), template: "release_changes_requested" } }), 1, "Repeated correction polling must not duplicate the artist email.");
-    assert.equal(statusRequests, 19, "The pending correction response is polled once; only the failed release consumes bounded retries.");
+    assert.equal(statusRequests, 18, "The pending replacement must not poll the old package; only the failed release consumes bounded retries.");
     await prisma.distributionSubmissionAttempt.updateMany({ where: { releaseId: { in: fixtures.map(fixture => fixture.id) }, isCurrent: true }, data: { lastCheckedAt: new Date(0) } });
     const reserved = await prisma.direNoteLog.count({ where: { action: "rate_limit_reservation" } });
     await prisma.direNoteLog.createMany({ data: Array.from({ length: Math.max(0, 95 - reserved) }, () => ({ action: "rate_limit_reservation", success: true, requestPayloadRedacted: { fixture: "budget-exhaustion" } })) });
     const failuresBefore = await prisma.direNoteLog.count({ where: { action: "release_sync_failed" } });
-    const limited = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+    const limited = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
     const limitedResult = await limited.json();
     assert.equal(limited.status, 200, JSON.stringify(limitedResult));
     assert.equal(limitedResult.rateLimited, true);
@@ -124,12 +124,12 @@ async function main() {
     assert.equal(limitedResult.checked, 0);
     assert.equal(limitedResult.deferredCount, 8);
     assert.equal(limitedResult.errorCount, 0);
-    assert.equal(statusRequests, 19, "Budget exhaustion must not send provider requests");
+    assert.equal(statusRequests, 18, "Budget exhaustion must not send provider requests");
     assert.equal(await prisma.direNoteLog.count({ where: { action: "release_sync_failed" } }), failuresBefore);
     assert.equal(await prisma.distributionSubmissionAttempt.count({ where: { releaseId: { in: fixtures.map(fixture => fixture.id) }, lastCheckedAt: new Date(0) } }), 8, "Deferred releases must remain immediately eligible");
     await prisma.user.update({ where: { id: user.id }, data: { role: "ADMIN" } });
     await prisma.release.update({ where: { id: fixtures[0].id }, data: { status: "LIVE" } });
-    const revenue = await revenueCron(new Request("http://localhost/api/cron/direnote-revenue-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+    const revenue = await revenueCron(new Request("http://localhost/api/cron/direnote-revenue-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
     const revenueResult = await revenue.json();
     assert.equal(revenue.status, 200, JSON.stringify(revenueResult));
     assert.equal(revenueResult.rateLimited, true);
@@ -147,7 +147,7 @@ async function main() {
     const fixtureFetch = globalThis.fetch;
     let throttledCalls = 0;
     globalThis.fetch = async () => { throttledCalls++; return new Response("Slow down", { status: 429, headers: { "retry-after": "120" } }); };
-    const throttled = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+    const throttled = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
     const throttledResult = await throttled.json();
     assert.equal(throttled.status, 200, JSON.stringify(throttledResult));
     assert.equal(throttledResult.rateLimited, true);
@@ -157,7 +157,7 @@ async function main() {
     assert.equal(await prisma.direNoteLog.count({ where: { action: "release_sync_failed" } }), failuresBefore);
     await prisma.direNoteLog.deleteMany({ where: { action: "provider_rate_limit" } });
     globalThis.fetch = fixtureFetch;
-    const resumed = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron" } }));
+    const resumed = await cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: "Bearer fixture-cron", "x-hymn-cron-mode": "manual" } }));
     const resumedResult = await resumed.json();
     assert.equal(resumedResult.checked, 8, JSON.stringify(resumedResult));
     assert.equal(resumedResult.errorCount, 0);

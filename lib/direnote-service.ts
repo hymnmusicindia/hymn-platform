@@ -14,7 +14,7 @@ import { updateDetailedReleaseStatus } from "@/lib/distribution-db";
 import { createAdminTaskOnce, resolveAdminTask } from "@/lib/task-queue";
 import { releaseDateReached } from "@/lib/release-status-engine";
 import type { ReleaseStatus } from "@/lib/types";
-import { direNoteCorrectionFingerprint, extractDireNoteCorrections, matchDireNoteTrack, providerRequiresCorrections } from "@/lib/direnote-corrections";
+import { direNoteCorrectionFingerprint, extractDireNoteCorrections, isInformationalDireNoteRemark, matchDireNoteTrack, providerRequiresCorrections } from "@/lib/direnote-corrections";
 import { normalizeDireNoteUpc, upcFromDireNoteIsrcReport, upcFromDireNoteResponse } from "@/lib/direnote-upc";
 import { ensureCurrentDireNoteAttempt } from "@/lib/distribution-idempotency";
 import { currentDireNoteTracks } from "@/lib/direnote-track-revisions";
@@ -276,6 +276,7 @@ export function rejectOrCorrectionStatus(value: unknown): "rejected" | "changes_
     }
     if (typeof node === "object") {
       for (const [key, child] of Object.entries(node as Record<string, unknown>)) {
+        if (key === "remarks" && isInformationalDireNoteRemark(child)) continue;
         // Titles, lyrics, artist names and URLs can contain words such as
         // "Rejected". Only status fields are authoritative lifecycle facts.
         if (typeof child === "string" && !["status", "release_status", "track_status", "delivery_status", "remarks"].includes(key)) continue;
@@ -742,11 +743,13 @@ async function syncCurrentDireNoteRelease(releaseId: number, actorId?: number | 
 }
 
 /** Returns the documented ISRC report. Accounting ingestion remains explicit and admin-controlled. */
-export async function getDireNoteTrackRevenue(isrc: string, actorId?: number | null, importIntoLedger = false, options: { timeoutMs?: number } = {}) {
+export async function getDireNoteTrackRevenue(isrc: string, actorId?: number | null, importIntoLedger = false, options: { timeoutMs?: number; automatic?: boolean } = {}) {
   if (!validIsrc(normalized(isrc))) throw new Error("A valid ISRC is required.");
   if (importIntoLedger && (!Number.isSafeInteger(actorId) || Number(actorId) <= 0)) throw new Error("Revenue import requires an administrator for audit attribution.");
   const track = await prisma.track.findFirst({ where: { isrc: normalized(isrc) }, select: { releaseId: true } });
-  await reserveDireNoteRequest("revenue_report", track?.releaseId ?? null, actorId);
+  // The audit administrator identifies the ledger import; a scheduled import
+  // must still use the background allowance rather than administrator headroom.
+  await reserveDireNoteRequest("revenue_report", track?.releaseId ?? null, options.automatic ? null : actorId);
   const result = await getDireNoteRevenueReport(isrc, options);
   const payload = record(result.data);
   const log = await prisma.direNoteLog.create({ data: { releaseId: track?.releaseId ?? null, action: importIntoLedger ? "revenue_report" : "revenue_lookup", httpStatus: result.httpStatus, success: false, requestPayloadRedacted: { isrc: normalized(isrc), importIntoLedger }, responseJson: redactDireNoteDiagnostic(payload) as never, errorMessage: result.error ?? "Revenue processing has not completed.", createdByAdminId: actorId ?? null } });

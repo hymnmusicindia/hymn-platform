@@ -11,6 +11,10 @@ const spotify = "https://open.spotify.com/artist/66x9igCk2Vdjrhm1ULpe6r";
 const apple = "https://music.apple.com/us/artist/test/1800353038";
 const originalFetch = globalThis.fetch;
 async function main() {
+  // Other suites share this isolated database. Their identities must not consume
+  // this fixture's deliberately small background enrichment budget.
+  await prisma.artistCard.updateMany({ data: { direNoteLastSyncedAt: new Date() } });
+  await prisma.contributorParty.updateMany({ data: { direNoteLastSyncedAt: new Date() } });
   const user = await prisma.user.create({ data: { googleId: runId, name: "Artist sync fixture", email: `${runId}@example.test`, role: "CUSTOMER", status: "ACTIVE" } });
   const cards = await Promise.all([1, 2].map(n => prisma.artistCard.create({ data: { userId: user.id, artistName: `Debut ${n} ${runId}`, instagramUrl: "https://www.instagram.com/debut" } })));
   const release = await prisma.release.create({ data: { userId: user.id, artistProfileId: cards[0].id, title: "Artist enrichment fixture", artistName: cards[0].artistName, genre: "Pop", releaseDate: new Date("2099-01-01"), releaseType: "ep", status: "DISTRIBUTOR_PROCESSING", upc: "3473620313503", tracks: { create: cards.map((card, index) => ({ title: `Track ${index + 1}`, trackNumber: index + 1, isrc: `INDN2260244${index + 2}`, metadata: { artistProfileIds: [card.id] } })) } }, include: { tracks: true } });
@@ -39,7 +43,7 @@ async function main() {
   await syncDireNoteRelease(release.id);
   for (const [i, card] of cards.entries()) assert.equal((await prisma.artistCard.findUniqueOrThrow({ where: { id: card.id } })).direNoteArtistId, String(80001 + i), "All tracks must persist their artist identity, even after the first changes.");
   await prisma.release.update({ where: { id: release.id }, data: { archivedAt: new Date() } });
-  const poll = () => cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } }));
+  const poll = () => cron(new Request("http://localhost/api/cron/direnote-release-sync", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}`, 'x-hymn-cron-mode': 'manual' } }));
   assert.equal((await poll()).status, 200);
   for (const card of cards) { const saved = await prisma.artistCard.findUniqueOrThrow({ where: { id: card.id } }); assert.equal(saved.spotifyProfileUrl, spotify); assert.equal(saved.spotifyArtistId, "66x9igCk2Vdjrhm1ULpe6r"); assert.equal(saved.appleMusicProfileUrl, null); }
   const count = calls.length;
@@ -49,6 +53,15 @@ async function main() {
   await poll();
   for (const card of cards) { const saved = await prisma.artistCard.findUniqueOrThrow({ where: { id: card.id } }); assert.equal(saved.appleMusicProfileUrl, apple); assert.equal(saved.appleArtistId, "1800353038"); assert.equal(saved.youtubeUrl, "https://www.youtube.com/@debut"); }
   wrongName = true; await assert.rejects(syncDireNoteArtistInformation(cards[0].id), /does not match/); wrongName = false;
+  await prisma.artistCard.update({where:{id:cards[0].id},data:{direNoteLastSyncedAt:new Date(0)}});
+  wrongName=true;
+  assert.equal((await poll()).status,503,'A mismatched identity must make the job outcome fail visibly');
+  const failedCalls=calls.length;
+  assert.equal((await poll()).status,200,'The failed identity rotates out while unrelated work continues');
+  assert.equal(calls.length,failedCalls,'A failed identity must not monopolise every polling run');
+  assert.equal((await prisma.artistCard.findUniqueOrThrow({where:{id:cards[0].id}})).direNoteLastSyncedAt?.getTime(),0,'Failure must not advance successful freshness');
+  assert.equal(await prisma.adminTask.count({where:{eventKey:`direnote:identity-mismatch:artist:${cards[0].id}`}}),1,'Identity conflicts produce one review task');
+  wrongName=false;
   await prisma.artistCard.update({ where: { id: cards[0].id }, data: { spotifyProfileUrl: null, spotifyArtistId: null } }); editDuringFetch = true;
   await syncDireNoteArtistInformation(cards[0].id);
   assert.equal((await prisma.artistCard.findUniqueOrThrow({ where: { id: cards[0].id } })).spotifyProfileUrl, "https://open.spotify.com/artist/0123456789012345678901", "A user edit during the provider request must survive.");
