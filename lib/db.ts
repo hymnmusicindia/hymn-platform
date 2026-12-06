@@ -1263,7 +1263,7 @@ export async function upsertGoogleUser(input: Pick<User, "name" | "email" | "goo
 export async function listBeats() {
   if (usesPostgresPrisma()) {
     const prismaBeats = await prisma.beat.findMany({
-      where: { enabled: true },
+      where: { enabled: true, user: {status:"ACTIVE", producerProfile:{is:{active:true,status:"active"}}} },
       include: { user: true, audio: true, preview: true, artwork: true, deliverableAsset: { select: { deletedAt: true, mimeType: true } } },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }]
     });
@@ -3804,6 +3804,7 @@ export function mapPrismaBeat(prismaBeat: any): Beat {
     sampleDeclaration: prismaBeat.sampleDeclaration,
     sampleDisclosure: prismaBeat.sampleDisclosure,
     availableLicenses: prismaBeat.deliverableAsset && !prismaBeat.deliverableAsset.deletedAt ? (prismaBeat.deliverableAsset.mimeType === 'audio/mpeg' ? ['mp3'] : ['audio/wav','audio/x-wav','audio/flac'].includes(prismaBeat.deliverableAsset.mimeType) ? ['wav'] : prismaBeat.deliverableAsset.mimeType === 'application/zip' ? (exclusiveBeatEligible(prismaBeat)?['stems','exclusive']:['stems']) : []) : [],
+    specialTerms: prismaBeat.specialTerms as Beat["specialTerms"],
     generalMaxCommercialReleases: prismaBeat.generalMaxCommercialReleases,
     generalStreamingLimit: prismaBeat.generalStreamingLimit,
     generalVideoLimit: prismaBeat.generalVideoLimit,

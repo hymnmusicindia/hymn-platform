@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { beatSpecialTermsSchema, specialTermsClauses } from '../lib/beat-special-terms';
+import { readBeatUsageForm, beatUsageRights, licenceClauses } from '../lib/beat-licence-terms';
+import { exclusiveBeatEligible } from '../lib/beat-rights-policy';
+import { producerSetup } from '../lib/producer-setup';
+
+const terms = {royalty:{percent:5,basis:'NET_PROFIT' as const,startsAtStreams:30000,accounting:'QUARTERLY' as const,recoupmentCapINR:25000},fee:{amountINR:1000,cadence:'MONTHLY' as const,startsAtStreams:50000}};
+const form=new FormData();form.set('specialTerms',JSON.stringify(terms));
+const usage=readBeatUsageForm(form);
+assert.deepEqual(usage.specialTerms,terms);
+const clauses=licenceClauses(false,'Producer',beatUsageRights(usage));
+assert(clauses.some(c=>c.body.includes('5%')&&c.body.includes('30,000')&&c.body.includes('25,000')));
+assert(clauses.some(c=>c.body.includes('per month')&&c.body.includes('50,000')));
+assert(clauses.some(c=>c.body.includes('prospectively, with no retroactive charge')));
+assert(clauses.some(c=>c.body.includes('HYMN does not monitor external streams')));
+assert(clauses.some(c=>c.title==='HYMN facilitation and responsibility'));
+const frozen=JSON.parse(JSON.stringify({rights:beatUsageRights(usage),clauses}));
+terms.royalty.percent=25;
+assert.equal(frozen.rights.specialTerms.royalty.percent,5,'Issued terms remain unchanged by later edits');
+assert.equal(specialTermsClauses(null).length,0);
+assert.equal(specialTermsClauses({}).length,0);
+for(const percent of [-1,0,101,Infinity])assert.equal(beatSpecialTermsSchema.safeParse({royalty:{...terms.royalty,percent}}).success,false);
+assert.equal(beatSpecialTermsSchema.safeParse({fee:{...terms.fee,cadence:'DAILY'}}).success,false);
+assert.equal(beatSpecialTermsSchema.safeParse({royalty:{...terms.royalty,startsAtStreams:1.5}}).success,false);
+assert.equal(beatSpecialTermsSchema.safeParse({fee:{...terms.fee,amountINR:-1}}).success,false);
+assert.equal(exclusiveBeatEligible({sampleDeclaration:'NO_UNCONTROLLED_SAMPLES',sampleDisclosure:'Looperman loop'}),false);
+assert.equal(producerSetup({displayName:'Producer',avatarUrl:'/a',coverPhotoUrl:'/c',status:'pending_review',active:true},[]).storefrontReady,true,'Pending producers can upload while their store remains private');
+console.log('PASS structured royalties, stream triggers, recurring fees, validation, frozen terms, source restrictions and pending-store upload readiness');

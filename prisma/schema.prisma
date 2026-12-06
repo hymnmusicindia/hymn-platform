@@ -2198,6 +2198,7 @@ model Beat {
   generalMonetizationAllowed    Boolean   @default(true) @map("general_monetization_allowed")
   generalCreditRequired         Boolean   @default(true) @map("general_credit_required")
   generalContentIdPolicy        String    @default("NOT_ALLOWED") @map("general_content_id_policy")
+  specialTerms                 Json?     @map("special_terms")
   generalTermDurationMonths     Int?      @map("general_term_duration_months")
   generalTerritory              String    @default("Worldwide") @map("general_territory")
   exclusiveLegalMode            String    @default("EXCLUSIVE_LICENSE") @map("exclusive_legal_mode")

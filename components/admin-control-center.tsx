@@ -682,7 +682,7 @@ export function AdminControlCenter({
   const marketplaceKnownIds=useRef<Set<number>|null>(null);
   const [marketplaceNotice,setMarketplaceNotice]=useState("");
   const [marketplaceUpdated,setMarketplaceUpdated]=useState<string|null>(null);
-  const [marketplaceSection,setMarketplaceSection]=useState("catalogue");
+  const [marketplaceSection,setMarketplaceSection]=useState(routeTab === "producers" ? "producers" : "catalogue");
   const [marketplaceReload,setMarketplaceReload]=useState(0);
   const [marketplaceLoading, setMarketplaceLoading] = useState(false);
   const [reviewingBeatId, setReviewingBeatId] = useState<number | null>(null);
@@ -1098,6 +1098,18 @@ export function AdminControlCenter({
     } finally {
       setCorrectionEmailTrackId(null);
     }
+  }
+
+  function approveProducerStore(producerId: number) {
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/admin/producers/${producerId}/approve`, {method:"POST"});
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error || "Store approval failed.");
+        setProducerManagement(items => items.map(prod => prod.id === producerId ? {...prod,status:data.profile.status,profile:data.profile} : prod));
+        setFeedback("Store approved. Review its beats individually before publication.");
+      } catch(error) { setFeedback(error instanceof Error ? error.message : "Store approval failed."); }
+    });
   }
 
   function updateProducerProfile(producerId: number, form: HTMLFormElement) {
@@ -1652,7 +1664,7 @@ export function AdminControlCenter({
             {key:"status",label:"Storefront",render:producer=><StatusPill label={producer.profile?.status||"Not set up"}/>},
             {key:"sales",label:"Gross sales",value:producer=>producer.grossRevenue||0,render:producer=>formatMoney(producer.grossRevenue)},
             {key:"earnings",label:"Producer earnings",value:producer=>producer.producerEarnings||0,render:producer=>formatMoney(producer.producerEarnings)},
-            {key:"open",label:"Inspect",render:producer=><div className="record-actions"><button className="btn-outline" onClick={()=>setSelectedProducerId(producer.id)}>Storefront details</button><a className="btn-outline" href={`/admin?tab=users&userId=${producer.id}`}>User workspace</a></div>}
+            {key:"open",label:"Inspect",render:producer=><div className="record-actions"><button className="btn-outline" onClick={()=>setSelectedProducerId(producer.id)}>Storefront details</button>{producer.status === "pending_review" && hasPermission("users.manage") && <button className="btn-primary" disabled={isPending} onClick={()=>approveProducerStore(producer.id)}>Approve store</button>}<a className="btn-outline" href={`/admin?tab=users&userId=${producer.id}`}>User workspace</a></div>}
           ]}/>
 
 

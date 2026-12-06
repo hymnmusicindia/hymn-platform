@@ -70,6 +70,9 @@ export async function POST(request: Request) {
     let sampleDisclosure = String(formData.get("sampleDisclosure") || "").trim();
     const evidence = formData.get('sampleLicenseEvidence');
     if (sampleDeclaration !== 'NO_UNCONTROLLED_SAMPLES' && (!(evidence instanceof File) || !evidence.size || evidence.type !== 'application/pdf' || evidence.size > 10 * 1024 * 1024)) return NextResponse.json({error:'Upload a sample licence or certificate as a PDF (up to 10 MB).'},{status:400});
+    if (evidence instanceof File && evidence.size && (evidence.type !== 'application/pdf' || evidence.size > 10 * 1024 * 1024)) return NextResponse.json({error:'Authorization evidence must be a PDF up to 10 MB.'},{status:400});
+    const authorizationRequired = formData.get('authorizationRequired') === 'yes';
+    if (authorizationRequired && formData.get('authorizationConfirmed') !== 'on') return NextResponse.json({error:'Attest that all required contributor and rights-holder authorizations have been obtained.'},{status:400});
     if(formData.get('masterContentConfirmed')!=='on')return NextResponse.json({error:'Listen to the selected master and confirm it is the beat named in this submission.'},{status:400});
     if (formData.get('sampleRightsConfirmed') !== 'on') return NextResponse.json({error:'Confirm the sample rights declaration before submitting.'},{status:400});
     if (!title || !genre || !mood || !Number.isFinite(bpm) || bpm < 40 || bpm > 300 || !Number.isFinite(generalPrice) || !Number.isFinite(stemPrice) || !Number.isFinite(exclusivePrice) || (sampleDeclaration==="NO_UNCONTROLLED_SAMPLES"&&exclusivePrice <= Math.max(generalPrice, stemPrice)) || !(file instanceof File)) {
@@ -114,7 +117,7 @@ export async function POST(request: Request) {
       enabled: false
     });
     createdBeatId = beatDraft.id;
-    if (sampleDeclaration !== 'NO_UNCONTROLLED_SAMPLES' && evidence instanceof File) {
+    if (evidence instanceof File && evidence.size) {
       const evidenceBytes=Buffer.from(await evidence.arrayBuffer());if(evidenceBytes.subarray(0,5).toString()!=="%PDF-")throw Error("Choose a genuine sample certificate PDF.");
       const stored = await localPrivateStorage.upload({ownerUserId:result.user.id,assetType:'private_ownership_proof',fileName:evidence.name,mimeType:'application/pdf',bytes:evidenceBytes});
       privateEvidenceAssetId = stored.id;
@@ -140,7 +143,7 @@ export async function POST(request: Request) {
     if (!beat) throw new Error("The beat draft could not be finalized. No incomplete beat was kept.");
     finalized = true;
     await prepareBeatWaveforms(beat.id).catch(() => console.error("Beat waveform preparation deferred", { beatId: beat.id }));
-    await prisma.auditLog.create({data:{actorId:result.user.id,actorType:'user',entity:'beat',entityId:String(beat.id),action:'beat.sample_rights_declared',metadata:{sampleDeclaration,sampleDisclosure,statement:'I confirm my declaration is accurate and that any stated licence covers my use and the rights offered to buyers. I will provide licence evidence on request.'}}});
+    await prisma.auditLog.create({data:{actorId:result.user.id,actorType:'user',entity:'beat',entityId:String(beat.id),action:'beat.sample_rights_declared',metadata:{authorizationRequired,authorizationConfirmed:formData.get('authorizationConfirmed')==='on',evidenceAssetId:privateEvidenceAssetId,sampleDeclaration,sampleDisclosure,statement:'I confirm my declaration is accurate and that any stated licence covers my use and the rights offered to buyers. I will provide licence evidence on request.'}}});
 
     await prisma.auditLog.create({data:{actorId:result.user.id,actorType:"user",entity:"beat",entityId:String(beat.id),action:"beat.master_content_confirmed",metadata:{beatTitle:title,checksum:privateAudio.checksum,assetId:privateAudio.id,statement:"Producer confirms listening to the uploaded master and matching it to the submitted beat title."}}});
     const readiness = validateBeatReadiness({ title, bpm, genre, mood, keySignature, price, generalPrice, stemPrice, exclusivePrice, sampleDeclaration, sampleDisclosure, audioUrl: privateAudio.downloadPath, artworkUrl });

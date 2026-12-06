@@ -2,6 +2,7 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/access";
+import { createAdminTaskOnce } from "@/lib/task-queue";
 import { prisma } from "@/lib/prisma";
 import { saveUploadedFile } from "@/lib/storage";
 import { ensureClaimedContributorParty } from "@/lib/contributor-identity";
@@ -47,10 +48,11 @@ export async function PATCH(request: Request) {
     }
     const profile = await prisma.producerProfile.upsert({
       where: { userId: result.user.id },
-      create: { userId: result.user.id, contributorPartyId: contributorParty.id, slug: slugify(displayName, result.user.id), displayName, bio: String(input.bio ?? ""), specialty: tags.join(", ") || "Music producer", coverPhotoUrl: input.coverPhotoUrl ? String(input.coverPhotoUrl) : null, avatarUrl: input.avatarUrl ? String(input.avatarUrl) : null, instagramUrl: input.instagramUrl ? String(input.instagramUrl) : null, youtubeUrl: input.youtubeUrl ? String(input.youtubeUrl) : null, spotifyUrl: input.spotifyUrl ? String(input.spotifyUrl) : null, websiteUrl: input.websiteUrl ? String(input.websiteUrl) : null, location: input.location ? String(input.location) : null, tags, status: "active", active: true },
-      update: { contributorPartyId: contributorParty.id, displayName, bio: String(input.bio ?? ""), specialty: tags.join(", ") || "Music producer", ...(input.coverPhotoUrl ? { coverPhotoUrl: String(input.coverPhotoUrl) } : {}), ...(input.avatarUrl ? { avatarUrl: String(input.avatarUrl) } : {}), instagramUrl: input.instagramUrl ? String(input.instagramUrl) : null, youtubeUrl: input.youtubeUrl ? String(input.youtubeUrl) : null, spotifyUrl: input.spotifyUrl ? String(input.spotifyUrl) : null, websiteUrl: input.websiteUrl ? String(input.websiteUrl) : null, location: input.location ? String(input.location) : null, tags, status: "active", active: true }
+      create: { userId: result.user.id, contributorPartyId: contributorParty.id, slug: slugify(displayName, result.user.id), displayName, bio: String(input.bio ?? ""), specialty: tags.join(", ") || "Music producer", coverPhotoUrl: input.coverPhotoUrl ? String(input.coverPhotoUrl) : null, avatarUrl: input.avatarUrl ? String(input.avatarUrl) : null, instagramUrl: input.instagramUrl ? String(input.instagramUrl) : null, youtubeUrl: input.youtubeUrl ? String(input.youtubeUrl) : null, spotifyUrl: input.spotifyUrl ? String(input.spotifyUrl) : null, websiteUrl: input.websiteUrl ? String(input.websiteUrl) : null, location: input.location ? String(input.location) : null, tags, status: "pending_review", active: true },
+      update: { contributorPartyId: contributorParty.id, displayName, bio: String(input.bio ?? ""), specialty: tags.join(", ") || "Music producer", ...(input.coverPhotoUrl ? { coverPhotoUrl: String(input.coverPhotoUrl) } : {}), ...(input.avatarUrl ? { avatarUrl: String(input.avatarUrl) } : {}), instagramUrl: input.instagramUrl ? String(input.instagramUrl) : null, youtubeUrl: input.youtubeUrl ? String(input.youtubeUrl) : null, spotifyUrl: input.spotifyUrl ? String(input.spotifyUrl) : null, websiteUrl: input.websiteUrl ? String(input.websiteUrl) : null, location: input.location ? String(input.location) : null, tags, status: existing?.status === "active" ? "active" : "pending_review", active: true }
     });
     await prisma.auditLog.create({ data: { actorId: result.user.id, action: "PRODUCER_PROFILE_UPDATED", entity: "producer_profile", entityId: String(profile.id), metadata: { userId: result.user.id } } });
+    if (profile.status === "pending_review") await createAdminTaskOnce({ eventKey: `producer:${result.user.id}:store:review`, type: "Producer Store Review", priority: "normal", title: `Review producer store: ${displayName}`, body: "Review the producer identity, storefront and submitted beats before approval.", href: "/admin?tab=producers", entityType: "producer", entityId: result.user.id });
     return NextResponse.json({ success: true, profile });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not update producer profile." }, { status: 400 });

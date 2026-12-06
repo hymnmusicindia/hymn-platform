@@ -529,6 +529,7 @@ export interface Beat {
   generalMonetizationAllowed?: boolean;
   generalCreditRequired?: boolean;
   generalContentIdPolicy?: string;
+  specialTerms?: import("./beat-special-terms").BeatSpecialTerms | null;
   generalTermDurationMonths?: number | null;
   generalTerritory?: string;
   exclusiveLegalMode?: "EXCLUSIVE_LICENSE" | "RIGHTS_ASSIGNMENT";

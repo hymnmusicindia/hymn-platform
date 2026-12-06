@@ -13,6 +13,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (body.decision !== "approved" && body.decision !== "changes_requested") return NextResponse.json({ error: "Choose approved or changes_requested." }, { status: 400 });
   const beat = await prisma.beat.findUnique({ where: { id }, include: { audio: true, artwork: true } });
   if (!beat) return NextResponse.json({ error: "Beat not found." }, { status: 404 });
+  if (body.decision === "approved") {
+    const profile = await prisma.producerProfile.findUnique({where:{userId:beat.userId}});
+    if (!profile?.active || profile.status !== "active") return NextResponse.json({error:"Approve the producer storefront before approving its beats."},{status:409});
+  }
   const readiness = validateBeatReadiness({ ...beat, price: beat.priceCents / 100, generalPrice: beat.generalPriceCents / 100, exclusivePrice: beat.exclusivePriceCents / 100, audioUrl: beat.audio?.publicUrl ?? undefined, artworkUrl: beat.artwork?.publicUrl ?? undefined });
   if (body.decision === "approved" && !readiness.ready) return NextResponse.json({ error: "Incomplete beat cannot be approved.", readiness }, { status: 400 });
   if(body.decision==='approved' && beat.sampleDeclaration==='LICENSED_SAMPLES' && !await prisma.storedAsset.count({where:{entityType:'BEAT',entityId:String(id),category:'BEAT_SAMPLE_LICENSE',ownerUserId:beat.userId,assetType:'private_ownership_proof',deletedAt:null}})) return NextResponse.json({error:'A private sample licence or certificate is required before approval.'},{status:400});

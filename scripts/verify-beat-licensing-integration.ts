@@ -20,25 +20,29 @@ async function main(){
  assert.equal(customerTab(new URLSearchParams('tab=purchases')),'purchases');
  assert.equal(customerTab(new URLSearchParams('module=splits')),'collaborators');
  // Exercise the deployed additive migration, including compatibility with existing rows.
+ await prisma.$executeRawUnsafe('ALTER TABLE beats DROP COLUMN special_terms');
+ await prisma.$executeRawUnsafe(await readFile('prisma/migrations/20261207120000_beat_special_terms/migration.sql','utf8'));
  await prisma.$executeRawUnsafe('ALTER TABLE checkout_order_items DROP COLUMN license_terms_snapshot');
  await prisma.$executeRawUnsafe(await readFile('prisma/migrations/20261029150000_checkout_licence_snapshot/migration.sql','utf8'));
  const stamp=Date.now();
  const producer=await prisma.user.create({data:{name:'Licence Producer',email:`producer-${stamp}@example.test`,googleId:`p-${stamp}`,role:'PRODUCER',status:'ACTIVE'}});
+ await prisma.producerProfile.create({data:{userId:producer.id,slug:`licence-producer-${stamp}`,displayName:'Licence Producer',bio:'',specialty:'Hip Hop',avatarUrl:'/avatar.jpg',coverPhotoUrl:'/cover.jpg',active:true,status:'active'}});
  const buyer=await prisma.user.create({data:{name:'Licence Buyer',email:`buyer-${stamp}@example.test`,googleId:`b-${stamp}`,status:'ACTIVE'}});
  const outsider=await prisma.user.create({data:{name:'Other Buyer',email:`other-${stamp}@example.test`,googleId:`o-${stamp}`,status:'ACTIVE'}});
  await prisma.artistCard.create({data:{userId:buyer.id,artistName:'Unconfirmed Profile'}});
- const beat=await prisma.beat.create({data:{userId:producer.id,title:'Frozen Terms',bpm:100,genre:'Hip Hop',mood:'Chill',keySignature:'C Minor',priceCents:30000,generalPriceCents:20000,mp3PriceCents:10000,exclusivePriceCents:100000,enabled:true,status:'PUBLISHED',generalStreamingLimit:25000,generalVideoLimit:2,generalTermDurationMonths:12,sampleDeclaration:'NO_UNCONTROLLED_SAMPLES'}});
+ const beat=await prisma.beat.create({data:{userId:producer.id,title:'Frozen Terms',bpm:100,genre:'Hip Hop',mood:'Chill',keySignature:'C Minor',priceCents:30000,generalPriceCents:20000,mp3PriceCents:10000,exclusivePriceCents:100000,enabled:true,status:'PUBLISHED',generalStreamingLimit:25000,generalVideoLimit:2,generalTermDurationMonths:12,sampleDeclaration:'NO_UNCONTROLLED_SAMPLES',specialTerms:{royalty:{percent:5,basis:'NET_RECEIPTS',startsAtStreams:30000,accounting:'QUARTERLY',recoupmentCapINR:0}}}});
  const wav=fixtureWav();
  const master=await localPrivateStorage.upload({ownerUserId:producer.id,beatId:beat.id,assetType:'private_beat_deliverable',fileName:'Frozen Terms.wav',mimeType:'audio/wav',bytes:wav});
  const order=await createOrder({buyerDetails:{legalName:"Confirmed Legal Name",artistName:"Stage Name",phone:"+91 9876543210",acceptedTerms:true},userId:buyer.id,amount:200,originalPrice:200,finalAmount:200,razorpayOrderId:`licence-${stamp}`,paymentStatus:'created',items:[{beatId:beat.id,licenseType:'wav',price:200}]});
  const item=await prisma.checkoutOrderItem.findFirstOrThrow({where:{orderId:order!.id}});
  assert.equal((item.licenseTermsSnapshot as any).rights.streamingLimit,25000);
- await prisma.beat.update({where:{id:beat.id},data:{generalStreamingLimit:10,generalVideoLimit:0,title:'New catalogue title'}});
+ await prisma.beat.update({where:{id:beat.id},data:{generalStreamingLimit:10,generalVideoLimit:0,title:'New catalogue title',specialTerms:{royalty:{percent:25,basis:'NET_PROFIT',startsAtStreams:50000,accounting:'ANNUAL',recoupmentCapINR:1000}}}});
  await completeCheckoutOrder(order!.razorpayOrderId,`fixture-payment-${stamp}`);
  const purchase=await prisma.beatPurchase.findUniqueOrThrow({where:{checkoutOrderItemId:item.id}});
  assert.equal((purchase.licenseTermsSnapshot as any).rights.streamingLimit,25000,'Fulfilment must use checkout terms, not edited catalogue terms');
  await generateBeatLicense(purchase.id,buyer.id);
  const agreement=await getBeatLicenceAgreement(purchase.id,buyer.id);
+ assert(agreement.clauses.some(c=>c.title==='Additional producer royalty'&&c.body.includes('5%')&&c.body.includes('30,000')),'Purchase must freeze commercial terms from checkout');
  const detail=await getBeatPurchaseDetails(purchase.id,buyer.id);
  assert.equal(detail?.title,'Frozen Terms');assert.equal(detail?.pdfReady,true);assert.equal(detail?.fileReady,true);
  assert.equal(await getBeatPurchaseDetails(purchase.id,outsider.id),null,'Standalone purchase details must not expose another account');
@@ -91,6 +95,12 @@ async function main(){
  await prisma.beatPurchase.update({where:{id:purchase.id},data:{hasAccess:true}});
  const unissued=await prisma.beatPurchase.create({data:{userId:outsider.id,beatId:beat.id,licenseType:'mp3'}});
  await assert.rejects(()=>getPublicBeatLicenceAgreement(unissued.id),/not found/,'Do not manufacture a public grant from an account artist profile.');
+ const legacySnapshot={...(purchase.licenseTermsSnapshot as any),rights:{...(purchase.licenseTermsSnapshot as any).rights}};
+ delete legacySnapshot.rights.specialTerms;
+ legacySnapshot.clauses=legacySnapshot.clauses.filter((c:any)=>!['Additional producer royalty','Additional contractual fee','Accounting, audit and administration'].includes(c.title));
+ await prisma.beatPurchase.update({where:{id:purchase.id},data:{licenseTermsSnapshot:legacySnapshot}});
+ assert(!(await getBeatLicenceAgreement(purchase.id,buyer.id)).clauses.some(c=>c.title==='Additional producer royalty'),'Legacy issued grants never acquire new catalogue obligations');
+ await prisma.beatPurchase.update({where:{id:purchase.id},data:{licenseTermsSnapshot:purchase.licenseTermsSnapshot as any}});
  // A producer sample certificate is frozen into the purchased licence and never public.
  const certificate=await PDFDocument.create();certificate.addPage().drawText('Sample licence certificate');
  const proof=await localPrivateStorage.upload({ownerUserId:producer.id,assetType:'private_ownership_proof',fileName:'splice-certificate.pdf',mimeType:'application/pdf',bytes:Buffer.from(await certificate.save())});
@@ -103,6 +113,10 @@ async function main(){
  await completeCheckoutOrder(sampledOrder!.razorpayOrderId,'sampled-payment-'+stamp);
  const sampledItem=await prisma.checkoutOrderItem.findFirstOrThrow({where:{orderId:sampledOrder!.id}}),sampledPurchase=await prisma.beatPurchase.findUniqueOrThrow({where:{checkoutOrderItemId:sampledItem.id}});
  await generateBeatLicense(sampledPurchase.id,buyer.id);
+ const sampledAgreement=await getBeatLicenceAgreement(sampledPurchase.id,buyer.id);
+ assert.equal(sampledAgreement.authorizationEvidence[0]?.href,`/api/beat-purchases/${sampledPurchase.id}/sample-license?asset=${proof.id}`);
+ const sampledPdf=await PDFDocument.load((await readPublicBeatLicencePdf(sampledPurchase.id)).bytes);
+ assert(sampledPdf.getPages().some(page=>(page.node.Annots()?.size()??0)>0),'PDF contains clickable authorization links');
  assert.deepEqual((await purchasedSampleAgreements(sampledPurchase.id,buyer.id)).map(a=>a.id),[proof.id]);
  assert.equal((await readPurchasedSampleAgreement(sampledPurchase.id,buyer.id,proof.id)).bytes.subarray(0,4).toString(),'%PDF');
  assert.deepEqual(await purchasedSampleAgreements(sampledPurchase.id,outsider.id),[]);

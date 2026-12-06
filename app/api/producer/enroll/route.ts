@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { POLICY_VERSION } from "@/lib/policy-content";
 import { z } from "zod";
 import { requireUser } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
       update: {},
     });
     await updateUserRole(result.user.id, "producer");
-    await prisma.auditLog.create({ data: { actorId: result.user.id, action: "PRODUCER_SELF_ENROLLED", entity: "users", entityId: String(result.user.id), metadata: { producerName: input.producerName, genre: input.genre, policy: "producer-terms", policyVersion: "2026-09-30", rightsConfirmed: true, ageConfirmed: true } } });
+    await prisma.auditLog.create({ data: { actorId: result.user.id, action: "PRODUCER_SELF_ENROLLED", entity: "users", entityId: String(result.user.id), metadata: { producerName: input.producerName, genre: input.genre, policy: "producer-terms", policyVersion: POLICY_VERSION, rightsConfirmed: true, ageConfirmed: true } } });
     await prisma.notification.create({ data: { userId: result.user.id, title: "Your producer workspace is ready", body: "Complete your storefront and submit your first original beat for catalog review.", type: "account", href: "/producer/dashboard", actionLabel: "Open producer workspace" } });
     return NextResponse.json({ ok: true, href: "/producer/dashboard" });
   } catch (error) {

@@ -1,5 +1,6 @@
 import { beatBuyerDetailsSchema } from "./beat-buyer-details";
 import { z } from "zod";
+import { beatSpecialTermsSchema } from "./beat-special-terms";
 import { BEAT_KEYS, normalizeBeatKey, normalizeBeatMoods, splitBeatMoods } from '@/lib/beat-metadata';
 import { getContentIdEligibility } from "@/lib/content-id-eligibility";
 import { normalizeReleaseText, safeReleaseText, parseReleaseDate, validIsrc, validReleaseBarcode } from "@/lib/release-input-rules";
@@ -331,6 +332,7 @@ export const adminStatusSchema = z.object({
 });
 
 export const beatMutationSchema = z.object({
+  specialTerms: beatSpecialTermsSchema.nullable().optional(),
   generalMaxCommercialReleases: z.coerce.number().int().min(1).max(2147483647).optional(),
   generalStreamingLimit: z.coerce.number().int().min(1).max(2147483647).nullable().optional(),
   generalVideoLimit: z.coerce.number().int().min(0).max(2147483647).nullable().optional(),

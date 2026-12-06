@@ -1,7 +1,7 @@
 import {agreementIdentity,assertPurchaseIdentity,assertLicenceAsset,verifyAgreementBytes} from "./beat-delivery-identity";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, PDFFont, PDFPage, PDFName, PDFString, StandardFonts, rgb } from "pdf-lib";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { localPrivateStorage } from "@/lib/private-storage";
@@ -18,6 +18,7 @@ export type BeatLicenceAgreement = {
   purchaseId: number; licenceNumber: string; version: string; licenceType: string; licenceLabel: string; exclusive: boolean;
   beatTitle: string; buyerLegalName: string; artistName: string; buyerEmail: string; producerName: string; producerLegalName?: string | null;
   purchasedAt: string; price: string; rights: Array<{ label: string; value: string }>; clauses: Array<{ title: string; body: string }>;
+  authorizationEvidence: Array<{id:number;href:string}>;
   pdfUrl: string | null; releaseId: number | null; studioOrder: { publicId: string; status: string } | null;
 };
 
@@ -58,7 +59,7 @@ function buildSnapshot(purchase: Awaited<ReturnType<typeof sourceForPurchase>>, 
     producer: { ...producer, partyId: producer.partyId ?? purchase.beat.producerParty?.publicId ?? null, creditedName: stringValue(producer.creditedName, purchase.beat.producerParty?.professionalName ?? purchase.beat.user.name), legalName: stringValue(producer.legalName, purchase.beat.producerParty?.legalName ?? "") || null },
     purchaseDate: stringValue(existing.purchaseDate, purchase.purchasedAt.toISOString()), currency: stringValue(existing.currency, "INR"),
     price: existing.price ?? (purchase.checkoutOrderItem ? Number(purchase.checkoutOrderItem.price) : null), legalMode: stringValue(existing.legalMode, exclusive ? "EXCLUSIVE_LICENSE" : "NON_EXCLUSIVE_LICENSE"),
-    rights: exclusive ? { commercialUse: true, exclusiveUse: true, copyrightAssigned: existing.legalMode === "RIGHTS_ASSIGNMENT", contentIdPolicy: stringValue(rights.contentIdPolicy, purchase.beat.sampleDeclaration==="NO_UNCONTROLLED_SAMPLES"?"ALLOWED":"NOT_ALLOWED"), includesWav: true, includesStems: true, ...rights } : { ...beatUsageRights(purchase.beat), includesMp3: licenceType === "mp3", includesWav: licenceType === "wav", includesStems: licenceType === "stems", ...rights },
+    rights: exclusive ? { specialTerms: Object.keys(existing).length ? null : purchase.beat.specialTerms ?? null, commercialUse: true, exclusiveUse: true, copyrightAssigned: existing.legalMode === "RIGHTS_ASSIGNMENT", contentIdPolicy: stringValue(rights.contentIdPolicy, purchase.beat.sampleDeclaration==="NO_UNCONTROLLED_SAMPLES"?"ALLOWED":"NOT_ALLOWED"), includesWav: true, includesStems: true, ...rights } : { ...beatUsageRights(purchase.beat), specialTerms: Object.keys(existing).length ? null : purchase.beat.specialTerms ?? null, includesMp3: licenceType === "mp3", includesWav: licenceType === "wav", includesStems: licenceType === "stems", ...rights },
     restrictions: { samplesSubjectToProducerDisclosure: true, priorGeneralLicensesRemainValid: true, ...record(existing.restrictions) }
   };
   return {...next, ...(Array.isArray(existing.clauses) ? {} : {clauses:next.version === BEAT_LICENCE_VERSION ? licenceClauses(exclusive,next.producer.creditedName,next.rights) : agreementClauses(exclusive,next.producer.creditedName,next.buyer.artistName)})};
@@ -86,6 +87,7 @@ function agreementFrom(purchase: Awaited<ReturnType<typeof sourceForPurchase>>, 
   return { purchaseId: purchase.id, licenceNumber: `HYMN-BL-${String(purchase.id).padStart(7, "0")}`, version: stringValue(snapshot.version, purchase.licenseVersion ?? BEAT_LICENCE_VERSION), licenceType, licenceLabel: beatLicenseLabel(licenceType), exclusive,
     beatTitle: stringValue(beat.title, purchase.beat.title), buyerLegalName: stringValue(buyer.legalName, purchase.user.name), artistName, buyerEmail: stringValue(buyer.email,purchase.user.email),
     producerName, producerLegalName: stringValue(producer.legalName) || null, purchasedAt: stringValue(snapshot.purchaseDate, purchase.purchasedAt.toISOString()), price,
+    authorizationEvidence: (Array.isArray(snapshot.sampleEvidenceIds) ? snapshot.sampleEvidenceIds : []).filter((id): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0).map(id=>({id,href:`/api/beat-purchases/${purchase.id}/sample-license?asset=${id}`})),
     rights: rightsRows, clauses: Array.isArray(snapshot.clauses) ? snapshot.clauses as LicenceClause[] : agreementClauses(exclusive, producerName, artistName), pdfUrl: purchase.licenseUrl ? `/api/beat-purchases/${purchase.id}/license` : null,
     releaseId: purchase.releaseId, studioOrder: purchase.studioOrders[0] ? { publicId: purchase.studioOrders[0].publicId, status: purchase.studioOrders[0].status } : null };
 }
@@ -138,9 +140,23 @@ async function buildAgreementPdf(agreement: BeatLicenceAgreement,identity:string
   const text = (value: string, options: { size?: number; font?: PDFFont; color?: ReturnType<typeof rgb>; gap?: number; indent?: number } = {}) => { const size = options.size ?? 10; const usedFont = options.font ?? regular; const indent = options.indent ?? 0; const lines = wrap(value, usedFont, size, 505 - indent); ensure(lines.length * (size + 4) + (options.gap ?? 8)); for (const line of lines) { page.drawText(line, { x: 45 + indent, y, size, font: usedFont, color: options.color ?? rgb(0.13, 0.14, 0.16) }); y -= size + 4; } y -= options.gap ?? 8; };
   newPage(); text(agreement.licenceLabel, { size: 24, font: bold, gap: 4 }); text(`For "${agreement.beatTitle}"`, { size: 13, color: rgb(0.35, 0.37, 0.42), gap: 18 });
   const details = [["LICENSEE / LEGAL NAME", agreement.buyerLegalName], ["ARTIST NAME", agreement.artistName], ["LICENSOR / PRODUCER", agreement.producerName], ["ISSUED", new Date(agreement.purchasedAt).toLocaleDateString("en-IN")], ["PURCHASE", agreement.price], ["VERSION", agreement.version]];
-  for (const [label, value] of details) { ensure(32); page.drawText(label, { x: 45, y, size: 7, font: bold, color: rgb(0.43, 0.45, 0.5) }); page.drawText(ascii(value), { x: 220, y, size: 10, font: bold, color: rgb(0.1, 0.11, 0.13) }); y -= 25; }
+  for (const [label, value] of details) { const detailLines=wrap(value,bold,10,325); ensure(Math.max(32,detailLines.length*14+12)); page.drawText(label, { x: 45, y, size: 7, font: bold, color: rgb(0.43, 0.45, 0.5) }); for(const [index,line] of detailLines.entries())page.drawText(line, { x: 220, y:y-index*14, size: 10, font: bold, color: rgb(0.1, 0.11, 0.13) }); y -= Math.max(25,detailLines.length*14+10); }
   y -= 8; text("RIGHTS SUMMARY", { size: 11, font: bold, gap: 10 }); for (const row of agreement.rights) { ensure(25); page.drawRectangle({ x: 45, y: y - 7, width: 505, height: 24, color: rgb(0.96, 0.965, 0.975) }); page.drawText(ascii(row.label), { x: 55, y, size: 8, font: bold, color: rgb(0.32, 0.34, 0.4) }); page.drawText(ascii(row.value), { x: 250, y, size: 8, font: regular, color: rgb(0.1, 0.11, 0.13) }); y -= 29; }
   y -= 10; text("AGREEMENT TERMS", { size: 11, font: bold, gap: 12 }); agreement.clauses.forEach((clause, index) => { text(`${index + 1}. ${clause.title}`, { size: 10, font: bold, gap: 3 }); text(clause.body, { size: 9, gap: 12, indent: 12 }); });
+  if (agreement.authorizationEvidence.length) {
+    ensure(70); text("AUTHORIZATION EVIDENCE", {size:11,font:bold,gap:10});
+    text("Producer-supplied rights documents. Sign in as the licensed buyer to access; these documents do not expand the licence grant.", {size:9,gap:10});
+    for (const [index,evidence] of agreement.authorizationEvidence.entries()) {
+      ensure(28);
+      const label = `Open authorization / sample licence ${index+1}`;
+      const linkY = y;
+      text(label,{size:9,color:rgb(0.15,0.25,0.65),gap:10});
+      const annotation=pdf.context.obj({Type:'Annot',Subtype:'Link',Rect:[45,linkY-3,45+regular.widthOfTextAtSize(label,9),linkY+11],Border:[0,0,0],A:{Type:'Action',S:'URI',URI:PDFString.of(emailAppUrl(evidence.href))}});
+      const ref=pdf.context.register(annotation);
+      const annotations=page.node.Annots();
+      if(annotations)annotations.push(ref);else page.node.set(PDFName.of('Annots'),pdf.context.obj([ref]));
+    }
+  }
   ensure(80); y -= 8; page.drawLine({ start: { x: 45, y }, end: { x: 550, y }, thickness: 0.7, color: rgb(0.75, 0.77, 0.8) }); y -= 22; text("Electronically issued by HYMN Music. Keep this document with the related purchase, studio project and release records.", { size: 8, color: rgb(0.4, 0.42, 0.46), gap: 4 }); text(`Verification reference: ${agreement.licenceNumber} | Purchase ${agreement.purchaseId}`, { size: 8, font: bold });
   const pages = pdf.getPages(); pages.forEach((item, index) => item.drawText(`HYMN Music | ${agreement.licenceNumber} | Page ${index + 1} of ${pages.length}`, { x: 45, y: 25, size: 7, font: regular, color: rgb(0.5, 0.52, 0.56) })); return Buffer.from(await pdf.save());
 }

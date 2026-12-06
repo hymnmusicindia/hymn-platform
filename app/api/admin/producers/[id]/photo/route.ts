@@ -43,7 +43,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         bio: "",
         specialty: "Music producer",
         avatarUrl,
-        status: "active",
+        status: "pending_setup",
         active: true
       },
       update: {

@@ -31,7 +31,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const avatarUrl = avatar instanceof File && avatar.size ? await saveUploadedFile(avatar, "producers/avatars", "image") : undefined;
     const coverPhotoUrl = coverPhoto instanceof File && coverPhoto.size ? await saveUploadedFile(coverPhoto, "producers/covers", "image") : undefined;
     const storefrontComplete = Boolean((avatarUrl || user.producerProfile?.avatarUrl) && (coverPhotoUrl || user.producerProfile?.coverPhotoUrl));
-    const nextStatus = ["suspended", "disabled"].includes(user.producerProfile?.status || "") ? user.producerProfile!.status : storefrontComplete ? "active" : "pending_setup";
+    const nextStatus = ["suspended", "disabled"].includes(user.producerProfile?.status || "") ? user.producerProfile!.status : storefrontComplete ? (user.producerProfile?.status === "active" ? "active" : "pending_review") : "pending_setup";
     const contributorParty = await ensureClaimedContributorParty(producerId, displayName);
     const profile = await prisma.producerProfile.upsert({
       where: { userId: producerId },
@@ -44,7 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         specialty: "Music producer",
         avatarUrl: avatarUrl ?? null,
         coverPhotoUrl: coverPhotoUrl ?? null,
-        status: avatarUrl && coverPhotoUrl ? "active" : "pending_setup",
+        status: avatarUrl && coverPhotoUrl ? "pending_review" : "pending_setup",
         active: true,
       },
       update: {

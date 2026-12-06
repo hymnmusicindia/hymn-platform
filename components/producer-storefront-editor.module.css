@@ -2,3 +2,4 @@
 
 .storefrontLink { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-top:12px; padding:10px 0; border-top:1px solid var(--border); color:var(--text); font-size:12px; overflow-wrap:anywhere; }
 .storefrontLink span { color:var(--text-muted); font-size:11px; }
+.previewStatus{display:inline-flex;margin-top:14px;padding:6px 9px;border-radius:7px;background:var(--bg-soft);color:var(--text-muted);font-size:10px;line-height:1.5}.preview{box-shadow:0 22px 64px #00000012}.cover{height:170px}.cover>span{backdrop-filter:blur(14px);border:1px solid var(--border)}.previewBody{padding-bottom:24px}.placeholder{background:linear-gradient(120deg,var(--bg-soft),transparent);margin:18px 0}
