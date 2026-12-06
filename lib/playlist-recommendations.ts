@@ -6,7 +6,7 @@ const themes: Record<string, { tags: string[]; reason: string; image: string }> 
   'ungatekept-gems': { tags: ['hip hop','hip-hop','rap','experimental','electronic'], reason: 'Explore discovery-led listening', image: '4' },
   'fresh-releases': { tags: ['pop','dance','single'], reason: 'Explore a new-release showcase', image: '3' },
 };
-export function recommendPlaylists(listings: RecommendationListing[], context: RecommendationContext) {
+export function recommendPlaylists(listings: RecommendationListing[], context: RecommendationContext, options: { requireMatch?: boolean } = {}) {
   const genre = (context.genre || '').toLowerCase();
   const mood = (context.mood || '').toLowerCase();
   const type = (context.releaseType || '').toLowerCase();
@@ -18,5 +18,5 @@ export function recommendPlaylists(listings: RecommendationListing[], context: R
     const moodMatch = theme?.tags.some(tag => mood.includes(tag));
     const typeMatch = theme?.tags.includes(type) && Boolean(type);
     return { ...listing, image: theme?.image || null, reason: declaredMatch ? `Listed for ${context.genre}` : theme?.reason || 'Explore this curator’s playlist', score: (declaredMatch ? 6 : 0) + (genreMatch ? 3 : 0) + (moodMatch ? 4 : 0) + (typeMatch ? 1 : 0) };
-  }).sort((a,b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0,2).map(({ score: _score, ...row }) => row);
+  }).filter(row => !options.requireMatch || row.score > 0).sort((a,b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0,2).map(({ score: _score, ...row }) => row);
 }

@@ -25,6 +25,7 @@ async function main() {
     // This URL belongs only to the newly created fixture database above.
     await run(["node_modules/prisma/build/index.js", "db", "push", "--schema", "prisma/schema.prisma", "--skip-generate", "--accept-data-loss"]);
     await run(["--conditions=react-server", "--import", "tsx", "scripts/verify-playlist-reviews-integration.ts"]);
+    await run(["--conditions=react-server", "--import", "tsx", "scripts/verify-release-playlist-recommendations.ts"]);
     if(process.argv.includes("--workspace"))await run(["--conditions=react-server", "--import", "tsx", "scripts/verify-playlist-review-drafts.ts"]);
   } finally {
     if (process.platform === "win32") await run(["-D", databaseDir, "-m", "fast", "-w", "stop"], path.resolve("node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe")); else await pg.stop();

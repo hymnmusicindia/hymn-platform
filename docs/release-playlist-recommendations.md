@@ -1,0 +1,27 @@
+# Submission playlist recommendations
+
+The existing quarter-hour `release-emails` worker now offers an optional follow-up after a submission receipt has been sent and the release is eligible for the HYMN playlist-review catalogue. It does not change the submission transaction, transactional outbox, distribution state, checkout or payment logic. A seven-day receipt window and the 6 December 2026 IST launch cutoff prevent a campaign to old submissions. No additional scheduler or polling interval is introduced.
+
+## Eligibility and content
+
+- Only active accounts, unarchived catalogue-eligible releases with tracks, and recipients without a recorded promotional opt-out qualify. Missing/withdrawn/rejected/draft releases do not.
+- Recorded playlist selections, a release/track-bound review checkout audit, or an existing review request for a release track suppress recommendations, including unpaid selections. Selection and opt-out checks run again after claiming a pending email and before SMTP. Recipient and owner changes cancel a queued email.
+- Recommendations reuse genre/mood/format ranking, requiring a positive match and an existing cover. Only approved HYMN playlists with available review capacity are offered. Full queues are omitted. The price uses the same verified-HYMN-track fee function as checkout; the minimum is calculated from the actual suggestions, never a hard-coded marketing claim. Current HYMN reviews are ₹50 per track.
+- HTML uses the shared HYMN logo/header and layout, individual cover/name/price cards, signed-in playlist/release deep links, plain-text fallback and a signed promotional unsubscribe link. The recommendation is labelled promotional rather than transactional. An optional contextual link suggests beats or Studio for a future record.
+- Copy describes potential listener discovery and organic growth without promising streams, placement or results. Fees pay for listening and feedback. No invented urgency, scarcity, endorsements or user-performance claims are used.
+
+## Delivery and recovery
+
+`release:{releaseId}:release_playlist_recommendations:email` is unique in `EmailLog`. There is one recommendation per release; repeated and concurrent workers cannot independently claim the same pending row. Transactional receipt results are unaffected by this separate worker. Default batches contain at most two messages, with a bounded send loop.
+
+The body, suggested listing IDs and fees are recorded before SMTP. Current eligibility, availability and price are regenerated at delivery rather than trusting the queued snapshot. Pre-SMTP preparation failures and known SMTP connection failures have at most three bounded retries. Uncertain SMTP outcomes, stale interrupted claims and post-acceptance database-finalization failures go to `review`; they are never automatically resent. Provider message IDs are retained when available. A successful `sent` record means SMTP acceptance, not a guarantee of inbox placement.
+
+Set `RELEASE_RECOMMENDATIONS_ENABLED=false` to disable this follow-up without disabling release receipts. Promotional unsubscribe uses the existing account-marketing token and newsletter suppression record; essential release/account messages continue.
+
+## Verification and scoped operations
+
+`node --import tsx scripts/verify-playlist-reviews-isolated.ts` runs the existing real-PostgreSQL checkout/review integration and `verify-release-playlist-recommendations.ts`. All SMTP/payment calls are mocked. The new cases cover rendering/escaping, logo/covers, actual minimum fees, signed opt-out links, status/account/archive checks, no-match/full queues, legacy and bound selections, concurrent/repeated sends, receipt-first ordering, pre-SMTP failures, connection backoff, DATA uncertainty, live/stale claims, changed recipients and post-acceptance persistence failure. The script requires a loopback `playlist_fixture` database and cannot run against production.
+
+For an explicitly requested backfill, run `scripts/send-release-playlist-recommendations.ts` with `--date=YYYY-MM-DD` and `--release-ids=ID,ID` using `node --conditions=react-server --import tsx`. It reads the existing local Hostinger environment securely and verifies sent submission receipts within that IST date. The default only renders `.tmp/release-playlist-recommendations/ID.html` and `.txt` previews. `--apply` performs the authorized scoped send and checks persisted SMTP outcomes. Never blindly retry a `review` outcome; inspect provider evidence first. The operation uses the same event keys as the scheduled worker.
+
+Validation on 6 December 2026 passed the standard 16 core regression groups and request boundaries, existing playlist/payment integrations, new sender integrations, strict TypeScript for the mailer and operation/test scripts, the full production build (including TypeScript and 402 pages), scoped lint, email-audience checks, recommendation ranking, playlist route/auth/payment boundaries and scheduler economy tests. Both real-recipient previews passed offline browser checks at 320/390/600 pixels with loaded logo/covers and no overflow; the rendered HTML was visually inspected. The separate broad marketplace UI fixture fails to find its introductory heading; its component and fixture are unchanged by this work. SMTP is intentionally mocked in automated tests. A production send requires the configured SMTP environment; no credentials are copied into code or artifacts.
