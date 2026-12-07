@@ -4,7 +4,7 @@ import { workspaceNavigation } from "@/lib/workspace-navigation";
 export type WorkspaceCrumb = { label: string; href: string };
 type ActiveLocation = { group: string; label?: string; href?: string };
 const roots: Record<string, string> = {
-  Administration: "/admin", Team: "/team", Home: "/", Library: "/library", Distribution: "/dashboard/releases", Beatstore: "/beat-store",
+  Administration: "/admin", Team: "/team", Home: "/", Library: "/library", Distribution: "/dashboard/releases", Beatstore: "/beat-store", "Creator tools": "/creator-tools",
   "Mixing / Mastering": "/studio", Account: "/dashboard?tab=settings", Support: "/dashboard?tab=support", Workspace: "/dashboard"
 };
 const title = (part: string) => part.replace(/-/g, " ").replace(/\b\w/g, letter => letter.toUpperCase());

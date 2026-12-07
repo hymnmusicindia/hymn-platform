@@ -2,6 +2,7 @@ import { Disc3, Folder, Headphones, LayoutGrid, Megaphone, Music2, Plus, ShieldC
 
 // Shared by the home rail and every artist/producer workspace frame.
 export const workspaceNavigation = [
+  { key:"creator-tools", label:"Explore creator tools", group:"Creator tools", href:"/creator-tools", icon:LayoutGrid },
   { key:"agreements", label:"Agreement Studio", group:"Creator tools", href:"/agreements", icon:ShieldCheck },
   { key:"overview", label:"Dashboard", group:"Home", href:"/dashboard", icon:LayoutGrid },
   { key:"library", label:"My library", group:"Library", href:"/library", icon:Folder },
@@ -40,7 +41,7 @@ export function workspaceGroupForPath(pathname: string): string | null {
 
 // Service headings open their main page; the remaining links stay in the menu.
 export function workspaceGroupDestination(group: string) {
-  const key = ({ Beatstore: 'beat-store', Distribution: 'releases', 'Mixing / Mastering': 'studio' } as Record<string, string>)[group];
+  const key = ({ Beatstore: 'beat-store', Distribution: 'releases', 'Mixing / Mastering': 'studio', 'Creator tools': 'creator-tools' } as Record<string, string>)[group];
   return key ? workspaceNavigation.find(item => item.key === key) : undefined;
 }
 
