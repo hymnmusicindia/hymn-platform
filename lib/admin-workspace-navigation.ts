@@ -32,6 +32,7 @@ export const adminWorkspaceNavigation:Item[]=[
         { key: "reviews", label: "Reviews", description: "Moderate customer feedback", group: "Marketplace" },
         { key: "contracts", label: "Contracts", description: "Agreements and splits", group: "Support / Legal" },
         { key: "support", label: "Support Tickets", description: "Inbound help", group: "Support / Legal" },
+        {key:"agreement-studio",label:"Agreement Studio",description:"Paid briefs, drafting, callbacks and revisions",group:"Marketplace",href:"/admin/agreements"},
         {key:"studio-admin",label:"Studio operations",description:"Engineer applications, client projects and Studio delivery",group:"Marketplace",href:"/admin/studio"},
         {key:"contributors-admin",label:"Contributor identities",description:"Canonical creator records",group:"Platform",href:"/admin/contributors"},
         {key:"campaign-redemptions",label:"Promotion redemptions",description:"Recorded discounts and campaign use",group:"Growth / Content",href:"/admin/promotions"},
@@ -46,7 +47,7 @@ export const adminWorkspaceNavigation:Item[]=[
         { key: "settings", label: "Settings", description: "Platform config", group: "Platform" }
       ].map(item => ({ ...item, group: adminSectionFor(item.key) }));
 const required:Record<string,AdminPermissionKey[]>={
- "manual-catalogue":["system.manage"],"studio-admin":["services.manage"],"contributors-admin":["users.read"],"campaign-redemptions":["users.read"],"leads-admin":["users.manage"],"client-cards-admin":["users.manage"],"audit-admin":["audit.read"],"email-admin":["system.manage"],"webhooks-admin":["system.manage"],
+ "manual-catalogue":["system.manage"],"agreement-studio":["services.manage"],"studio-admin":["services.manage"],"contributors-admin":["users.read"],"campaign-redemptions":["users.read"],"leads-admin":["users.manage"],"client-cards-admin":["users.manage"],"audit-admin":["audit.read"],"email-admin":["system.manage"],"webhooks-admin":["system.manage"],
   notifications:["system.manage"],users:["users.read"],artists:["users.read"],producers:["users.read","services.manage"],team:["system.manage"],activity:["audit.read"],analytics:["audit.read"],
   "distribution-services":["releases.read"],
   releases:["releases.read","releases.review","distribution.retry"],"content-id-requests":["releases.review"],"distribution-queue":["releases.review"],"delivery-failed":["distribution.retry"],delivery:["releases.read"],updates:["updates.review","takedowns.review"],takedowns:["takedowns.review"],fraud:["fraud.read"],

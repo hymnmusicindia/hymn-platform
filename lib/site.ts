@@ -4,6 +4,7 @@ export const mainNav = [
   { href: "/", label: "Home" },
   { href: "/distribution", label: "Distribution" },
   { href: "/beat-store", label: "Beatstore" },
+  { href: "/agreements", label: "Agreements" },
   { href: "/contact", label: "Contact" }
 ];
 
@@ -14,10 +15,12 @@ export const footerColumns = {
     { href: "/music-distribution", label: "Music Distribution" },
     { href: "/studio", label: "Mixing & Mastering" },
     { href: "/services", label: "Artist Services" },
+    { href: "/agreements", label: "Agreement Studio" },
     { href: "/login?role=customer", label: "Login / Signup" },
   ],
   producers: [
     { href: "/producer-login", label: "Sell Your Beats" },
+    { href: "/agreements", label: "Create Music Agreements" },
     { href: "/beat-store", label: "Producer Marketplace" },
     { href: "/partnership-program", label: "Partnership Program" },
     { href: "/policies/producer-terms", label: "Producer Terms" }

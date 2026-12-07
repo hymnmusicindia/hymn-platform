@@ -4616,3 +4616,61 @@ model PlaylistReviewDraft {
   @@index([actorId,updatedAt])
   @@map("playlist_review_drafts")
 }
+
+
+model AgreementStudioRequest {
+  termsVersion String @default("2026-12-07") @map("terms_version")
+  id String @id @default(uuid()) @db.Uuid
+  userId Int? @map("user_id")
+  accessHash String @map("access_hash")
+  contactEmail String @map("contact_email")
+  plan String
+  template String
+  status String @default("DRAFT")
+  paymentStatus String @default("UNPAID") @map("payment_status")
+  amountMinor Int @map("amount_minor")
+  providerOrderId String? @unique @map("provider_order_id")
+  providerPaymentId String? @unique @map("provider_payment_id")
+  input Json
+  workingDocument Json? @map("working_document")
+  revisionUsed Int @default(0) @map("revision_used")
+  revisionNote String? @map("revision_note")
+  callback Json?
+  callbackStatus String? @map("callback_status")
+  version Int @default(1)
+  deliveryVersion Int @default(0) @map("delivery_version")
+  recoveryHash String? @unique @map("recovery_hash")
+  recoveryExpiresAt DateTime? @map("recovery_expires_at")
+  mailState String @default("NONE") @map("mail_state")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  evidence AgreementStudioEvidence[]
+  documents AgreementStudioDocument[]
+  @@index([userId, updatedAt])
+  @@index([accessHash])
+  @@index([paymentStatus, status, updatedAt])
+  @@map("agreement_studio_requests")
+}
+
+model AgreementStudioEvidence {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @db.Uuid @map("request_id")
+  filename String
+  checksum String
+  bytes Bytes
+  createdAt DateTime @default(now()) @map("created_at")
+  request AgreementStudioRequest @relation(fields:[requestId],references:[id],onDelete:Cascade)
+  @@index([requestId])
+  @@map("agreement_studio_evidence")
+}
+
+model AgreementStudioDocument {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @db.Uuid @map("request_id")
+  number Int
+  document Json
+  createdAt DateTime @default(now()) @map("created_at")
+  request AgreementStudioRequest @relation(fields:[requestId],references:[id],onDelete:Cascade)
+  @@unique([requestId,number])
+  @@map("agreement_studio_documents")
+}

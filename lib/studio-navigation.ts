@@ -19,6 +19,7 @@ export const studioDestinations = [
   { key: 'analytics', label: 'Analytics', group: 'Grow', href: '/studio?tab=analytics', icon: 'chart' },
   { key: 'promotions', label: 'Promotion', group: 'Grow', href: '/studio?tab=promotions', icon: 'megaphone' },
   { key: 'content-id', label: 'Content ID', group: 'Grow', href: '/studio?tab=content-id', icon: 'shield' },
+  { key: 'agreements', label: 'Agreement Studio', group: 'Business', href: '/agreements', icon: 'shield' },
   { key: 'collaborators', label: 'Royalty splits', group: 'Business', href: '/studio?tab=collaborators', icon: 'users' },
   { key: 'earnings', label: 'Earnings & payouts', group: 'Business', href: '/payout', icon: 'wallet' },
   { key: 'subscription', label: 'Plan & billing', group: 'Business', href: '/studio?tab=subscription', icon: 'credit' },
@@ -30,6 +31,7 @@ export const studioDestinations = [
 ] as const;
 
 export const studioTools = [
+  { title: 'Agreement Studio', detail: 'Music agreements from ₹100; custom drafting ₹500', href: '/agreements', icon: 'shield' },
   { title: 'Artist calendar', detail: 'Release dates, project deadlines and playlist reviews', href: '/calendar', icon: 'chart' },
   { title: 'My playlist submissions', detail: 'Track review status and artist feedback', href: '/dashboard/playlists?reviewView=submissions', icon: 'music' },
   { title: 'Curator review queue', detail: 'Listen and respond to your assigned submissions', href: '/dashboard/playlists?reviewView=curator', icon: 'headphones' },

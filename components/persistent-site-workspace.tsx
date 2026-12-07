@@ -18,7 +18,7 @@ export function PersistentSiteWorkspace({children, header, user,desktop=false}: 
   }, []);
   const context = useMemo(() => ({register}), [register]);
   const studio = usesHymnStudioShell(path) || path === '/promotion';
-  const standalone = path === '/' || path === '/home' || path === '/team' || path.startsWith('/team/') || path.startsWith('/admin') || path === '/dashboard/admin';
+  const standalone = path === '/agreements' || path === '/' || path === '/home' || path === '/team' || path.startsWith('/team/') || path.startsWith('/admin') || path === '/dashboard/admin';
   const active = path.startsWith('/promotion') ? 'promotions' : path.startsWith('/analytics') ? 'analytics' : path.startsWith('/payout') ? 'earnings' : path.includes('library') ? 'library' : 'overview';
   const select = (key:string) => {
     if (activeOwner.current && configuration) configuration.onSelect(key);

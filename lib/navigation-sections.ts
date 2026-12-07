@@ -13,7 +13,7 @@ const adminSections: Record<string, string[]> = {
   Distribution: ["manual-catalogue", "releases", "content-id-requests", "delivery", "updates", "distribution-services", "fraud", "contracts", "managed-services"],
   Finance: ["revenue", "royalties", "earnings-entry", "reconciliation", "kyc"],
   "Customers & growth": ["users", "artists", "client-cards-admin", "contributors-admin", "referrals-admin", "growth", "promotions", "campaign-redemptions", "playlist-reviews", "timed-playlists", "newsletter", "leads-admin"],
-  "Marketplace & Studio": ["producers", "operations", "reviews", "studio-admin"],
+  "Marketplace & Studio": ["producers", "operations", "reviews", "studio-admin", "agreement-studio"],
   "Platform & team": ["content", "support", "audit-admin", "email-admin", "webhooks-admin", "team", "activity", "integrations", "settings"],
 };
 export const adminSectionFor = (key: string) => Object.entries(adminSections).find(([, keys]) => keys.includes(key))?.[0] ?? "Platform & team";

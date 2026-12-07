@@ -48,6 +48,7 @@ export async function retryTransactionalEmail(logId: number) {
   const emailLog = (prisma as any).emailLog;
   const original = await emailLog.findUnique({ where: { id: logId } });
   if (!original) throw new Error("Email log not found.");
+  if (original.template === "agreement_studio_notice") throw Error("Review the agreement workroom and SMTP acceptance before retrying to preserve private recovery links.");
   if (original.template.startsWith("partnership_")) throw Error("Review partnership delivery and SMTP acceptance before retrying; the agreement PDF must be preserved.");
   if (original.template === "subscription_receipt") throw Error("Use the subscription receipt outbox to preserve payment, PDF and duplicate checks.");
   if (original.status !== "failed") throw new Error("Only failed emails can be retried.");

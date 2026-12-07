@@ -1,0 +1,3 @@
+import type { AgreementInput, AgreementDocument } from '@/lib/agreement-studio';
+export type AgreementStudioView={id:string;userId:number|null;input:AgreementInput;plan:'standard'|'custom';status:string;paymentStatus:string;version:number;revisionUsed:number;revisionNote?:string|null;callback?:{phone:string;preferred:string;timezone:string}|null;callbackStatus?:string|null;deliveryVersion:number;workingDocument?:AgreementDocument|null;documents:Array<{number:number;document:AgreementDocument;createdAt:string}>;evidence:Array<{id:string;filename:string}>;downloadUrl:string|null;mailState:string;contactEmail:string;updatedAt:string};
+export type AgreementStudioListItem=Pick<AgreementStudioView,'id'|'input'|'plan'|'status'|'paymentStatus'>;
