@@ -8,15 +8,17 @@ import { agreementInputSchema, buildStudioAgreement } from '../lib/agreement-stu
 
 async function main(){
  assert.match(process.env.DATABASE_URL||'',/@127\.0\.0\.1:5544\d\//,'Use the isolated fixture runner only.');
+ await prisma.$executeRawUnsafe('DROP TABLE IF EXISTS agreement_studio_signatures');
  await prisma.$executeRawUnsafe('DROP TABLE agreement_studio_documents');await prisma.$executeRawUnsafe('DROP TABLE agreement_studio_evidence');await prisma.$executeRawUnsafe('DROP TABLE agreement_studio_requests');
  for(const statement of (await readFile('prisma/migrations/20261207150000_agreement_studio/migration.sql','utf8')).split(';').map(s=>s.trim()).filter(Boolean))await prisma.$executeRawUnsafe(statement);
+ for(const statement of (await readFile('prisma/migrations/20261207180000_agreement_signatures/migration.sql','utf8')).split(';').map(s=>s.trim()).filter(Boolean))await prisma.$executeRawUnsafe(statement);
  process.env.RAZORPAY_KEY_ID='fixture_key';process.env.RAZORPAY_KEY_SECRET='fixture_secret';process.env.JWT_SECRET='agreement-fixture-secret';
  const state=globalThis as any;state.agreementDb=prisma;state.agreementSession=null;state.agreementAdmin=false;state.agreementCookies=new Map();state.agreementMail=[];state.agreementTasks=[];
  const administrator=await prisma.user.create({data:{name:'Agreement Admin',email:'agreement-admin@example.test',role:'ADMIN',status:'ACTIVE',googleId:'agreement-admin'}});state.agreementAdminId=administrator.id;
  let orderCount=0;const gatewayPayments=new Map<string,any>();
  state.agreementGateway={orders:{create:async (input:any)=>({id:`order_agreement_${++orderCount}`,...input})},payments:{fetch:async(id:string)=>gatewayPayments.get(id)}};
  const dir='.tmp/agreement-integration';await mkdir(dir,{recursive:true});
- const entries={create:'app/api/agreements/route.ts',customer:'app/api/agreements/[id]/route.ts',admin:'app/api/admin/agreements/[id]/route.ts',adminList:'app/api/admin/agreements/route.ts',pdf:'app/api/agreements/[id]/pdf/route.ts',recovery:'app/agreements/access/route.ts',server:'lib/agreement-studio-server.ts'};
+ const entries={create:'app/api/agreements/route.ts',customer:'app/api/agreements/[id]/route.ts',admin:'app/api/admin/agreements/[id]/route.ts',adminList:'app/api/admin/agreements/route.ts',pdf:'app/api/agreements/[id]/pdf/route.ts',recovery:'app/agreements/access/route.ts',server:'lib/agreement-studio-server.ts',signatureInvites:'app/api/agreements/[id]/signatures/route.ts',signing:'app/api/agreements/sign/[token]/route.ts',signingPdf:'app/api/agreements/sign/[token]/pdf/route.ts'};
  const mocks:Record<string,string>={
   'server-only':'',
   '@/lib/prisma':'export const prisma=globalThis.agreementDb;',
@@ -83,6 +85,53 @@ async function main(){
  customRow=(await(await get(customId)).json()).request;assert.equal(customRow.deliveryVersion,2);assert.equal((await act(customId,{action:'revision',version:customRow.version,note:'Please make another change beyond the included revision.'})).status,409);
  const paymentId=`pay_${customCheckout.orderId}`;gatewayPayments.get(paymentId).amount_refunded=100;await route.server.processAgreementWebhook({event:'refund.processed',payload:{refund:{entity:{payment_id:paymentId}}}});assert.equal((await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id:customId}})).status,'PAYMENT_REVIEW','A partial refund is shown as review, not a full refund.');await route.server.processAgreementWebhook({event:'payment.captured',payload:{payment:{entity:{id:paymentId,order_id:customCheckout.orderId}}}});assert.equal((await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id:customId}})).paymentStatus,'REVIEW','An old captured webhook cannot restore access after a payment issue.');gatewayPayments.get(paymentId).amount_refunded=50000;await route.server.processAgreementWebhook({event:'refund.processed',payload:{refund:{entity:{payment_id:paymentId}}}});assert.equal((await route.pdf.GET(new Request('http://fixture/pdf'),context(customId))).status,404,'Reversed payments cannot download documents.');
  const owner=await prisma.user.create({data:{name:'Agreement Owner',email:'guest@example.test',status:'ACTIVE',googleId:'agreement-owner'}});state.agreementSession={sub:owner.id,email:owner.email,name:owner.name,role:'customer'};assert.equal((await act(id,{action:'claim'})).status,200);state.agreementSession=null;assert.equal((await get(id)).status,404,'After account backup, a guest cookie no longer grants access.');state.agreementSession={sub:owner.id,email:owner.email,name:owner.name,role:'customer'};state.agreementCookies.clear();assert.equal((await get(id)).status,200,'The account owner can access the backup without a guest cookie.');
+ const minimal=await create({plan:'custom',template:'custom',contactEmail:owner.email,adultConfirmed:true,serviceTermsAccepted:true});assert.equal(minimal.status,201,'Custom checkout does not require a template, parties, rights attestation or brief.');const minimalId=(await minimal.json()).id;
+ const minimalCheckout=await(await act(minimalId,{action:'checkout'})).json();assert.equal(minimalCheckout.amount,50000);await pay(minimalId,minimalCheckout.orderId,50000);
+ let minimalRow=(await(await get(minimalId)).json()).request;assert.equal(minimalRow.status,'AWAITING_BRIEF');assert.equal(minimalRow.input.rightsAttested,false,'Custom payment must not fabricate a source-rights declaration.');
+ const workspace=await prisma.teamWorkspace.create({data:{name:'Agreement Callback Fixture'}});const teamRole=await prisma.teamRole.create({data:{workspaceId:workspace.id,name:'Owner',owner:true}});await prisma.teamMember.create({data:{workspaceId:workspace.id,userId:administrator.id,roleId:teamRole.id}});
+ assert.equal((await act(minimalId,{action:'callback',phone:'+919876543210',preferred:'Weekdays, 3–5 PM',timezone:'Asia/Kolkata'})).status,200,'Paid custom customers can request a callback before submitting a brief.');
+ assert.equal((await prisma.user.findUniqueOrThrow({where:{id:owner.id}})).mobile,'+919876543210');assert.equal((await prisma.teamClient.findUniqueOrThrow({where:{userId:owner.id}})).phone,'+919876543210','Phone is saved to the customer profile card.');
+ minimalRow=(await(await get(minimalId)).json()).request;assert.equal(minimalRow.savedPhone,'+919876543210');
+ assert.equal((await act(minimalId,{action:'brief',version:minimalRow.version,workTitle:'Custom artist management agreement',brief:'I need a completely bespoke artist management agreement, with a fixed term and clear commission exceptions.'})).status,200);
+ minimalRow=(await(await get(minimalId)).json()).request;assert.equal(minimalRow.status,'QUEUED');assert.match(minimalRow.input.brief,/completely bespoke/);
+ assert.equal((await admin(minimalId,{action:'deliver',version:minimalRow.version,document:buildStudioAgreement(agreementInputSchema.parse(minimalRow.input))})).status,400,'Unfinished drafting notes cannot be sent as a completed custom agreement.');
+ if(process.argv.includes('--signatures')){
+  const signContext=(token:string)=>({params:Promise.resolve({token})});
+  const privateInvites=()=>state.agreementMail.filter((mail:any)=>mail.subject==='Your private agreement signing link | HYMN');
+  const inviteResponse=await route.signatureInvites.POST(request({parties:['A','B'],version:(await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id}})).version,sendConfirmed:true}),context(id));assert.equal(inviteResponse.status,200);
+  const invites=privateInvites();assert.equal(invites.length,2);assert.deepEqual(invites.map((m:any)=>m.to).sort(),['artist@example.test','producer@example.test']);
+  const tokenA=invites.find((m:any)=>m.to==='producer@example.test').text.match(/agreements\/sign\/([a-f0-9]{64})/)[1],tokenB=invites.find((m:any)=>m.to==='artist@example.test').text.match(/agreements\/sign\/([a-f0-9]{64})/)[1];
+  const producerAccount=await prisma.user.create({data:{name:'Producer Signer',email:'producer@example.test',status:'ACTIVE',googleId:'producer-signature'}}),artistAccount=await prisma.user.create({data:{name:'Artist Signer',email:'artist@example.test',status:'ACTIVE',googleId:'artist-signature'}});
+  const login=(user:typeof owner|null)=>{state.agreementSession=user?{sub:user.id,email:user.email,name:user.name,role:'customer'}:null};
+  const getSign=(token:string)=>route.signing.GET(new Request('http://fixture'),signContext(token));
+  const sign=(token:string,body:any)=>route.signing.POST(request(body),signContext(token));
+  assert.equal((await getSign('f'.repeat(64))).status,404,'An unknown signing capability grants no access.');
+  login(null);assert.equal((await getSign(tokenA)).status,401,'Signup/login is required even with a valid signing link.');login(owner);assert.equal((await getSign(tokenA)).status,403,'The wrong registered account cannot use another party’s invite.');login(producerAccount);
+  const view=(await(await getSign(tokenA)).json());assert.equal(view.invitation.signedAt,null);assert.equal((await prisma.agreementStudioSignature.findMany({where:{requestId:id,signedAt:{not:null}}})).length,0,'Reading an invitation does not sign.');
+  assert(!JSON.stringify(view).includes('tokenHash'));assert(!JSON.stringify(view).includes('clientFingerprint'));
+  assert.equal((await sign(tokenA,{name:'Producer Example',mode:'TYPED',documentHash:view.documentHash,consent:true,signedAt:'2000-01-01'})).status,400,'Client-supplied signing times are rejected.');
+  assert.equal((await sign(tokenA,{name:'Producer Example',mode:'TYPED',documentHash:'0'.repeat(64),consent:true})).status,409,'A stale or forged document hash cannot be signed.');
+  const before=Date.now();const signedA=await sign(tokenA,{name:'Producer Example',mode:'TYPED',documentHash:view.documentHash,consent:true});assert.equal(signedA.status,200);
+  const signedView=await signedA.json();assert.equal(signedView.invitation.party,'A');assert(new Date(signedView.invitation.signedAt).getTime()>=before-2000);assert.equal(signedView.invitation.name,'Producer Example');
+  assert.equal((await sign(tokenA,{name:'Other Name',mode:'TYPED',documentHash:view.documentHash,consent:true})).status,409,'Recorded marks cannot be overwritten.');
+  const frozen=await prisma.agreementStudioDocument.findUniqueOrThrow({where:{requestId_number:{requestId:id,number:1}}});const original=frozen.document as any;
+  await prisma.agreementStudioDocument.update({where:{id:frozen.id},data:{document:{...original,title:'Tampered title'}}});login(artistAccount);assert.equal((await getSign(tokenB)).status,409);login(owner);assert.equal((await route.pdf.GET(new Request('http://fixture/pdf'),context(id))).status,409);await prisma.agreementStudioDocument.update({where:{id:frozen.id},data:{document:original}});
+  login(artistAccount);const draw={name:'Artist Example',mode:'DRAWN',strokes:[[{x:.1,y:.3},{x:.3,y:.7},{x:.6,y:.2}]],documentHash:view.documentHash,consent:true};
+  const racing=await Promise.all([sign(tokenB,draw),sign(tokenB,draw)]);assert.deepEqual(racing.map(response=>response.status).sort(),[200,409]);
+  const signedPdf=await route.signingPdf.GET(new Request('http://fixture/pdf'),signContext(tokenB));assert.equal(signedPdf.status,200);const signedDocument=await PDFDocument.load(await signedPdf.arrayBuffer());assert.match(signedDocument.getSubject()||'',/2\/2 electronic signing records/);
+  login(owner);const customSign=await create({...fixture,plan:'custom',brief:'Please include a specific milestone fee and prepare this document for signing.'});assert.equal(customSign.status,201);const customSignId=(await customSign.json()).id;
+  const signCheckout=await(await act(customSignId,{action:'checkout'})).json();await pay(customSignId,signCheckout.orderId,50000);let signRow=(await(await get(customSignId)).json()).request;
+  assert.equal((await admin(customSignId,{action:'deliver',version:signRow.version,document:buildStudioAgreement(agreementInputSchema.parse(signRow.input))})).status,200);
+  signRow=(await(await get(customSignId)).json()).request;await route.signatureInvites.POST(request({parties:['A'],version:signRow.version,sendConfirmed:true}),context(customSignId));
+  const uploadToken=privateInvites().at(-1).text.match(/agreements\/sign\/([a-f0-9]{64})/)[1];login(producerAccount);const uploadView=await(await getSign(uploadToken)).json();
+  const sharp=(await import('sharp')).default;const pixels=Buffer.alloc(300*80*3,255);for(let x=15;x<280;x++)for(let t=0;t<3;t++){const y=Math.min(79,Math.round(35+20*Math.sin(x/25))+t);const index=(y*300+x)*3;pixels[index]=15;pixels[index+1]=20;pixels[index+2]=30;}
+  const ink=await sharp(pixels,{raw:{width:300,height:80,channels:3}}).png().toBuffer();
+  assert.equal((await sign(uploadToken,{name:'Producer Example',mode:'UPLOADED',image:'data:image/png;base64,'+ink.toString('base64'),documentHash:uploadView.documentHash,consent:true})).status,200);
+  login(owner);signRow=(await(await get(customSignId)).json()).request;assert.equal((await act(customSignId,{action:'revision',version:signRow.version,note:'Try changing a document after its first signature was recorded.'})).status,409,'A signature locks the version against revisions.');
+  login(producerAccount);const uploadPdf=await route.signingPdf.GET(new Request('http://fixture/pdf'),signContext(uploadToken));assert.equal(uploadPdf.status,200);assert((await PDFDocument.load(await uploadPdf.arrayBuffer())).getPageCount()>1);
+  await prisma.agreementStudioSignature.updateMany({where:{requestId:customSignId},data:{expiresAt:new Date(Date.now()-1000)}});assert.equal((await getSign(uploadToken)).status,404,'Expired invitations cannot read or sign.');
+  console.log('PASS typed/drawn/uploaded signature placement, separate party email links, server time, immutable consent records, signature replay/concurrency, PDF marks, hash binding, stale/expired access and revision locks.');
+ }
  console.log('PASS agreement migration, guest isolation/recovery, exact captured prices, idempotency, private admin drafts, mandatory HYMN clauses, PDF links/evidence, callbacks, concurrent single revision, version history and refund access. No live payments or email.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>prisma.$disconnect());

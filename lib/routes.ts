@@ -8,6 +8,8 @@ export function reportReturnPath(value?: string) {
   let url: URL;
   try { url = new URL(value, 'https://hymn.invalid'); } catch { return undefined; }
   if (url.origin !== 'https://hymn.invalid' || url.pathname.includes('%') || url.pathname !== value.split(/[?#]/)[0]) return undefined;
+  if (/^\/agreements\/sign\/[a-f0-9]{64}$/.test(url.pathname)) return !url.search && !url.hash ? value : undefined;
+  if (url.pathname === '/agreements') return !url.hash && (!url.search || /^\?id=[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(url.search)) ? value : undefined;
   const exactOnly = /^\/(?:team\/performance|partnerships\/activate)(?:\/|$)/.test(url.pathname) || url.pathname.endsWith('/qc-report');
   if (exactOnly && (url.search || url.hash)) return undefined;
   if (url.hash && !(url.pathname === '/beat-store' && url.hash === '#producer-suggestions')) return undefined;

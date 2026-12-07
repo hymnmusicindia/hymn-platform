@@ -25,7 +25,7 @@ PDFs embed the evidence as framed appendices with internal links and return link
 
 ## Custom lifecycle
 
-`DRAFT → AWAITING_PAYMENT → QUEUED → DRAFTING → DELIVERED → COMPLETED`
+`DRAFT → AWAITING_PAYMENT → AWAITING_BRIEF → QUEUED → DRAFTING → DELIVERED → COMPLETED`
 
 The admin sees paid briefs, source evidence, callback preferences and revision requests. Admin edits remain private; saving does not expose an unfinished document to the customer. Delivery validates PDF rendering, freezes a new document version and queues/sends the private notice. Optimistic request versions reject stale saves or deliveries.
 
@@ -45,3 +45,14 @@ node scripts/verify-agreement-studio-browser.cjs
 ```
 
 The isolated integration suite applies the actual migration and exercises authorization, captured prices, idempotency, callbacks, draft privacy, mandatory clauses, clickable PDF links, evidence, revision concurrency, version history and revoked access. Browser fixtures exercise the actual customer/admin components at 320px, 390px and 1440px in light and dark themes. TypeScript and targeted ESLint checks are required before release.
+
+
+## Paid custom workrooms and signing
+
+The INR 500 entry is separate from the INR 100 template selector. Checkout needs contact email and service consent, not a prefilled music licence or fabricated rights warranty. Once captured, the customer submits a freeform brief and may request a callback. Account callbacks update User.mobile and the associated team client card; guest callbacks create an unlinked contact without overwriting a registered account by unverified email. Draft delivery requires confirmed signing parties/emails and replacement of drafting placeholders.
+
+Apply the additive `20261207180000_agreement_signatures` migration and regenerate Prisma. The sender must sign in to invite; each signatory must sign up/sign in with the exact invited email. Private tokens alone cannot reveal or sign the document. Drawn, typed and uploaded marks require placement and explicit consent. The server records the signatory account, name, immutable mark, consent version, database timestamp and document/evidence hash. Recorded signatures appear in the live document and PDF, with India time and timezone. These are recorded electronic marks, not certified DSC/Aadhaar eSign.
+
+Signing locks the version against revision. Row locks prevent duplicate/replayed signing; changed, expired, superseded or refunded documents cannot be signed. Invitations expose no token to the purchaser. Uncertain SMTP delivery requires review rather than automatic resending.
+
+Run `node --import tsx scripts/verify-direnote-virtual.ts --agreement-signatures-only --port=55446` for isolated account gating, callback persistence, custom pay-first briefing, typed/drawn/uploaded marks, timestamp, PDF, hash binding and concurrency checks.

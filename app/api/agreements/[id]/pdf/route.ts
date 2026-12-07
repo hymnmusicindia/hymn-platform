@@ -5,6 +5,7 @@ import { requireAdminPermission } from '@/lib/access';
 import { agreementActor, ownedAgreement, AgreementError } from '@/lib/agreement-studio-server';
 import { agreementFailure } from '@/lib/agreement-studio-http';
 import { agreementDocumentSchema } from '@/lib/agreement-studio';
+import { signatureRecord, signatureDocumentHash } from '@/lib/agreement-signature-server';
 import { studioAgreementPdf } from '@/lib/agreement-studio-pdf';
 export const runtime='nodejs';
 export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){try{
@@ -17,6 +18,8 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
   const document=await prisma.agreementStudioDocument.findUnique({where:{requestId_number:{requestId:id,number}}});
   if(!document)throw new AgreementError('No delivered document is available yet.',404);
   const evidence=await prisma.agreementStudioEvidence.findMany({where:{requestId:id},orderBy:{createdAt:'asc'}});
-  const bytes=await studioAgreementPdf({id,number,document:agreementDocumentSchema.parse(document.document),evidence});
+  const signatures=await prisma.agreementStudioSignature.findMany({where:{requestId:id,documentNumber:number},orderBy:{party:'asc'}});
+  const hash=await signatureDocumentHash(prisma,id,number);if(signatures.some(signature=>signature.signedAt&&signature.documentHash!==hash))throw new AgreementError('The signed document no longer matches its signing record. Contact HYMN.',409);
+  const bytes=await studioAgreementPdf({id,number,document:agreementDocumentSchema.parse(document.document),evidence,signatures:signatures.map(signatureRecord)});
   return new NextResponse(new Uint8Array(bytes),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="HYMN-Agreement-${id.slice(0,8)}-v${number}.pdf"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'}});
 }catch(error){return agreementFailure(error);}}

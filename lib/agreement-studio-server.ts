@@ -1,6 +1,7 @@
 import 'server-only';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
+import { signatureRecord } from './agreement-signature-server';
 import { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { getSession } from './session';
@@ -17,7 +18,7 @@ export async function agreementActor(createGuest=false){
   const jar=await cookies();let secret=jar.get(guestCookie)?.value;
   if(!secret||!/^[a-f0-9]{64}$/.test(secret)){secret=undefined;if(createGuest){secret=randomBytes(32).toString('hex');jar.set(guestCookie,secret,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:180*86400});}}
   const session=await getSession();
-  const user=session?await prisma.user.findFirst({where:{id:session.sub,status:'ACTIVE'},select:{id:true,email:true,name:true}}):null;
+  const user=session?await prisma.user.findFirst({where:{id:session.sub,status:'ACTIVE'},select:{id:true,email:true,name:true,mobile:true}}):null;
   if(session&&!user)throw new AgreementError('Your account is not active.',403);
   return {user,accessHash:secret?secretHash(secret):null};
 }
@@ -36,16 +37,17 @@ export function protectedDocument(value:unknown,input:unknown):AgreementDocument
 export async function agreementView(id:string,actor:AgreementActor,admin=false){
   const row=admin?await prisma.agreementStudioRequest.findUnique({where:{id}}):await ownedAgreement(id,actor);
   if(!row)throw new AgreementError('Agreement not found.',404);
-  const [evidence,documents]=await Promise.all([
+  const [evidence,documents,signatures]=await Promise.all([
     prisma.agreementStudioEvidence.findMany({where:{requestId:id},select:{id:true,filename:true,checksum:true}}),
     prisma.agreementStudioDocument.findMany({where:{requestId:id},orderBy:{number:'desc'},select:{number:true,document:true,createdAt:true}}),
+    prisma.agreementStudioSignature.findMany({where:{requestId:id,documentNumber:row.deliveryVersion},orderBy:{party:'asc'}}),
   ]);
   const safe={...row,accessHash:undefined,recoveryHash:undefined,recoveryExpiresAt:undefined};
-  return {...safe,workingDocument:admin||row.plan==='standard'&&row.paymentStatus==='UNPAID'?row.workingDocument:undefined,evidence,documents:row.paymentStatus==='PAID'?documents:[],downloadUrl:row.paymentStatus==='PAID'&&documents.length?`/api/agreements/${id}/pdf`:null};
+  return {...safe,savedPhone:actor.user?.id===row.userId?actor.user.mobile||(row.callback as {phone?:string}|null)?.phone||null:(row.callback as {phone?:string}|null)?.phone||null,signatures:row.paymentStatus==='PAID'?signatures.map(signatureRecord):[],workingDocument:admin||row.plan==='standard'&&row.paymentStatus==='UNPAID'?row.workingDocument:undefined,evidence,documents:row.paymentStatus==='PAID'?documents:[],downloadUrl:row.paymentStatus==='PAID'&&documents.length?`/api/agreements/${id}/pdf`:null};
 }
 export async function paidAgreementTask(id:string){
   const row=await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id}});
-  if(row.plan!=='custom'||row.paymentStatus!=='PAID')return;
+  if(row.plan!=='custom'||row.paymentStatus!=='PAID'||row.status==='AWAITING_BRIEF')return;
   await createAdminTaskOnce({eventKey:`agreement:${id}:draft`,type:'Custom agreement',priority:'normal',title:`Draft agreement: ${(row.input as {workTitle?:string}).workTitle||id}`,body:'Paid custom brief. Draft in the portal, deliver to the customer, and include one revision.',href:`/admin/agreements?id=${id}`,entityType:'agreement_studio',entityId:id});
 }
 /** Provider fetch plus row lock makes browser and signed-webhook confirmation idempotent. */
@@ -60,8 +62,9 @@ export async function confirmAgreementPayment(orderId:string,paymentId:string){
     if(current.paymentStatus==='PAID'){if(current.providerPaymentId!==paymentId)throw new AgreementError('A different payment is already recorded.',409);return;}
     const input=agreementInputSchema.parse(current.input);
     const doc=current.workingDocument?agreementDocumentSchema.parse(current.workingDocument):protectedDocument(buildStudioAgreement(input),input);
+    const awaitingBrief=current.plan==='custom'&&input.template==='custom'&&input.brief.length<30;
     if(current.plan==='standard')await tx.agreementStudioDocument.create({data:{requestId:row.id,number:1,document:doc}});
-    await tx.agreementStudioRequest.update({where:{id:row.id},data:{paymentStatus:'PAID',providerPaymentId:paymentId,status:current.plan==='standard'?'DELIVERED':'QUEUED',deliveryVersion:current.plan==='standard'?1:0,workingDocument:doc,mailState:'PENDING',version:{increment:1}}});
+    await tx.agreementStudioRequest.update({where:{id:row.id},data:{paymentStatus:'PAID',providerPaymentId:paymentId,status:current.plan==='standard'?'DELIVERED':awaitingBrief?'AWAITING_BRIEF':'QUEUED',deliveryVersion:current.plan==='standard'?1:0,workingDocument:doc,mailState:'PENDING',version:{increment:1}}});
     await tx.auditLog.create({data:{actorType:'system',entity:'agreement_studio',entityId:row.id,action:'agreement.payment_confirmed',metadata:{orderId,paymentId,amountMinor:row.amountMinor}}});
   });
   await paidAgreementTask(row.id).catch(error=>console.error('Agreement queue task deferred',{id:row.id,error:error instanceof Error?error.name:'unknown'}));
@@ -77,8 +80,8 @@ export async function sendAgreementNotice(id:string){
   const key=createHmac('sha256',signingKey).update(`agreement-access:${id}:${row.deliveryVersion}`).digest('hex');
   const url=`${getPublicAppUrl()}/agreements/access?key=${key}`;
   const delivered=row.deliveryVersion>0;
-  const subject=delivered?'Your HYMN agreement is ready':'Your custom agreement brief is with HYMN';
-  const body=delivered?'Your document is ready to review and download. Your custom plan includes one revision, if applicable.':'Payment is verified. Review your brief, request an optional callback, and track your draft in your workroom.';
+  const subject=delivered?'Your HYMN agreement is ready':row.status==='AWAITING_BRIEF'?'Your custom agreement workroom is ready':'Your custom agreement brief is with HYMN';
+  const body=delivered?'Your document is ready to review and download. Your custom plan includes one revision, if applicable.':row.status==='AWAITING_BRIEF'?'Your INR 500 payment is verified. Tell us in your own words what agreement you need, and request an optional callback in your private workroom.':'Payment is verified. Review your brief, request an optional callback, and track your draft in your workroom.';
   const eventKey=`agreement:${id}:notice:${row.deliveryVersion}`;
   const config=getEmailConfig(),client=getEmailClient();
   if(!config.enabled||!client){await prisma.agreementStudioRequest.updateMany({where:{id,deliveryVersion:row.deliveryVersion},data:{mailState:'FAILED'}});return;}

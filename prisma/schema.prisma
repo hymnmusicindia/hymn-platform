@@ -4644,6 +4644,7 @@ model AgreementStudioRequest {
   mailState String @default("NONE") @map("mail_state")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+  signatures AgreementStudioSignature[]
   evidence AgreementStudioEvidence[]
   documents AgreementStudioDocument[]
   @@index([userId, updatedAt])
@@ -4673,4 +4674,32 @@ model AgreementStudioDocument {
   request AgreementStudioRequest @relation(fields:[requestId],references:[id],onDelete:Cascade)
   @@unique([requestId,number])
   @@map("agreement_studio_documents")
+}
+
+
+model AgreementStudioSignature {
+  signedUserId Int? @map("signed_user_id")
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @db.Uuid @map("request_id")
+  documentNumber Int @map("document_number")
+  party String
+  partyName String @map("party_name")
+  partyEmail String @map("party_email")
+  documentHash String @map("document_hash")
+  tokenHash String? @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  mailState String @default("PENDING") @map("mail_state")
+  name String?
+  mode String?
+  strokes Json?
+  image Bytes?
+  signedAt DateTime? @map("signed_at")
+  consentText String? @map("consent_text")
+  consentVersion String @default("2026-12-07-v1") @map("consent_version")
+  clientFingerprint String? @map("client_fingerprint")
+  createdAt DateTime @default(now()) @map("created_at")
+  request AgreementStudioRequest @relation(fields:[requestId],references:[id],onDelete:Restrict)
+  @@unique([requestId,documentNumber,party])
+  @@index([requestId,signedAt])
+  @@map("agreement_studio_signatures")
 }

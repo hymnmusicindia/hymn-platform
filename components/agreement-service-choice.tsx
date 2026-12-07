@@ -1,0 +1,9 @@
+"use client";
+import { ArrowUpRight, FileText, FilePenLine, Check } from 'lucide-react';
+import s from './agreement-studio.module.css';
+export function AgreementServiceChoice({onChoose}:{onChoose:(plan:'standard'|'custom')=>void}){
+ return <section className={s.approach} aria-label="Choose your agreement service"><div className={s.approachHeading}><span className={s.eyebrow}>01 / YOUR STARTING POINT</span><h2>How would you like to begin?</h2><p>Choose a template or ask us to draft around your needs.</p></div><div className={s.approachOptions}>
+ <button onClick={()=>onChoose('standard')}><span className={s.approachIcon}><FileText size={21}/></span><span className={s.approachName}><strong>Use a template</strong><small>From ₹100</small></span><p>For familiar music deals. Fill the details, preview and download.</p><span className={s.approachNext}>Explore templates<ArrowUpRight size={17}/></span></button>
+ <button onClick={()=>onChoose('custom')}><span className={s.approachIcon}><FilePenLine size={21}/></span><span className={s.approachName}><strong>Request a custom agreement</strong><small>₹500</small></span><p>For a specific arrangement. Share your brief after payment.</p><span className={s.approachNext}>Start a custom request<ArrowUpRight size={17}/></span></button></div>
+ <div className={s.facilitatorBenefits}><div><span className={s.eyebrow}>LESS ADMIN. MORE MUSIC.</span><p>HYMN brings the paperwork together, so you can focus on your release.</p></div><ul><li><Check size={14}/>Put rights and expectations in writing</li><li><Check size={14}/>Keep permissions with the agreement</li><li><Check size={14}/>Invite both parties to review and sign</li></ul></div><p className={s.approachFine}>HYMN facilitates the process. The parties remain responsible for their material, rights and commitments.</p></section>;
+}

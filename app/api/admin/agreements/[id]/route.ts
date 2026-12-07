@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdminPermission } from '@/lib/access';
@@ -15,11 +16,13 @@ export async function POST(request:Request,{params}:Context){const admin=await r
   const row=await prisma.agreementStudioRequest.findUnique({where:{id}});if(!row||row.paymentStatus!=='PAID')throw new AgreementError('Paid agreement not found.',404);
   if(body.action==='email'){await sendAgreementNotice(id);return NextResponse.json({request:await agreementView(id,nobody,true)});}
   const version=z.number().int().positive().parse(body.version);
-  let document:AgreementDocument|undefined;
+  let document:AgreementDocument|undefined;let finalInput=row.input;
+  if(['save','deliver'].includes(body.action)&&body.parties){const fields=z.object({partyA:z.string().trim().max(160),partyB:z.string().trim().max(160),partyAEmail:z.string().trim().max(254),partyBEmail:z.string().trim().max(254)}).strict().parse(body.parties);finalInput={...row.input as object,...fields};}
   if(['save','deliver'].includes(body.action)){
     if(row.plan!=='custom'||!['QUEUED','DRAFTING','REVISION_REQUESTED'].includes(row.status))throw new AgreementError('Only an active paid custom brief or requested revision can be drafted.',409);
-    document=protectedDocument(body.document,row.input);
+    document=protectedDocument(body.document,finalInput);
     if(body.action==='deliver'){
+      if((finalInput as {template?:string}).template==='custom'){const parties=z.object({partyA:z.string().trim().min(2),partyB:z.string().trim().min(2),partyAEmail:z.string().email(),partyBEmail:z.string().email()}).safeParse(finalInput);if(!parties.success)throw new AgreementError('Confirm both parties’ names and signing emails before delivering a custom agreement.');if(document.clauses.some(clause=>/\[Drafting note:/i.test(clause.body)))throw new AgreementError('Complete each custom drafting note before delivery.');}
       const evidence=await prisma.agreementStudioEvidence.findMany({where:{requestId:id},orderBy:{createdAt:'asc'}});
       await studioAgreementPdf({id,number:row.deliveryVersion+1,document,evidence});
     }
@@ -33,7 +36,7 @@ export async function POST(request:Request,{params}:Context){const admin=await r
       await tx.agreementStudioRequest.update({where:{id},data:{callbackStatus:'CONTACTED',version:{increment:1}}});
     }else{
       if(document&&body.action==='deliver')await tx.agreementStudioDocument.create({data:{requestId:id,number:current.deliveryVersion+1,document}});
-      await tx.agreementStudioRequest.update({where:{id},data:{workingDocument:document,status:body.action==='deliver'?'DELIVERED':current.status==='REVISION_REQUESTED'?'REVISION_REQUESTED':'DRAFTING',deliveryVersion:body.action==='deliver'?{increment:1}:undefined,mailState:body.action==='deliver'?'PENDING':undefined,version:{increment:1}}});
+      await tx.agreementStudioRequest.update({where:{id},data:{input:finalInput as Prisma.InputJsonValue,workingDocument:document,status:body.action==='deliver'?'DELIVERED':current.status==='REVISION_REQUESTED'?'REVISION_REQUESTED':'DRAFTING',deliveryVersion:body.action==='deliver'?{increment:1}:undefined,mailState:body.action==='deliver'?'PENDING':undefined,version:{increment:1}}});
     }
     await tx.auditLog.create({data:{actorType:'admin',actorId:'sub'in admin?Number(admin.sub):null,entity:'agreement_studio',entityId:id,action:`agreement.${body.action}`,metadata:{version}}});
   });
