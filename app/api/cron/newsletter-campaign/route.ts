@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { getEmailConfig } from "@/lib/email/email-client";
 import { sendTransactionalEmail } from "@/lib/email/send-transactional-email";
-import { newsletterEmail } from "@/lib/newsletter";
+import { newsletterEmail, PLAIN_TEXT_CAMPAIGN_FORMAT } from "@/lib/newsletter";
 import { prisma } from "@/lib/prisma";
 import { readRegisteredUserCampaign } from '@/lib/registered-user-campaign';
 import { deliverRegisteredUserCampaign } from '@/lib/registered-user-campaign-delivery';
@@ -47,13 +47,14 @@ export async function POST(request: Request) {
   let lastProcessedId = campaign.cursorId;
   for (const recipient of recipients) {
     if (Date.now() >= deadline) break;
-    const content = newsletterEmail({ subject: campaign.subject, message: campaign.text, unsubscribeToken: recipient.unsubscribeToken, imageUrl: campaign.imageUrl, imageAlt: campaign.imageAlt, ctaLabel: campaign.ctaLabel, ctaUrl: campaign.ctaUrl });
+    const plainText = campaign.html === PLAIN_TEXT_CAMPAIGN_FORMAT;
+    const content = newsletterEmail({ subject: campaign.subject, message: campaign.text, unsubscribeToken: recipient.unsubscribeToken, imageUrl: plainText ? null : campaign.imageUrl, imageAlt: campaign.imageAlt, ctaLabel: campaign.ctaLabel, ctaUrl: campaign.ctaUrl, plainText });
     const baseEventKey = `newsletter:${campaign.id}:subscriber:${recipient.id}`;
     const interrupted = await prisma.emailLog.findUnique({ where: { eventKey: baseEventKey }, select: { status: true, retryCount: true } });
     // A crash after SMTP acceptance can leave queued state. Do not turn that
     // uncertainty into a new event key and potentially duplicate the email.
     if (interrupted?.status === "queued") return NextResponse.json({ campaignId, error: "An interrupted email needs delivery review before this campaign can continue." }, { status: 409 });
-    const result = await sendTransactionalEmail({ to: recipient.email, timeoutMs: Math.max(1000, Math.min(8000, deadline - Date.now())), subject: campaign.subject, html: content.html, text: content.text, template: "newsletter_campaign", eventKey: baseEventKey, entityType: "newsletter_campaign", entityId: campaign.id });
+    const result = await sendTransactionalEmail({ to: recipient.email, timeoutMs: Math.max(1000, Math.min(8000, deadline - Date.now())), subject: campaign.subject, ...("html" in content ? { html: content.html } : {}), text: content.text, template: "newsletter_campaign", eventKey: baseEventKey, entityType: "newsletter_campaign", entityId: campaign.id });
     if (result.status === "sent" || result.status === "duplicate_skipped" && interrupted?.status === "sent") sent += 1; else failed += 1;
     lastProcessedId = recipient.id;
   }

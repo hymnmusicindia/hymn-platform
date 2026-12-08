@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { getPublicAppUrl } from "@/lib/public-app-url";
 
+export const PLAIN_TEXT_CAMPAIGN_FORMAT = "HYMN_PLAIN_TEXT_CAMPAIGN_V1";
+
 export function normalizeNewsletterEmail(value: string) {
   return value.trim().toLowerCase();
 }
@@ -19,10 +21,8 @@ export function newsletterEmail(input: { subject?: string; message: string; unsu
   const logoUrl = `${getPublicAppUrl()}/assets/hymnlogowhite.png`;
   const personalizedMessage = input.recipientName ? input.message.replaceAll("{username}", input.recipientName.trim() || "there") : input.message;
   if (input.plainText) {
-    const button = input.ctaLabel && input.ctaUrl ? `<p style="margin:24px 0"><a href="${escapeHtml(input.ctaUrl)}" style="display:inline-block;padding:12px 18px;border-radius:6px;background:#25d366;color:#102218;text-decoration:none;font:600 15px Arial,sans-serif">${escapeHtml(input.ctaLabel)}</a></p>` : "";
-    const htmlBody = personalizedMessage.split(/\r?\n/).map(line => line ? `<p style="margin:0 0 16px;font:15px/1.6 Arial,sans-serif;color:#222">${escapeHtml(line)}</p>` : `<div style="height:8px"></div>`).join("");
-    const unsubscribe = `\n\nYou received this because you have a HYMN Music account. Unsubscribe: ${unsubscribeUrl}`;
-    return { html: `<!doctype html><html><body style="margin:0;padding:24px;background:#fff"><main style="max-width:600px;margin:0 auto">${htmlBody}${button}<p style="margin-top:28px;font:12px/1.5 Arial,sans-serif;color:#777">You received this because you have a HYMN Music account. <a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a>.</p></main></body></html>`, text: `${input.subject ? `${input.subject}\n\n` : ""}${personalizedMessage}${input.ctaLabel && input.ctaUrl ? `\n\n${input.ctaLabel}: ${input.ctaUrl}` : ""}${unsubscribe}` };
+    const unsubscribe = `\n\nYou received this because you joined HYMN Music updates. Unsubscribe: ${unsubscribeUrl}`;
+    return { text: `${input.subject ? `${input.subject}\n\n` : ""}${personalizedMessage}${input.ctaLabel && input.ctaUrl ? `\n\n${input.ctaLabel}: ${input.ctaUrl}` : ""}${unsubscribe}` };
   }
   const lines = personalizedMessage.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const body = lines.map(line => {

@@ -6,7 +6,7 @@ import { purchaseAttachments,purchaseAttachmentManifest } from "@/lib/email/purc
 
 const recipientSchema = z.string().trim().email().max(320);
 export type EmailDeliveryStatus = "sent" | "failed" | "skipped" | "duplicate_skipped";
-export type TransactionalEmailInput = { to: string; subject: string; template: string; html: string; text: string; eventKey: string; userId?: number; entityType?: string; entityId?: string | number; forceRetry?: boolean; senderName?: string; timeoutMs?: number };
+export type TransactionalEmailInput = { to: string; subject: string; template: string; html?: string; text: string; eventKey: string; userId?: number; entityType?: string; entityId?: string | number; forceRetry?: boolean; senderName?: string; timeoutMs?: number };
 
 export async function sendTransactionalEmail(input: TransactionalEmailInput): Promise<{ status: EmailDeliveryStatus; logId?: number; providerMessageId?: string; error?: string }> {
   const config = getEmailConfig();
@@ -18,7 +18,8 @@ export async function sendTransactionalEmail(input: TransactionalEmailInput): Pr
     const duplicate = await emailLog.findUnique({ where: { eventKey } });
     if (duplicate && !input.forceRetry) return { status: "duplicate_skipped", logId: duplicate.id };
     const status = !config.enabled || !email.success ? "skipped" : "queued";
-    const log = await emailLog.create({ data: { userId: input.userId ?? null, toEmail: recipient ?? String(input.to || "invalid"), subject: input.subject, template: input.template, eventKey, entityType: input.entityType ?? null, entityId: input.entityId == null ? null : String(input.entityId), provider: config.provider, status, errorMessage: !recipient ? "Invalid recipient email." : !config.enabled ? "Transactional email is disabled or not configured." : null, payload: { html: input.html, text: input.text } } });
+    const payload = input.html ? { html: input.html, text: input.text } : { text: input.text };
+    const log = await emailLog.create({ data: { userId: input.userId ?? null, toEmail: recipient ?? String(input.to || "invalid"), subject: input.subject, template: input.template, eventKey, entityType: input.entityType ?? null, entityId: input.entityId == null ? null : String(input.entityId), provider: config.provider, status, errorMessage: !recipient ? "Invalid recipient email." : !config.enabled ? "Transactional email is disabled or not configured." : null, payload } });
     if (status === "skipped") return { status: "skipped", logId: log.id };
     const client = getEmailClient({ timeoutMs: input.timeoutMs });
     if (!client || !recipient) return { status: "skipped", logId: log.id };
@@ -29,7 +30,7 @@ export async function sendTransactionalEmail(input: TransactionalEmailInput): Pr
       const verifiedAddress = config.from.match(/<([^>]+)>/)?.[1] || config.from;
       const displayName = input.senderName?.replace(/[\r\n"<>]/g, "").trim().slice(0, 160);
       const from = displayName && recipientSchema.safeParse(verifiedAddress).success ? `"${displayName}" <${verifiedAddress}>` : config.from;
-      const result = await client.emails.send({ from, to: recipient, subject: input.subject, html: input.html, text: input.text, attachments, ...(config.replyTo ? { replyTo: config.replyTo } : {}) });
+      const result = await client.emails.send({ from, to: recipient, subject: input.subject, ...(input.html ? { html: input.html } : {}), text: input.text, attachments, ...(config.replyTo ? { replyTo: config.replyTo } : {}) });
       if (result.error) throw new Error(result.error.message);
       await emailLog.update({ where: { id: log.id }, data: { status: "sent", providerMessageId: result.data?.id ?? null, sentAt: new Date() } });
       return { status: "sent", logId: log.id, providerMessageId: result.data?.id };
@@ -67,11 +68,11 @@ export async function retryTransactionalEmail(logId: number) {
     await assertClientWelcomeRetryAllowed(original.toEmail);
   }
   const payload = original.payload && typeof original.payload === "object" ? original.payload as { html?: string; text?: string } : {};
-  if (!payload.html || !payload.text) throw new Error("This email attempt does not contain retryable content.");
+  if (!payload.text) throw new Error("This email attempt does not contain retryable content.");
   if (original.template === "team_appointment" && !(await prisma.teamAppointmentMessage.updateMany({ where: { id: String(original.entityId), status: "REVIEW" }, data: { status: "SENDING" } })).count) throw new Error("Appointment email is already being retried or was delivered.");
   const retryNumber = Number(original.retryCount || 0) + 1;
   await emailLog.update({ where: { id: original.id }, data: { retryCount: retryNumber } });
-  const result = await sendTransactionalEmail({ to: original.toEmail, subject: original.subject, template: original.template, html: payload.html, text: payload.text, eventKey: `${original.eventKey}:retry:${retryNumber}`, userId: original.userId ?? undefined, entityType: original.entityType ?? undefined, entityId: original.entityId ?? undefined });
+  const result = await sendTransactionalEmail({ to: original.toEmail, subject: original.subject, template: original.template, ...(payload.html ? { html: payload.html } : {}), text: payload.text, eventKey: `${original.eventKey}:retry:${retryNumber}`, userId: original.userId ?? undefined, entityType: original.entityType ?? undefined, entityId: original.entityId ?? undefined });
   if (original.template === "team_client_welcome") await prisma.teamClientWelcome.updateMany({ where: { email: original.toEmail.toLowerCase() }, data: { status: result.status === "sent" ? "SENT" : "REVIEW", error: result.error || null } });
   if (original.template === "team_appointment") await prisma.teamAppointmentMessage.updateMany({ where: { id: String(original.entityId) }, data: { status: result.status === "sent" ? "SENT" : "REVIEW", error: result.error || null } });
   return result;

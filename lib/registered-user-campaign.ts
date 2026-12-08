@@ -2,13 +2,14 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getUserSessionSecret } from '@/lib/env';
 import { getPublicAppUrl } from '@/lib/public-app-url';
 
-export type RegisteredUserCampaign = { kind: 'registered_user_campaign_v1'; userIds: number[]; theme: 'black_friday_first_release' };
+export type RegisteredUserCampaign = { kind: 'registered_user_campaign_v1'; userIds: number[]; theme: 'black_friday_first_release' | 'founder_thank_you'; format?: 'designed' | 'plain_text' };
 export function readRegisteredUserCampaign(value: string): RegisteredUserCampaign | null {
   if (!value.trim().startsWith('{')) return null;
   let parsed: unknown; try { parsed = JSON.parse(value); } catch { return null; }
   const data = parsed as Partial<RegisteredUserCampaign> | null;
   if (data?.kind !== 'registered_user_campaign_v1') return null;
-  if (data.theme !== 'black_friday_first_release' || !Array.isArray(data.userIds) || !data.userIds.length || data.userIds.length > 100000 || data.userIds.some(id => !Number.isSafeInteger(id) || id < 1) || new Set(data.userIds).size !== data.userIds.length) throw Error('Invalid registered-user campaign audience.');
+  if (!['black_friday_first_release', 'founder_thank_you'].includes(String(data.theme)) || !Array.isArray(data.userIds) || !data.userIds.length || data.userIds.length > 100000 || data.userIds.some(id => !Number.isSafeInteger(id) || id < 1) || new Set(data.userIds).size !== data.userIds.length) throw Error('Invalid registered-user campaign audience.');
+  if (data.format !== undefined && !['designed', 'plain_text'].includes(data.format)) throw Error('Invalid registered-user campaign format.');
   return data as RegisteredUserCampaign;
 }
 export function accountUnsubscribeToken(userId: number, secret = getUserSessionSecret()) {
@@ -48,5 +49,16 @@ export function blackFridayCampaignEmail(input: { userId: number; subject: strin
 <tr><td style="padding:20px 28px 24px;color:#788493;font-size:10px;line-height:17px">You received this promotional email because you have a HYMN account.<br><a href="${escape(unsubscribe)}" style="color:#637185;text-decoration:underline">Unsubscribe from promotional emails</a></td></tr>
 </table><p style="margin:18px 0 0;color:#788493;font-size:9px;letter-spacing:2px">HYMN MUSIC &middot; MADE FOR INDEPENDENT ARTISTS</p>
 </td></tr></table></body></html>`;
+  return { html, text };
+}
+
+export function founderThankYouEmail(input: { userId: number; recipientName: string; subject: string; message: string; ctaLabel: string; ctaUrl: string; format?: 'designed' | 'plain_text'; secret?: string }) {
+  const escape = (value: string) => value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+  const unsubscribe = `${getPublicAppUrl()}/newsletter/unsubscribe?token=${encodeURIComponent(accountUnsubscribeToken(input.userId, input.secret))}`;
+  const personalized = input.message.replaceAll('{username}', input.recipientName.trim() || 'there');
+  const text = `${input.subject}\n\n${personalized}${input.ctaLabel && input.ctaUrl ? `\n\n${input.ctaLabel}: ${input.ctaUrl}` : ''}\n\nYou received this because you have a HYMN account. Unsubscribe from promotional emails: ${unsubscribe}`;
+  if (input.format === 'plain_text') return { text };
+  const body = personalized.split(/\r?\n/).map(line => line ? `<p style="margin:0 0 14px;font:15px/1.6 Arial,Helvetica,sans-serif;color:#222">${escape(line)}</p>` : '<div style="height:8px"></div>').join('');
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(input.subject)}</title></head><body style="margin:0;padding:24px;background:#fff;font-family:Arial,Helvetica,sans-serif"><main style="max-width:600px;margin:0 auto">${body}<p style="margin:24px 0"><a href="${escape(input.ctaUrl)}" style="display:inline-block;padding:12px 18px;border-radius:6px;background:#25d366;color:#102218;text-decoration:none;font:600 15px Arial,sans-serif">${escape(input.ctaLabel)}</a></p><p style="margin-top:28px;font:12px/1.5 Arial,Helvetica,sans-serif;color:#777">You received this because you have a HYMN account. <a href="${escape(unsubscribe)}">Unsubscribe from promotional emails</a>.</p></main></body></html>`;
   return { html, text };
 }

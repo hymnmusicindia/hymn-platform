@@ -30,6 +30,9 @@ async function main() {
   await client.getEmailClient().emails.send(input);
   assert.equal(options.secure, false);
   assert.equal(options.requireTLS, true);
+  await client.getEmailClient().emails.send({ from: "sender@example.com", to: "buyer@example.com", subject: "Plain text", text: "A simple message" });
+  assert.equal(sent.html, undefined, "Plain-text transport must omit HTML entirely");
+  assert.equal(sent.text, "A simple message");
   env.EMAIL_ENABLED = "false";
   assert.equal(client.getEmailClient(), null);
 
@@ -54,6 +57,13 @@ async function main() {
   assert.ok(!blockHtml.includes("Unsafe"));
   assert.ok(templates.emailText({ title: "Test", body: "", ctaLabel: "", ctaUrl: "", blocks: [{ type: "button", label: "View", url: "https://example.com" }] }).includes("View: https://example.com"));
 
+  const newsletter = load("lib/newsletter.ts", { "node:crypto": require("node:crypto"), "@/lib/public-app-url": { getPublicAppUrl: () => "https://example.com" } });
+  const plainCampaign = newsletter.newsletterEmail({ subject: "Hello", message: "Hey there,\n\nA plain message.", unsubscribeToken: "test-token", ctaLabel: "Message me", ctaUrl: "https://wa.me/918793643228", plainText: true });
+  assert.equal("html" in plainCampaign, false, "Plain-text campaigns must not render HTML");
+  assert.match(plainCampaign.text, /Hey there,\n\nA plain message\./);
+  assert.match(plainCampaign.text, /Message me: https:\/\/wa\.me\/918793643228/);
+  assert.match(plainCampaign.text, /Unsubscribe: https:\/\/example\.com\/newsletter\/unsubscribe\?token=test-token/);
+
   let purchase = { user: { email: "buyer@example.com" }, licenseType: "mp3", licenseAsset: { id: 1, byteSize: 3 }, beat: { deliverableAsset: { id: 2, byteSize: 4, mimeType: "audio/wav" } } };
   let reads = 0;
   const attachment = load("lib/email/purchase-attachments.ts", {
@@ -62,7 +72,7 @@ async function main() {
     "../beat-delivery-identity":{assertMasterIdentity(){},assertLicenceAsset(){},verifyAgreementBytes:async()=>{},agreementIdentity:()=>"fixture"},
     "node:crypto":require("node:crypto"),
     "../beat-sample-evidence": { purchasedSampleAgreements: async () => [], readPurchasedSampleAgreement: async () => { throw Error("Unexpected sample agreement read"); } },
-    "../beat-licence-terms": load("lib/beat-licence-terms.ts"),
+    "../beat-licence-terms": load("lib/beat-licence-terms.ts", { "./beat-special-terms": { beatSpecialTermsSchema: { parse: value => value }, specialTermsClauses: () => [] } }),
     "@/lib/prisma": { prisma: { beatPurchase: { findFirst: async query => { assert.equal(query.where.hasAccess, true); assert.equal(query.where.userId, 7); return purchase; } } } },
     "@/lib/private-storage": { localPrivateStorage: { createAuthorizedRead: async ({ assetId, requesterUserId, isAdmin }) => { assert.equal(requesterUserId, 7); assert.equal(isAdmin, false); reads++; return { bytes: Buffer.from("123"), fileName: String(assetId), mimeType: "application/octet-stream" }; } } }
   });
@@ -81,7 +91,7 @@ async function main() {
   const sender = load("lib/email/send-transactional-email.ts", {
     zod: require("zod"),
     "@/lib/prisma": { prisma: { emailLog: {
-      findUnique: async ({ where }) => logs.get(where.eventKey),
+      findUnique: async ({ where }) => where.eventKey ? logs.get(where.eventKey) : [...logs.values()].find(log => log.id === where.id),
       create: async ({ data }) => { const row = { ...data, id: logs.size + 1 }; logs.set(data.eventKey, row); return row; },
       update: async ({ where, data }) => { const row = [...logs.values()].find(log => log.id === where.id); Object.assign(row, data); return row; }
     } } },
@@ -92,6 +102,13 @@ async function main() {
   assert.equal((await sender.sendTransactionalEmail(event)).status, "sent");
   assert.equal((await sender.sendTransactionalEmail(event)).status, "duplicate_skipped");
   assert.equal(sends, 1);
+  const plainEvent = { to: "buyer@example.com", subject: "Plain text", template: "newsletter_campaign", text: "Just the message and link.", eventKey: "plain-only", entityType: "newsletter_campaign", entityId: 3 };
+  fail = true;
+  assert.equal((await sender.sendTransactionalEmail(plainEvent)).status, "failed");
+  assert.deepEqual({ ...logs.get("plain-only").payload }, { text: "Just the message and link." });
+  fail = false;
+  assert.equal((await sender.retryTransactionalEmail(logs.get("plain-only").id)).status, "sent", "Text-only email logs remain retryable");
+  assert.equal(logs.get("plain-only:retry:1").payload.html, undefined);
   fail = true;
   assert.equal((await sender.sendTransactionalEmail({ ...event, eventKey: "failure" })).status, "failed");
   assert.equal(logs.get("failure").status, "failed");
