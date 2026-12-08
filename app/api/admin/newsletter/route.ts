@@ -7,7 +7,7 @@ import { sendTransactionalEmail } from "@/lib/email/send-transactional-email";
 import { newsletterEmail } from "@/lib/newsletter";
 import { getPublicAppUrl } from "@/lib/public-app-url";
 
-const createSchema = z.object({ subject: z.string().trim().min(3).max(180), message: z.string().trim().min(3).max(20_000), imageUrl: z.string().url().max(2048).optional(), imageAlt: z.string().trim().max(160).optional(), ctaLabel: z.string().trim().max(80).optional(), ctaUrl: z.string().url().max(2048).optional(), campaignId: z.number().int().positive().optional() });
+const createSchema = z.object({ subject: z.string().trim().min(3).max(180), message: z.string().max(20_000).default(""), imageUrl: z.string().url().max(2048).optional(), imageAlt: z.string().trim().max(160).optional(), ctaLabel: z.string().trim().max(80).optional(), ctaUrl: z.string().url().max(2048).optional(), campaignId: z.number().int().positive().optional() }).refine(input => Boolean(input.message.trim() || input.ctaLabel?.trim() && input.ctaUrl), "Add a message or configure a button.");
 const batchSize = 50;
 
 export async function GET(request: Request) {
