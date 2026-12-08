@@ -9,7 +9,7 @@ import { getPublicAppUrl } from "@/lib/public-app-url";
 import { readRegisteredUserCampaign } from "@/lib/registered-user-campaign";
 import { deliverRegisteredUserCampaign } from "@/lib/registered-user-campaign-delivery";
 
-const createSchema = z.object({ subject: z.string().trim().min(3).max(180), message: z.string().max(20_000).default(""), format: z.enum(["designed", "plain_text"]).default("designed"), audience: z.enum(["subscribers", "users"]).default("subscribers"), imageUrl: z.string().url().max(2048).optional(), imageAlt: z.string().trim().max(160).optional(), ctaLabel: z.string().trim().max(80).optional(), ctaUrl: z.string().url().max(2048).optional(), campaignId: z.number().int().positive().optional() }).refine(input => Boolean(input.message.trim() || input.ctaLabel?.trim() && input.ctaUrl), "Add a message or configure a button.").refine(input => Boolean(input.ctaLabel?.trim()) === Boolean(input.ctaUrl), "Add both a button label and a valid button link.").refine(input => input.format !== "plain_text" || !input.imageUrl, "Plain text emails cannot include images.");
+const createSchema = z.object({ subject: z.string().trim().min(3).max(180), message: z.string().max(20_000).default(""), format: z.enum(["blank", "designed", "plain_text"]).default("blank"), audience: z.enum(["subscribers", "users"]).default("subscribers"), imageUrl: z.string().url().max(2048).optional(), imageAlt: z.string().trim().max(160).optional(), ctaLabel: z.string().trim().max(80).optional(), ctaUrl: z.string().url().max(2048).optional(), campaignId: z.number().int().positive().optional() }).refine(input => Boolean(input.message.trim() || input.ctaLabel?.trim() && input.ctaUrl), "Add a message or configure a button.").refine(input => Boolean(input.ctaLabel?.trim()) === Boolean(input.ctaUrl), "Add both a button label and a valid button link.").refine(input => (input.format === "designed") || !input.imageUrl, "Blank and plain text emails cannot include images.");
 const batchSize = 10;
 
 export const runtime = "nodejs";
@@ -50,9 +50,9 @@ export async function POST(request: Request) {
         const userIds = users.filter(user => z.string().email().safeParse(user.email).success && !excluded.has(user.email.toLowerCase())).map(user => user.id);
         if (userIds.length > 100_000) return NextResponse.json({ error: "The selected account audience exceeds the campaign limit." }, { status: 400 });
         recipientCount = userIds.length;
-        audienceMetadata = JSON.stringify({ kind: "registered_user_campaign_v1", userIds, theme: "founder_thank_you", format: input.format });
+        audienceMetadata = JSON.stringify({ kind: "registered_user_campaign_v1", userIds, theme: "founder_thank_you", format: input.format === "designed" ? "designed" : "plain_text" });
       } else recipientCount = await prisma.newsletterSubscriber.count({ where: { status: "subscribed" } });
-      campaign = await prisma.newsletterCampaign.create({ data: { subject: input.subject, html: audienceMetadata ?? (input.format === "plain_text" ? PLAIN_TEXT_CAMPAIGN_FORMAT : input.message), text: input.message, imageUrl: input.imageUrl || null, imageAlt: input.imageAlt || null, ctaLabel: input.ctaLabel || null, ctaUrl: input.ctaUrl || null, recipientCount, createdById: actorId, status: "sending" } });
+      campaign = await prisma.newsletterCampaign.create({ data: { subject: input.subject, html: audienceMetadata ?? (input.format !== "designed" ? PLAIN_TEXT_CAMPAIGN_FORMAT : input.message), text: input.message, imageUrl: input.imageUrl || null, imageAlt: input.imageAlt || null, ctaLabel: input.ctaLabel || null, ctaUrl: input.ctaUrl || null, recipientCount, createdById: actorId, status: "sending" } });
       await prisma.auditLog.create({ data: { actorType: "admin", actorId, action: "NEWSLETTER_CAMPAIGN_CREATED", entity: "newsletter_campaign", entityId: String(campaign.id), metadata: { recipientCount } } });
     }
     if (input.audience === "users" && campaign.recipientCount === 0) {
