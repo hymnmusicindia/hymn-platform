@@ -18,6 +18,10 @@ import { oacArtistLiveSongCount,oacArtistLiveReleases,oacArtistReleaseWhere } fr
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 const canonical=(value:unknown):unknown=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,canonical(item)])):value;
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
+function masterWorkDuration(seconds: number | null) {
+  if (seconds === null || !Number.isSafeInteger(seconds) || seconds < 1) throw Error('A verified track duration is required before registering collection rights.');
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
 export async function callDistributionEndpoint(action: string, payload: Record<string, unknown>, releaseId?: number) {
   // Callers validate the action using a fixed server-owned contract; never accept endpoint URLs.
   if (!/^[a-z_]+$/.test(action)) throw Error('Invalid operation.');
@@ -87,7 +91,8 @@ export async function buildService(releaseId: number, userId: number, input: Ret
     resource = `video:${track.id}`;
   }
   if (input.action === 'register_master_work') {
-    payload = {...fields,track_artist:track.primaryArtist || release.artistName,track_name:track.title,isrc:track.isrc,release_artist:release.artistName,release_title:release.title,upc:release.upc,label:String(meta.labelName || 'HYMN Music')};
+    if (!/^\d{12,13}$/.test(release.upc || '')) throw Error('A 12- or 13-digit release UPC is required for master collection registration.');
+    payload = {...fields,claim:'Authorized Collection Designee',duration:masterWorkDuration(track.duration),track_artist:track.primaryArtist || release.artistName,track_name:track.title,isrc:track.isrc,release_artist:release.artistName,release_title:release.title,upc:release.upc,cat_no:fields.cat_no,label:String(meta.labelName || 'HYMN Music')};
     resource = `master:${track.id}:${fields.coll_start_date}:${fields.coll_end_date}`;
   }
   const locked = {releaseId,userId,upc:release.upc,trackId:track.id,isrc:track.isrc,artistProfileId:release.artistProfileId};
@@ -227,7 +232,7 @@ export async function submitDistributionService(id:number,actorId?:number|null) 
   const data=object(response.data),receipt=object(data.request),work=object(data.work);
   let reference='';
   if(response.success && input.action==='ingest_video' && typeof data.job_id==='string' && /^[\w-]{1,128}$/.test(data.job_id))reference=`video:${data.job_id}`;
-  else if(response.success && input.action==='register_master_work' && Number.isSafeInteger(Number(work.work_id)) && Number(work.work_id)>0 && work.isrc===built.track.isrc && work.status==='pending' && work.coll_start_date===built.payload.coll_start_date && work.coll_end_date===built.payload.coll_end_date && work.claim===built.payload.claim && Number(work.claim_percent)===built.payload.claim_percent)reference=`master:${work.work_id}`;
+  else if(response.success && input.action==='register_master_work' && Number.isSafeInteger(Number(work.work_id)) && Number(work.work_id)>0 && work.isrc===built.track.isrc && work.status==='pending' && work.coll_start_date===built.payload.coll_start_date && work.coll_end_date===built.payload.coll_end_date && work.claim===built.payload.claim && Number(work.claim_percent)===built.payload.claim_percent && work.duration===built.payload.duration && work.release_artist===built.payload.release_artist && work.release_title===built.payload.release_title && work.upc===built.payload.upc && work.cat_no===built.payload.cat_no && work.label===built.payload.label)reference=`master:${work.work_id}`;
   else if(response.success && Number.isSafeInteger(Number(receipt.request_id)) && Number(receipt.request_id)>0 && receipt.status==='pending')reference=`service:${receipt.request_id}`;
   if(reference)return recordState(id,'submitted_to_partner','HYMN received the partner receipt. The requested outcome is still pending.',{receipt: true},reference);
   // No receipt means uncertainty, even on a 4xx. No blind retries of writes.
@@ -258,7 +263,8 @@ export async function syncDistributionService(id:number) {
     if(['queued','processing'].includes(data.status))return recordState(id,'submitted_to_partner',`Video processing: ${data.status}. ${customerBrandText(String(redactDireNoteDiagnostic(data.progress||'Waiting for processing.')).slice(0,300))}`,{jobStatus:data.status},`video:${data.job_id}`);
   }else if(action==='register_master_work'){
     const rows=Array.isArray(data.works)?data.works.map(object):[];
-    const matches=rows.filter(row=>row.isrc===locked.isrc && row.coll_start_date===input.fields.coll_start_date && row.coll_end_date===input.fields.coll_end_date && row.claim===input.fields.claim && Number(row.claim_percent)===input.fields.claim_percent && (!reference || Number(row.work_id)===Number(reference.slice(7))));
+    const expected=object(changes.payload);
+    const matches=rows.filter(row=>row.isrc===locked.isrc && row.coll_start_date===expected.coll_start_date && row.coll_end_date===expected.coll_end_date && row.claim===expected.claim && Number(row.claim_percent)===Number(expected.claim_percent) && row.duration===expected.duration && row.release_artist===expected.release_artist && row.release_title===expected.release_title && row.upc===expected.upc && row.cat_no===expected.cat_no && row.label===expected.label && (!reference || Number(row.work_id)===Number(reference.slice(7))));
     if(matches.length!==1)throw Error('Collection work could not be uniquely bound to this request.');
     if(matches[0].status==='published')return recordState(id,'completed','The master collecting bodies published this registration. Collection does not guarantee earnings.',{providerApproved:true},`master:${matches[0].work_id}`);
     if(matches[0].status==='rejected')return recordState(id,'failed','The collection registration was declined. Review the rights and collection-period details.',{providerFailed:true});
