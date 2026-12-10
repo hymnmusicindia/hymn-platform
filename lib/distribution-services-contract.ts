@@ -10,7 +10,7 @@ export const distributionServices = {
   request_tiktok_claim: { label: 'Release a TikTok claim', group: 'Rights and claims', description: 'Request review of a claim on a specific TikTok video.' },
   request_soundcloud_claim: { label: 'Release a SoundCloud claim', group: 'Rights and claims', description: 'Request review of a claim on a specific SoundCloud track.' },
   request_takedown: { label: 'Remove this release from all stores', group: 'Removal', description: 'Request a full takedown after at least 90 days live. Review and removal are separate steps. This affects every store.' },
-  ingest_video: { label: 'Distribute an official music video', group: 'Video', description: 'One-time video distribution and HYMN review for INR 999. Supply a permanent public MP4, JPEG thumbnail (at least 1920 × 1080, up to 10 MB) and MP3 audio (up to 50 MB). Video identifiers are separate from audio.' },
+  ingest_video: { label: 'Distribute an official music video', group: 'Video', description: 'One-time video distribution and HYMN review for INR 299. Supply a permanent public MP4, JPEG thumbnail (at least 1920 × 1080, up to 10 MB) and MP3 audio (up to 50 MB). Video identifiers are separate from audio.' },
   register_master_work: { label: 'Register a master for collection', group: 'Rights and claims', description: 'Register your authorized share and collection period with master collecting bodies. HYMN reviews rights authorization before submission.' }
 } as const;
 export type DistributionServiceAction = keyof typeof distributionServices;
@@ -55,7 +55,7 @@ export const serviceRequest = z.object({ action: z.enum(serviceActions as [Distr
 export function parseServiceFields(action: DistributionServiceAction, input: unknown) { return fields[action].parse(input) as Record<string, any>; }
 export const activeServiceStates = ['submitted','under_review','approved','processing_manually','submitted_to_partner','information_required'];
 export const VIDEO_DISTRIBUTION_PLAN = 'music_video_distribution';
-export const VIDEO_DISTRIBUTION_PRICE_INR = 999;
+export const VIDEO_DISTRIBUTION_PRICE_INR = 299;
 export const distributionServiceStatusLabel=(status:string)=>({submitted:'Awaiting HYMN review',under_review:'HYMN review in progress',approved:'Approved for submission',processing_manually:'HYMN verification needed',submitted_to_partner:'Partner processing',completed:'Completed',failed:'Needs attention',rejected:'Not approved',information_required:'More information needed'}[status]||'Service update');
 export const distributionServiceStatusCopy=(status:string)=>({submitted:'HYMN received your service request. Follow its review in your release workspace.',approved:'HYMN approved this request for submission. No partner result has been confirmed yet.',processing_manually:'HYMN is checking the recorded outcome. Do not repeat this submission.',submitted_to_partner:'The request has a recorded partner receipt. Processing and store availability are tracked separately.',completed:'The requested result has been verified. Read the recorded outcome for details.',failed:'This request needs attention. Read the recorded reason before submitting anything again.',rejected:'HYMN did not approve this request. Read the review note for the next step.'}[status]||'Open the service request for its latest recorded update.');
 export function customerServiceRequest<T extends {requestedChanges?:unknown;providerReference?:unknown;reviewedByAdminId?:unknown}>(request:T){

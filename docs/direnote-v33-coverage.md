@@ -14,9 +14,9 @@ Reference checked: the supplied `DNM API v3.3` documentation, updated December 1
 
 ## Video price
 
-HYMN charges INR 999 once per music video submission. The server creates a Razorpay order from the fixed server-side price, records the release, request fingerprint and operation in the order snapshot, verifies the captured amount and payment signature, and only then creates the HYMN review request. Retrying the same operation reuses its order or request.
+HYMN charges INR 299 once per music video submission. The server creates a Razorpay order from the fixed server-side price, records the release, request fingerprint and operation in the order snapshot, verifies the captured amount and payment signature, and only then creates the HYMN review request. Retrying the same operation reuses its order or request.
 
-Public comparables checked December 11, 2026: [Amuse](https://www.amuse.io/en/resources/newsroom/amuse-opens-up-music-video-distribution-to-spotify-and-vevo-for-diy-artists) lists USD 34.99 per video/year; [Symphonic](https://symphonic.com/video-distribution/) lists USD 95 per delivery; [InterSpace](https://interspacemusic.com/music-video-distribution/) lists from USD 27 per video. INR 999 is positioned as a lower-cost one-off submission for HYMN's current workflow. Confirm the private DNM wholesale cost and applicable tax before treating this as a margin guarantee.
+Public comparables checked December 11, 2026: [Amuse](https://www.amuse.io/en/resources/newsroom/amuse-opens-up-music-video-distribution-to-spotify-and-vevo-for-diy-artists) lists USD 34.99 per video/year; [Symphonic](https://symphonic.com/video-distribution/) lists USD 95 per delivery; [InterSpace](https://interspacemusic.com/music-video-distribution/) lists from USD 27 per video. INR 299 is HYMN's India-focused one-off launch price. Confirm the private DNM wholesale cost and applicable tax before treating this as a margin guarantee.
 
 ## Production configuration
 
