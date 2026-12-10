@@ -2531,6 +2531,7 @@ model ArtistCard {
   role                 String?
   direNoteArtistId     String?                     @map("direnote_artist_id")
   direNoteLastSyncedAt DateTime?                   @map("direnote_last_synced_at")
+  profileLinksEditedAt DateTime?                   @map("profile_links_edited_at")
   createdAt            DateTime                    @default(now()) @map("created_at")
   updatedAt            DateTime                    @updatedAt @map("updated_at")
   user                 User                        @relation(fields: [userId], references: [id], onDelete: Cascade)

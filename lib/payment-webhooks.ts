@@ -15,6 +15,7 @@ import { syncSettlement } from "@/lib/gateway-settlements";
 import { refreshRouteSettlement, refreshRouteTransfer } from "@/lib/razorpay-route";
 import { paymentRefundState, paymentDisputeState } from "@/lib/payment-refund-state";
 import { OAC_ACCESS_PLAN, OAC_RETRY_PLAN } from './youtube-oac-contract';
+import { VIDEO_DISTRIBUTION_PLAN } from './distribution-services-contract';
 
 type RazorpayEntity = { id?: string; order_id?: string; payment_id?: string; subscription_id?: string; invoice_id?: string; plan_id?: string; amount?: number; currency?: string; status?: string; error_code?: string; error_description?: string; current_start?: number | null; current_end?: number | null; start_at?: number | null; ended_at?: number | null; charge_at?: number | null; created_at?: number; notes?: Record<string, unknown> };
 type RazorpayPayload = { event?: string; id?: string; payload?: { dispute?: { entity?: RazorpayEntity }; settlement?: { entity?: RazorpayEntity }; transfer?: { entity?: RazorpayEntity }; payment?: { entity?: RazorpayEntity }; order?: { entity?: RazorpayEntity }; refund?: { entity?: RazorpayEntity }; subscription?: { entity?: RazorpayEntity } } };
@@ -155,6 +156,7 @@ export async function confirmDistributionPayment(input: { razorpayOrderId: strin
   if (result.qualification.qualified) await sendReferralRewardEmails(result.qualification.referralId).catch(() => undefined);
   if(result.updated.plan===OAC_ACCESS_PLAN)await (await import('./youtube-oac-access')).fulfillOacAccess(input.razorpayOrderId);
   if(result.updated.plan===OAC_RETRY_PLAN)await (await import('./youtube-oac')).fulfillOacRetryPayment(input.razorpayOrderId);
+  if(result.updated.plan===VIDEO_DISTRIBUTION_PLAN)await (await import('./video-distribution-checkout')).fulfillVideoDistributionOrder(input.razorpayOrderId);
   return result.updated;
 }
 
