@@ -14,23 +14,26 @@ const knownTypes=['release.approved','release.rejected','release.live','video.ap
 const eventSchema=z.object({id:z.string().regex(/^evt_[A-Za-z0-9_-]{1,128}$/),type:z.string().min(1).max(100),created_at:z.string().datetime({offset:true}),data:z.record(z.string(),z.unknown())}).strip();
 export function verifyDistributionSignature(raw:Uint8Array,header:string,secret:string,now=Date.now()){
   if(!secret || raw.byteLength>256*1024)return false;
-  const parts=header.split(',').map(v=>v.trim()),values=Object.fromEntries(parts.map(v=>v.split('=')));
-  if(parts.length!==2 || !/^\d{10,12}$/.test(values.t||'') || !/^[a-f0-9]{64}$/.test(values.v1||'') || Math.abs(now/1000-Number(values.t))>300)return false;
-  const expected=createHmac('sha256',secret).update(`${values.t}.`).update(raw).digest();
-  return timingSafeEqual(expected,Buffer.from(values.v1,'hex'));
+  const match=/^t=(\d{10,12}),v1=([a-f0-9]{64})$/i.exec(header.trim());
+  if(!match || Math.abs(now/1000-Number(match[1]))>300)return false;
+  const expected=createHmac('sha256',secret).update(`${match[1]}.`).update(raw).digest();
+  const actual=Buffer.from(match[2],'hex');
+  return actual.length===expected.length && timingSafeEqual(expected,actual);
 }
 export async function receiveDistributionWebhook(raw:Uint8Array,headers:Headers){
   const secret=process.env.DNM_WEBHOOK_SECRET || process.env.DIRENOTE_WEBHOOK_SECRET || '';
   if(!verifyDistributionSignature(raw,headers.get('DNM-Signature')||'',secret))throw Error('Invalid signature.');
   const event=eventSchema.parse(JSON.parse(Buffer.from(raw).toString('utf8')));
   if(headers.get('DNM-Event-Id')!==event.id || headers.get('DNM-Event-Type')!==event.type)throw Error('Event headers do not match.');
+  const deliveryAttempt=headers.get('DNM-Delivery-Attempt');
+  if(deliveryAttempt===null||!/^\d+$/.test(deliveryAttempt)||Number(deliveryAttempt)<1||Number(deliveryAttempt)>6)throw Error('Delivery attempt header is invalid.');
   const digest=createHash('sha256').update(raw).digest('hex');
   const data=JSON.parse(JSON.stringify(redactDireNoteDiagnostic(event)));
   return prisma.$transaction(async tx=>{
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${event.id}, 7212))`;
     const existing=await tx.auditLog.findFirst({where:{entity:'distribution_webhook',entityId:event.id}});
     if(existing){if(object(existing.metadata).digest!==digest)throw Error('Event ID payload conflict.');return {duplicate:true,id:existing.id};}
-    const saved=await tx.auditLog.create({data:{action:knownTypes.includes(event.type)?'DISTRIBUTION_WEBHOOK_RECEIVED':'DISTRIBUTION_WEBHOOK_IGNORED',entity:'distribution_webhook',entityId:event.id,metadata:{digest,event:data,attempts:0}}});
+    const saved=await tx.auditLog.create({data:{action:knownTypes.includes(event.type)?'DISTRIBUTION_WEBHOOK_RECEIVED':'DISTRIBUTION_WEBHOOK_IGNORED',entity:'distribution_webhook',entityId:event.id,metadata:{digest,event:data,attempts:0,providerDeliveryAttempt:deliveryAttempt?Number(deliveryAttempt):1}}});
     return {duplicate:false,id:saved.id};
   },{timeout:8000,maxWait:2000});
 }
@@ -102,7 +105,8 @@ export async function processDistributionWebhookQueue(limit=1){
     try{await reconcileEvent(object(meta.event));await prisma.auditLog.update({where:{id:row.id},data:{action:'DISTRIBUTION_WEBHOOK_DONE'}});}
     catch{
       const attempts=Number(meta.attempts||0)+1;
-      await prisma.auditLog.update({where:{id:row.id},data:{action:attempts>=6?'DISTRIBUTION_WEBHOOK_REVIEW':'DISTRIBUTION_WEBHOOK_RETRY',metadata:{...meta,attempts,nextAttemptAt:new Date(Date.now()+Math.min(3600000,60000*2**attempts)).toISOString()}}});
+      const retryDelays=[60_000,5*60_000,30*60_000,2*60*60_000,6*60*60_000];
+      await prisma.auditLog.update({where:{id:row.id},data:{action:attempts>=6?'DISTRIBUTION_WEBHOOK_REVIEW':'DISTRIBUTION_WEBHOOK_RETRY',metadata:{...meta,attempts,nextAttemptAt:new Date(Date.now()+(retryDelays[attempts-1]||0)).toISOString()}}});
       if(attempts>=6)await createAdminTaskOnce({eventKey:`distribution-event-review:${row.id}`,type:'Distribution webhook',priority:'high',title:'Distribution event could not be reconciled',body:'Six read-only reconciliation attempts failed. Inspect the event identity and partner configuration; no provider write was repeated.',href:'/admin/distribution-services',entityType:'distribution_webhook',entityId:row.id});
     }
   }

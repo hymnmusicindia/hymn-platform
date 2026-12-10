@@ -287,7 +287,7 @@ async function main(){
   const event={id:'evt_service_fixture',type:'future.unknown',created_at:new Date().toISOString(),data:{}};
   const raw=Buffer.from(JSON.stringify(event)),stamp=String(Math.floor(Date.now()/1000));
   const signed=(bytes:Buffer,time=stamp)=>`t=${time},v1=${createHmac('sha256',process.env.DNM_WEBHOOK_SECRET!).update(time+'.').update(bytes).digest('hex')}`;
-  const headers=(bytes:Buffer,e=event)=>new Headers({'DNM-Signature':signed(bytes),'DNM-Event-Id':e.id,'DNM-Event-Type':e.type});
+  const headers=(bytes:Buffer,e=event)=>new Headers({'DNM-Signature':signed(bytes),'DNM-Event-Id':e.id,'DNM-Event-Type':e.type,'DNM-Delivery-Attempt':'1'});
   assert(verifyDistributionSignature(raw,signed(raw),process.env.DNM_WEBHOOK_SECRET!));
   assert(!verifyDistributionSignature(Buffer.from('altered'),signed(raw),process.env.DNM_WEBHOOK_SECRET!));
   assert(!verifyDistributionSignature(raw,signed(raw,String(Number(stamp)-301)),process.env.DNM_WEBHOOK_SECRET!));

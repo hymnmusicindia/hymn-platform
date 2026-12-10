@@ -3,7 +3,7 @@ import { OAC_RETRY_PLAN, OAC_RETRY_AMOUNT, oacOutcome } from './youtube-oac-cont
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
-import { serviceRequest, parseServiceFields, distributionServices, activeServiceStates, object, normalizeClaimLink, type DistributionServiceAction } from './distribution-services-contract';
+import { serviceRequest, parseServiceFields, distributionServices, activeServiceStates, object, normalizeClaimLink, VIDEO_DISTRIBUTION_PLAN, VIDEO_DISTRIBUTION_PRICE_INR, type DistributionServiceAction } from './distribution-services-contract';
 import { postToDireNote } from './direnote/direnote-client';
 import { getDireNoteConfig } from './direnote/direnote-config';
 import { reserveDireNoteRequest, enforceDireNoteResponseLimit,isDireNoteRateLimit } from './direnote-rate-limit';
@@ -102,6 +102,7 @@ export async function buildService(releaseId: number, userId: number, input: Ret
 export async function createDistributionService(releaseId:number,userId:number,raw:unknown) {
   const input=serviceRequest.parse(raw), built=await buildService(releaseId,userId,input);
   const fingerprint=serviceFingerprint(input,built);
+  const serviceOperation={...built.input};delete serviceOperation.paymentOrderId;
   const result=await prisma.$transaction(async tx=>{
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422028, ${releaseId}::integer)`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${built.resource}, 7211))`;
@@ -112,7 +113,13 @@ export async function createDistributionService(releaseId:number,userId:number,r
     const active=await tx.releaseChangeRequest.findFirst({where:{requestType:'distribution_service',status:{in:activeServiceStates},requestedChanges:{path:['resource'],equals:built.resource}}});
     if (active) {if(object(active.requestedChanges).fingerprint===fingerprint)return active;throw Error(`Request #${active.id} is still active for this recording or artist. Track it before submitting another.`);}
     let paidOrderId:number|undefined;
-    if(input.action==='request_yt_oac'){
+    if(input.action==='ingest_video'){
+      if(!input.paymentOrderId)throw Error(`Video distribution requires the verified INR ${VIDEO_DISTRIBUTION_PRICE_INR} service payment.`);
+      const payment=await tx.distributionOrder.findUnique({where:{razorpayOrderId:input.paymentOrderId}}),snapshot=object(payment?.quoteSnapshot);
+      if(!payment||payment.userId!==userId||payment.plan!==VIDEO_DISTRIBUTION_PLAN||payment.amount!==VIDEO_DISTRIBUTION_PRICE_INR||payment.currency!=='INR'||payment.paymentStatus!=='paid'||!payment.razorpayPaymentId||payment.fulfilledAt||Number(snapshot.releaseId)!==releaseId||snapshot.fingerprint!==fingerprint)throw Error('The video payment is missing, already used or does not match this video request.');
+      await tx.distributionOrder.update({where:{id:payment.id},data:{fulfilledAt:new Date()}});
+      paidOrderId=payment.id;
+    }else if(input.action==='request_yt_oac'){
       const history=await tx.releaseChangeRequest.findMany({where:{requestType:'distribution_service',requestedByUserId:userId,requestedChanges:{path:['resource'],equals:built.resource}},orderBy:{id:'desc'},include:{events:true}});
       if(history.some(row=>oacOutcome(row)==='approved'))throw Error('This artist already has an approved OAC. Use the channel-change support process.');
       if(history[0]&&oacOutcome(history[0])==='rejected'){
@@ -123,8 +130,8 @@ export async function createDistributionService(releaseId:number,userId:number,r
         await tx.distributionOrder.update({where:{id:payment.id},data:{fulfilledAt:new Date()}});
         paidOrderId=payment.id;
       }else if(input.paymentOrderId)throw Error('No paid resubmission is needed for this application.');
-    }
-    const request=await tx.releaseChangeRequest.create({data:{releaseId,requestedByUserId:userId,requestType:'distribution_service',reason:input.reason,requestedChanges:json({...(paidOrderId?{oacPaymentOrderId:paidOrderId}:{}),serviceOperation:built.input,locked:built.locked,payload:built.payload,resource:built.resource,fingerprint,requestKey:input.requestKey,summary:[{label:distributionServices[input.action].label,before:`${built.track.title} · ${built.track.isrc}`,after:input.reason}]})}});
+    }else if(input.paymentOrderId)throw Error('This service does not accept a separate payment order.');
+    const request=await tx.releaseChangeRequest.create({data:{releaseId,requestedByUserId:userId,requestType:'distribution_service',reason:input.reason,requestedChanges:json({...(paidOrderId?(input.action==='ingest_video'?{videoPaymentOrderId:paidOrderId}:{oacPaymentOrderId:paidOrderId}):{}),serviceOperation,locked:built.locked,payload:built.payload,resource:built.resource,fingerprint,requestKey:input.requestKey,summary:[{label:distributionServices[input.action].label,before:`${built.track.title} · ${built.track.isrc}`,after:input.reason}]})}});
     const event=await tx.releaseChangeRequestEvent.create({data:{requestId:request.id,actorType:'user',actorId:userId,newStatus:'submitted',note:`${distributionServices[input.action].label}: submitted for HYMN review.`}});
     await enqueueAmendmentUpdate(tx,request.id,event.id);
     return request;
