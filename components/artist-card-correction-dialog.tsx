@@ -72,8 +72,14 @@ export function ArtistCardCorrectionDialog({ creditedArtist, onClose, onSaved }:
     event.preventDefault();
     if (!selected || saving) return;
     const instagram = form.instagramUrl.trim();
-    if (!instagram || !instagramProfilePattern.test(instagram)) {
+    const instagramChanged = instagram !== original.instagramUrl.trim();
+    const hasAnyProfileCorrection = Object.entries(form).some(([key, value]) => value.trim() !== original[key as keyof SocialFields].trim());
+    if (instagramChanged && instagram && !instagramProfilePattern.test(instagram)) {
       setError("Add a valid Instagram profile link or @handle to continue.");
+      return;
+    }
+    if (!hasAnyProfileCorrection) {
+      setNotice("No artist profile changes to save.");
       return;
     }
     const patch = Object.fromEntries((Object.keys(form) as (keyof SocialFields)[]).filter(key => form[key].trim() !== original[key].trim()).map(key => [key, form[key].trim()]));
@@ -128,11 +134,11 @@ export function ArtistCardCorrectionDialog({ creditedArtist, onClose, onSaved }:
           {!selected ? <div className="grid min-h-48 place-content-center text-center"><p className="font-medium">Choose an artist card to review</p><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>The artist name is protected while you update its profile links.</p></div> : <form onSubmit={save} className="grid gap-5">
             <div><p className="text-xs font-semibold uppercase tracking-[.14em]" style={{ color: "var(--text-soft)" }}>Identity</p><label className="mt-2 block text-sm font-medium" htmlFor="artist-card-name">Artist name</label><input id="artist-card-name" readOnly value={selected.name} className="mt-1 w-full border-b bg-transparent px-1 py-3 text-base font-semibold" style={{ borderColor: "var(--border)", color: "var(--text)" }}/><p className="mt-1 text-xs" style={{ color: "var(--text-soft)" }}>Names on the release and saved card are not changed here.</p></div>
             <div><p className="text-xs font-semibold uppercase tracking-[.14em]" style={{ color: "var(--text-soft)" }}>Profile links</p><div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1 text-sm font-medium sm:col-span-2" htmlFor="artist-card-instagram"><span className="flex items-center gap-2"><Instagram size={15}/>Instagram <span className="text-xs font-normal" style={{ color: "var(--warning)" }}>Required for this correction</span></span><input id="artist-card-instagram" data-autofocus className="min-h-11 border-b bg-transparent px-1 text-sm outline-none focus:border-[var(--accent)]" style={{ borderColor: "var(--border)" }} value={form.instagramUrl} onChange={event => setForm(current => ({ ...current, instagramUrl: event.target.value }))} placeholder="@handle or instagram.com/handle" maxLength={500} aria-invalid={Boolean(error && (!form.instagramUrl.trim() || !instagramProfilePattern.test(form.instagramUrl.trim())))}/></label>
+              <label className="grid gap-1 text-sm font-medium sm:col-span-2" htmlFor="artist-card-instagram"><span className="flex items-center gap-2"><Instagram size={15}/>Instagram <span className="text-xs font-normal" style={{ color: "var(--text-soft)" }}>Optional</span></span><input id="artist-card-instagram" data-autofocus className="min-h-11 border-b bg-transparent px-1 text-sm outline-none focus:border-[var(--accent)]" style={{ borderColor: "var(--border)" }} value={form.instagramUrl} onChange={event => setForm(current => ({ ...current, instagramUrl: event.target.value }))} placeholder="@handle or instagram.com/handle" maxLength={500} aria-invalid={Boolean(error && form.instagramUrl.trim() && !instagramProfilePattern.test(form.instagramUrl.trim()))}/></label>
               {([["spotifyUrl", "Spotify artist URL"], ["appleUrl", "Apple Music URL"], ["youtubeUrl", "YouTube channel URL"]] as const).map(([field, label]) => <label key={field} className="grid gap-1 text-sm font-medium" htmlFor={`artist-card-${field}`}>{label}<input id={`artist-card-${field}`} className="min-h-10 border-b bg-transparent px-1 text-sm font-normal outline-none focus:border-[var(--accent)]" style={{ borderColor: "var(--border)" }} value={form[field]} onChange={event => setForm(current => ({ ...current, [field]: event.target.value }))} placeholder="Optional" maxLength={500}/></label>)}
             </div></div>
             {error ? <p role="alert" className="text-sm" style={{ color: "var(--danger)" }}>{error}</p> : null}{notice ? <p role="status" className="text-sm" style={{ color: "var(--success)" }}>{notice}</p> : null}
-            <p className="text-xs" style={{ color: "var(--text-soft)" }}>Saving a profile link refreshes HYMN’s artist identity check before the release is resubmitted.</p>
+            <p className="text-xs" style={{ color: "var(--text-soft)" }}>Artist profile links can be changed once. After saving, edits are locked for 30 days. Saving refreshes HYMN’s artist identity check before the release is resubmitted.</p>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4" style={{ borderColor: "var(--border)" }}><button type="button" className="inline-flex items-center gap-2 text-sm" onClick={() => { if (dirty && !window.confirm("Discard your unsaved artist card changes?")) return; setSelectedId(null); setNotice(""); setError(""); }}><ArrowLeft size={16}/>All cards</button><button type="submit" disabled={saving} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold disabled:opacity-50" style={{ background: "var(--accent)", color: "var(--accent-foreground)" }}>{saving ? <><LoaderCircle size={16} className="animate-spin"/>Saving…</> : <>Save artist card <ArrowRight size={16}/></>}</button></div>
           </form>}
         </section>

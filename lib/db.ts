@@ -2673,10 +2673,10 @@ export async function countArtistProfilesByUser(userId: number) {
   return Number((rows as Array<{ count: number }>)[0]?.count ?? 0);
 }
 
-export async function updateArtistProfile(userId: number, id: number, patch: Partial<ArtistProfile>) {
+export async function updateArtistProfile(userId: number, id: number, patch: Partial<ArtistProfile>, options: { profileLinksEdit?: boolean } = {}) {
   const existing = (await listArtistProfilesByUser(userId)).find((profile) => profile.id === id);
   if (!existing) return null;
-  const next = { ...existing, ...patch, updatedAt: new Date().toISOString() };
+  const next = { ...existing, ...patch, ...(options.profileLinksEdit ? { profileLinksEditedAt: new Date().toISOString() } : {}), updatedAt: new Date().toISOString() };
   if (usesPostgresPrisma()) {
     const { preserveArtistReleaseMappings, artistIdentityFingerprint } = await import('./release-artist-verification');
     const result = await prisma.$transaction(async tx => {
@@ -2684,12 +2684,27 @@ export async function updateArtistProfile(userId: number, id: number, patch: Par
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422030, ${id}::integer)`;
       const card = await tx.artistCard.findFirst({ where: { id, userId, archivedAt: null } });
       if (!card) return { count: 0 };
-      const latest = { ...mapPrismaArtistCard(card), ...patch };
+      const cooldownMs = 30 * 24 * 60 * 60 * 1000;
+      if (options.profileLinksEdit && card.profileLinksEditedAt && card.profileLinksEditedAt.getTime() + cooldownMs > Date.now()) {
+        const error = new Error(`Artist profile links can be changed once every 30 days. You can edit them again on ${new Date(card.profileLinksEditedAt.getTime() + cooldownMs).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long" })}.`);
+        (error as Error & { code?: string; status?: number }).code = "ARTIST_PROFILE_COOLDOWN";
+        (error as Error & { code?: string; status?: number }).status = 429;
+        throw error;
+      }
+      const currentProfile = mapPrismaArtistCard(card);
+      const latest = { ...currentProfile, ...patch,
+        ...(patch.spotifyUrl === undefined ? { spotifyUrl: currentProfile.spotifyUrl, spotifyArtistId: currentProfile.spotifyArtistId } : {}),
+        ...(patch.appleUrl === undefined ? { appleUrl: currentProfile.appleUrl, appleArtistId: currentProfile.appleArtistId } : {}),
+        ...(patch.instagramUrl === undefined ? { instagramUrl: currentProfile.instagramUrl } : {}),
+        ...(patch.youtubeUrl === undefined ? { youtubeUrl: currentProfile.youtubeUrl } : {}),
+        ...(patch.imageUrl === undefined ? { imageUrl: currentProfile.imageUrl } : {}),
+        ...(patch.followers === undefined ? { followers: currentProfile.followers } : {})
+      };
       const data = { artistName: latest.name, spotifyProfileUrl: latest.spotifyUrl ?? null, spotifyArtistId: latest.spotifyArtistId ?? null, appleMusicProfileUrl: latest.appleUrl ?? null, appleArtistId: latest.appleArtistId ?? null, instagramUrl: latest.instagramUrl ?? null, youtubeUrl: latest.youtubeUrl ?? null, imageUrl: latest.imageUrl, followers: latest.followers, role: artistProducerRole(latest) };
       const changed = artistIdentityFingerprint(card) !== artistIdentityFingerprint({ ...card, ...data });
       await (await import('./artist-hub')).guardHubCardEdit(tx, card, data, changed);
       if (changed) await preserveArtistReleaseMappings(tx, card);
-      return tx.artistCard.updateMany({ where: { id, userId, archivedAt: null }, data: { ...data, ...(changed ? { direNoteArtistId: null, direNoteLastSyncedAt: null } : {}) } });
+      return tx.artistCard.updateMany({ where: { id, userId, archivedAt: null }, data: { ...data, ...(options.profileLinksEdit ? { profileLinksEditedAt: new Date() } : {}), ...(changed ? { direNoteArtistId: null, direNoteLastSyncedAt: null } : {}) } });
     }, { timeout: 30000 });
     if (!result.count) return null;
     const card = await prisma.artistCard.findUnique({ where: { id }, select: portalArtistCardSelect });

@@ -114,12 +114,16 @@ export async function approveReleaseArtistProfiles(userId: number, releaseId: nu
       const card = await tx.artistCard.findUniqueOrThrow({ where: { id: before.id } });
       if (card.archivedAt || artistIdentityFingerprint(card) !== input.fingerprint) throw new ArtistVerificationError('The artist card changed. Refresh before approving.');
       const corrected = JSON.stringify(cardIdentity(card)) !== JSON.stringify({ artistName: card.artistName, ...links });
+      if (corrected && card.profileLinksEditedAt && card.profileLinksEditedAt.getTime() + 30 * 24 * 60 * 60 * 1000 > Date.now()) {
+        const availableAt = new Date(card.profileLinksEditedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+        throw new ArtistVerificationError(`Artist profile links can be changed once every 30 days. You can edit them again on ${availableAt.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'long' })}.`);
+      }
       await (await import('./artist-hub')).guardHubCardEdit(tx, card, { artistName: card.artistName, spotifyProfileUrl: links.spotifyUrl, appleMusicProfileUrl: links.appleUrl, instagramUrl: links.instagramUrl, youtubeUrl: links.youtubeUrl }, corrected);
       if (corrected) {
         await preserveArtistReleaseMappings(tx, card);
         // A new local mapping starts unbound. Ingestion resolves its provider artist ID;
         // never update a historical provider artist to point to another store identity.
-        await tx.artistCard.update({ where: { id: card.id }, data: { spotifyProfileUrl: links.spotifyUrl, spotifyArtistId: verifiedArtistStoreLinks({ spotify: links.spotifyUrl }).spotify!.id, appleMusicProfileUrl: links.appleUrl, appleArtistId: verifiedArtistStoreLinks({ apple: links.appleUrl }).apple?.id ?? null, youtubeUrl: links.youtubeUrl, instagramUrl: links.instagramUrl, direNoteArtistId: null, direNoteLastSyncedAt: null, ...(cardIdentity(card).spotifyUrl !== links.spotifyUrl ? { imageUrl: null, followers: null } : {}) } });
+        await tx.artistCard.update({ where: { id: card.id }, data: { spotifyProfileUrl: links.spotifyUrl, spotifyArtistId: verifiedArtistStoreLinks({ spotify: links.spotifyUrl }).spotify!.id, appleMusicProfileUrl: links.appleUrl, appleArtistId: verifiedArtistStoreLinks({ apple: links.appleUrl }).apple?.id ?? null, youtubeUrl: links.youtubeUrl, instagramUrl: links.instagramUrl, profileLinksEditedAt: new Date(), direNoteArtistId: null, direNoteLastSyncedAt: null, ...(cardIdentity(card).spotifyUrl !== links.spotifyUrl ? { imageUrl: null, followers: null } : {}) } });
       }
       const current = await tx.artistCard.findUniqueOrThrow({ where: { id: card.id } });
       const data = { ...snapshot(current, ids), confirmedAt: new Date(), confirmedBy: userId, openedSpotifyUrl: links.spotifyUrl, corrected, previousProviderArtistId: corrected ? card.direNoteArtistId : null };
