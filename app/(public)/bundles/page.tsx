@@ -13,7 +13,7 @@ import { prisma } from '@/lib/prisma';
 import type { WizardCatalog } from '@/lib/bundle-wizard';
 
 export const dynamic = 'force-dynamic';
-export const metadata = publicPageMetadata('Build your music plan', 'Choose your music services, compare engineers and beats, see bulk savings and purchase with HYMN.', '/bundles');
+export const metadata = publicPageMetadata('Release Planner', 'Build a release timeline, download calendar reminders, compare music services and review your costs before purchasing with HYMN.', '/bundles');
 export default async function BundlesPage({searchParams}:{searchParams:Promise<{resume?:string;service?:string}>}) {
   const [query,user,beatResult,engineerResult]=await Promise.all([searchParams,getCurrentUserForPage(),listBeats().then(value=>({value,error:false})).catch(()=>({value:[],error:true})),listStudioEngineers().then(value=>({value,error:false})).catch(()=>({value:[],error:true}))]);
   const catalog:WizardCatalog={unavailable:beatResult.error||engineerResult.error,
