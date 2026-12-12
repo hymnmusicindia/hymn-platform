@@ -1,0 +1,58 @@
+Subject: Delivery failure escalation - DJ ARK / RAVE ON and REVOLUTION
+
+Hello DireNote Support,
+
+Please investigate two album submissions from HYMN Music for DJ ARK. Following the HYMN owner's confirmation that the original submissions were not received, we retried each release once on 16 October 2026. Neither retry returned confirmed acceptance or a distributor release ID.
+
+Submission endpoint: POST https://api.direnotemedia.com/ingest_content
+Artist: DJ ARK
+Label: HYMN Music
+
+1. RAVE ON
+HYMN release ID: 105
+Track count: 14
+HYMN submission attempt: 29, execution count: 2
+Original failure recorded: 2026-10-16 11:41:19 UTC / 17:11:19 IST
+Original HTTP status: 200
+Original response: {"success":false,"error":"MySQL server has gone away"}
+
+Retry workflow started: 2026-10-16 17:47:05 UTC / 23:17:05 IST
+Retry failure recorded: 2026-10-16 17:48:46 UTC / 23:18:46 IST
+Retry HTTP status: unavailable; the client did not obtain a response before its timeout.
+Retry diagnostic: "DireNote request timed out after 60000 milliseconds."
+HYMN retry correlation ID: DNM_SUB_20261016174733_29
+HYMN retry log ID: 1821
+
+2. REVOLUTION
+HYMN release ID: 106
+Track count: 10
+HYMN submission attempt: 30, execution count: 2
+Original failure recorded: 2026-10-16 12:17:20 UTC / 17:47:20 IST
+Original HTTP status: 200
+Original response: {"success":false,"error":"MySQL server has gone away"}
+
+Retry workflow started: 2026-10-16 17:48:54 UTC / 23:18:54 IST
+Retry failure recorded: 2026-10-16 17:50:10 UTC / 23:20:10 IST
+Retry HTTP status: 200
+Retry response: {"success":false,"error":"MySQL server has gone away"}
+HYMN retry correlation ID: DNM_SUB_20261016174915_30
+HYMN retry log ID: 1823
+
+Checks completed by HYMN
+- Both retry payloads passed HYMN's configured preflight validation with no issues or warnings. This does not establish that DireNote accepted the payloads.
+- One sample WAV and the artwork delivery URL for each release were checked without login. All four returned HTTP 206 for a 32-byte range request with the expected audio/wav or image/jpeg MIME type. This confirms sample URL accessibility, not complete asset downloads from DireNote's network.
+- Existing release content was retained for the retries; no new UPC or ISRC was invented.
+- The correlation IDs above are HYMN log identifiers, not DireNote-issued acceptance references.
+- Further submissions are blocked pending reconciliation to avoid duplicates, since a timeout or database error cannot prove that no partial record was created.
+
+Please investigate
+1. Check ingestion and database logs around the UTC timestamps above, including the repeated "MySQL server has gone away" error.
+2. Confirm whether either original submission or retry created a complete or partial release record. Please provide any release IDs, UPCs or job IDs already assigned.
+3. If no records exist, confirm non-receipt and when a safe retry may be attempted.
+4. Confirm the expected ingestion response time for multi-track WAV albums and whether ingestion continues asynchronously after a client timeout. HYMN's request timeout is currently 60 seconds.
+5. Advise if any specific payload field or asset is causing ingestion to fail.
+
+Please send a support reference and confirmation before we attempt another delivery.
+
+Thank you,
+HYMN Music

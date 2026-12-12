@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fun.hymnmusic.team",
+      "sha256_cert_fingerprints": ["C9:21:77:33:91:F8:90:E3:0A:EF:36:C6:96:11:28:C2:BB:57:76:EA:97:BF:3A:B3:99:2A:39:18:CB:73:F5:C2"]
+    }
+  }
+]

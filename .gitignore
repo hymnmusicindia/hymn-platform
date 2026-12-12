@@ -27,6 +27,10 @@ pnpm-debug.log*
 
 # Local uploads/runtime data
 public/uploads/
+.tmp/
+.hymn-storage/
+.tsupgrader/
+artifacts/
 
 # OS and editor files
 .DS_Store

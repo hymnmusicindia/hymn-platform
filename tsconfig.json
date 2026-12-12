@@ -62,7 +62,11 @@
     ".next-workspace-release/types/**/*.ts",
     ".next-workspace-release/dev/types/**/*.ts",
     ".next-live-chat/types/**/*.ts",
-    ".next-live-chat/dev/types/**/*.ts"
+    ".next-live-chat/dev/types/**/*.ts",
+    ".next-distribution-services-check/types/**/*.ts",
+    ".next-distribution-services-check/dev/types/**/*.ts",
+    ".next-customer-experience/types/**/*.ts",
+    ".next-customer-experience/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
