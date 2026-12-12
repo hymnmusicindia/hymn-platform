@@ -1102,6 +1102,7 @@ type DraftTrackInput = Omit<ReleaseTrack, "id" | "releaseId" | "createdAt"> & { 
 export async function saveDraftDistributionRelease(input: {
   userId: number;
   draftReleaseId?: number | null;
+  saveMode?: "correction";
   expectedUpdatedAt?: string | null;
   metadata: Omit<Release, "id" | "userId" | "status" | "createdAt" | "queuePosition" | "estimatedReviewTime" | "tracks"> & {
     recordLabelName?: string;
@@ -1114,6 +1115,10 @@ export async function saveDraftDistributionRelease(input: {
   }
   const pool = getPool();
   const existingRelease = input.draftReleaseId ? await getDetailedReleaseByUserId(input.userId, input.draftReleaseId) : null;
+  const correctionDraft = input.saveMode === "correction";
+  if (correctionDraft && (!existingRelease || !["changes_requested", "rejected"].includes(existingRelease.status) || existingRelease.paymentStatus !== "paid")) throw new Error("Only a paid release awaiting corrections can be saved as a correction draft.");
+  if (correctionDraft) assertCorrectionSocialSelection(existingRelease!, input.metadata);
+  if (correctionDraft && pool) throw new Error("Correction drafts require PostgreSQL persistence.");
   if (input.expectedUpdatedAt && existingRelease?.draftVersion !== input.expectedUpdatedAt) throw new Error("This draft was updated elsewhere. Reload the latest version before editing.");
   const releaseId = input.draftReleaseId ?? existingRelease?.id ?? nextId(memory.releases);
   const now = new Date().toISOString();
@@ -1161,7 +1166,7 @@ export async function saveDraftDistributionRelease(input: {
           ? await tx.release.findFirst({ where: { id: input.draftReleaseId, userId: input.userId, archivedAt: null }, include: { tracks: true } })
           : null;
         if (input.draftReleaseId && !current) throw new Error("Draft release not found.");
-        if (current && current.status !== "DRAFT") throw new Error("This release is no longer a draft. Refresh before editing.");
+        if (current && (correctionDraft ? !["CHANGES_REQUESTED", "REJECTED"].includes(current.status) || current.paymentStatus !== "paid" : current.status !== "DRAFT")) throw new Error("This release is no longer open for draft editing. Refresh before editing.");
         if (input.expectedUpdatedAt && current?.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new Error("This draft was updated elsewhere. Reload the latest version before editing.");
         const data = {
           title: input.metadata.releaseTitle || input.metadata.trackName || "Untitled Release",
@@ -1171,11 +1176,11 @@ export async function saveDraftDistributionRelease(input: {
           artworkUrl: input.metadata.artworkUrl || null,
           audioUrl: input.metadata.audioUrl || null,
           releaseDate: input.metadata.releaseDate ? new Date(input.metadata.releaseDate) : current?.releaseDate ?? new Date(),
-          metadata: rest as any,
+          metadata: { ...(correctionDraft && current?.metadata && typeof current.metadata === "object" ? current.metadata : {}), ...rest } as any,
           lastEditedAt: new Date(now),
           reviewConfirmedAt: null,
           reviewConfirmedBy: null,
-          upc: input.metadata.upcCode || current?.upc || null
+          upc: correctionDraft ? current?.upc ?? null : input.metadata.upcCode || current?.upc || null
         };
         const saved = current
           ? await tx.release.update({ where: { id: current.id }, data })
@@ -1187,7 +1192,7 @@ export async function saveDraftDistributionRelease(input: {
           delete trackRest.id;
           delete trackRest.releaseId;
           const previous = current?.tracks.find(track => track.trackNumber === numbers[i]);
-          return { title: t.trackTitle?.trim() || "", trackNumber: numbers[i], audioUrl: t.audioUrl, primaryArtist: t.primaryArtist, isrc: t.isrc || previous?.isrc || null, metadata: trackRest };
+          return { title: t.trackTitle?.trim() || "", trackNumber: numbers[i], audioUrl: t.audioUrl, primaryArtist: t.primaryArtist, isrc: correctionDraft ? previous?.isrc ?? null : t.isrc || previous?.isrc || null, metadata: { ...(correctionDraft && previous?.metadata && typeof previous.metadata === "object" ? previous.metadata : {}), ...trackRest } };
         }), current?.tracks ?? []);
         const retainedIds = savedTracks.map(track => track.id);
         await syncReleaseContributions(tx, { actorUserId: input.userId, tracks: savedTracks.map((track, i) => ({ trackId: track.id, contributions: tracks[i].contributors ?? [] })) });
@@ -1201,7 +1206,7 @@ export async function saveDraftDistributionRelease(input: {
       ...input.metadata,
       id: releaseId,
       userId: input.userId,
-      status: "draft",
+      status: correctionDraft ? existingRelease!.status : "draft",
       queuePosition: null,
       estimatedReviewTime: null,
       paymentStatus: existingRelease?.paymentStatus ?? "pending",

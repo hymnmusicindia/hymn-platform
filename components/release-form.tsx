@@ -1462,6 +1462,8 @@ export function ReleaseForm({
   // continue to autosave immediately. Readiness remains a submission signal,
   // not a condition for protecting the artist's work.
   const autosaveEligible = Boolean(initialRelease || draftReleaseId || hasStartedEditing);
+  const correctionDraft = !amendmentMode && Boolean(initialRelease && ["changes_requested", "rejected"].includes(initialRelease.status));
+  const canSaveWorkingDraft = !amendmentMode && (!initialRelease || initialRelease.status === "draft" || correctionDraft);
   const autosaveLabel = !autosaveEligible
     ? "Autosave starts when you begin"
     : autosaveStatus === "saving"
@@ -2906,6 +2908,7 @@ export function ReleaseForm({
 
       const payload = {
         draftReleaseId: uploaded.releaseId ?? draftReleaseId,
+        ...(correctionDraft ? { saveMode: "correction" } : {}),
         expectedUpdatedAt: draftVersionRef.current,
         metadata: {
           artistName: primaryArtistName,
@@ -3019,8 +3022,8 @@ export function ReleaseForm({
         throw new Error("The first-release offer is not available for this release. Your draft is saved. Review the standard charges before continuing to checkout.");
       }
       if (!forSubmission) {
-        setStatus("Draft saved. Opening Your Releases...");
-        router.push("/dashboard/releases");
+        setStatus(correctionDraft ? "Correction draft saved. Your release has not been resubmitted." : "Draft saved. Opening Your Drafts...");
+        router.push(correctionDraft ? `/dashboard/releases/${savedId}` : "/dashboard/releases?view=drafts");
         router.refresh();
       }
       return savedId;
@@ -3040,7 +3043,7 @@ export function ReleaseForm({
   }
   async function saveDraftRelease() {
     if (replacingAudioRef.current.size) { setStatus("Finish or cancel the audio replacement before saving."); return; }
-    if (initialRelease && initialRelease.status !== "draft") return;
+    if (!canSaveWorkingDraft) return;
     await persistDraftRelease();
   }
 
@@ -3643,7 +3646,7 @@ export function ReleaseForm({
           return { id: index, label: stepMenuLabels[index] ?? steps[index], current: index === 7 ? reviewOpen : index === (entryStage ?? step), attention: state.hasCorrection || state.validity === "invalid" };
         })} onSelect={jumpToStep} disabled={submitting}/>
           <div className="release-workspace-state">
-            <button type="button" onClick={saveDraftRelease} disabled={submitting} hidden={Boolean(initialRelease && initialRelease.status !== "draft")} className="release-workspace-review">Draft</button>
+            {canSaveWorkingDraft ? <button type="button" onClick={saveDraftRelease} disabled={submitting} className="release-workspace-review">Save draft</button> : null}
             {entryStage === null ? <button type="button" onClick={enterReviewMode} className="release-workspace-review">Review</button> : null}
           </div>
 
@@ -5185,11 +5188,11 @@ export function ReleaseForm({
                 type="button"
                 disabled={submitting}
                 onClick={saveDraftRelease}
-                hidden={Boolean(initialRelease && initialRelease.status !== "draft")}
-                style={initialRelease && initialRelease.status !== "draft" ? { display: "none" } : undefined}
+                hidden={!canSaveWorkingDraft}
+                style={!canSaveWorkingDraft ? { display: "none" } : undefined}
                 className="release-footer-action is-draft w-full sm:ml-auto sm:w-auto"
               >
-                Draft
+                Save draft
               </button>
               <button
                 type="submit" form="release-distribution-form"

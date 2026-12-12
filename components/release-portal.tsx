@@ -373,7 +373,7 @@ export function ReleasePortal({ releases, selectedReleaseId = null, initialPanel
   );
 
   const [search, setSearch] = useState("");
-  const [collection,setCollection] = useState<"releases"|"drafts">("releases");
+  const [collection,setCollection] = useState<"releases"|"drafts">(initialView === "drafts" ? "drafts" : "releases");
   const router = useRouter();
   const [refreshing,startRefresh] = useTransition();
   const [debouncedSearch, setDebouncedSearch] = useState("");

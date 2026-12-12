@@ -10,6 +10,7 @@ import { releaseSaveFailure } from "@/lib/release-track-save";
 import { firstReleaseAttribution } from "@/lib/first-release-flow";
 import {validateReleaseDocument} from '@/lib/release-attachment-validation';
 import { normalizeContentIdAccessStatus, shouldAutoSelectContentId } from "@/lib/content-id-access";
+import { assertCorrectionSocialSelection } from "@/lib/correction-social-policy";
 
 export const maxDuration = 180;
 
@@ -33,7 +34,10 @@ export async function POST(request: Request) {
     if (draftReleaseId && !existingRelease) {
       return NextResponse.json({ error: "The release being edited was not found." }, { status: 404 });
     }
-    if (existingRelease && existingRelease.status !== "draft") {
+    const correctionDraft = payload.saveMode === "correction";
+    if (correctionDraft && (!existingRelease || !["changes_requested", "rejected"].includes(existingRelease.status) || existingRelease.paymentStatus !== "paid")) return NextResponse.json({ error: "Only a paid release awaiting corrections can be saved as a correction draft." }, { status: 409 });
+    if (correctionDraft && existingRelease) assertCorrectionSocialSelection(existingRelease, metadata);
+    if (existingRelease && existingRelease.status !== "draft" && !correctionDraft) {
       return NextResponse.json({ error: "This release is no longer a draft. Open its release dashboard to see the current review status; corrections must be submitted through the correction workflow.", code: "RELEASE_NOT_DRAFT", currentStatus: existingRelease.status }, { status: 409 });
     }
     const rejectPublicDeliverable = (value: unknown) => {
@@ -118,6 +122,7 @@ export async function POST(request: Request) {
     const release = await saveDraftDistributionRelease({
       userId: session.sub,
       draftReleaseId,
+      ...(correctionDraft ? { saveMode: "correction" as const } : {}),
       expectedUpdatedAt: typeof payload.expectedUpdatedAt === "string" ? payload.expectedUpdatedAt : null,
       metadata: {
         artistName: metadata.artistName ?? "",
@@ -143,7 +148,7 @@ export async function POST(request: Request) {
         mood: typeof metadata.mood === "string" ? metadata.mood.trim() : "",
         language: metadata.language ?? "",
         platforms: metadata.platforms ?? [],
-        youtubeContentIdEnabled: contentIdEligible && (contentIdAccessStatus === "approved"
+        youtubeContentIdEnabled: !correctionDraft && contentIdEligible && (contentIdAccessStatus === "approved"
           ? shouldAutoSelectContentId({ status: contentIdAccessStatus, platforms: Array.isArray(metadata.platforms) ? metadata.platforms.filter((item: unknown): item is string => typeof item === "string") : [], contentType: metadata.contentType })
           : contentIdAccessStatus === "pending" ? false : Boolean(metadata.youtubeContentIdEnabled)),
         youtubeContentIdChannelUrl: contentIdEligible

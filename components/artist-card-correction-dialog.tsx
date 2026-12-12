@@ -18,7 +18,7 @@ function socials(profile: ArtistProfile): SocialFields {
   return { instagramUrl: profile.instagramUrl || "", spotifyUrl: profile.spotifyUrl || "", appleUrl: profile.appleUrl || "", youtubeUrl: profile.youtubeUrl || "" };
 }
 
-export function ArtistCardCorrectionDialog({ creditedArtist, onClose, onSaved }: { creditedArtist: string; onClose: () => void; onSaved: (profile: ArtistProfile) => void }) {
+export function ArtistCardCorrectionDialog({ creditedArtist, initialProfileId, onClose, onSaved }: { creditedArtist: string; initialProfileId?: number; onClose: () => void; onSaved: (profile: ArtistProfile) => void }) {
   const [cards, setCards] = useState<ArtistProfile[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -48,7 +48,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, onClose, onSaved }:
       if (!active) return;
       const activeCards = (data.artists || []).filter(card => !card.archivedAt);
       setCards(activeCards);
-      const exact = activeCards.filter(card => normalizeArtistCardName(card.name) === exactName);
+      const exact = activeCards.filter(card => initialProfileId ? card.id === initialProfileId : normalizeArtistCardName(card.name) === exactName);
       if (exact.length === 1) {
         setSelectedId(exact[0].id);
         setForm(socials(exact[0]));
@@ -57,7 +57,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, onClose, onSaved }:
     }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Artist cards could not be loaded."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; document.body.style.overflow = previousOverflow; };
-  }, [exactName]);
+  }, [exactName, initialProfileId]);
 
   function selectCard(profile: ArtistProfile) {
     if (dirty && !window.confirm("Discard your unsaved artist card changes?")) return;
@@ -109,7 +109,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, onClose, onSaved }:
   return createPortal(<div className="fixed inset-0 z-[120] flex items-center justify-center p-3 backdrop-blur-sm" style={{background:'var(--overlay)'}} onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
     <section ref={dialogRef as React.RefObject<HTMLElement>} role="dialog" aria-modal="true" aria-labelledby="artist-card-dialog-title" tabIndex={-1} aria-busy={loading || saving} className="flex max-h-[min(92dvh,820px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border shadow-2xl" style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--text)" }}>
       <header className="flex items-start justify-between gap-4 border-b px-5 py-4 sm:px-7 sm:py-5" style={{ borderColor: "var(--border)" }}>
-        <div><p className="text-xs font-semibold uppercase tracking-[.16em]" style={{ color: "var(--text-soft)" }}>HYMN artist cards</p><h2 id="artist-card-dialog-title" className="mt-1 text-xl font-semibold sm:text-2xl">Review artist details</h2><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Add Instagram for <strong>{creditedArtist}</strong>. Release credits stay unchanged.</p></div>
+        <div><p className="text-xs font-semibold uppercase tracking-[.16em]" style={{ color: "var(--text-soft)" }}>HYMN artist cards</p><h2 id="artist-card-dialog-title" className="mt-1 text-xl font-semibold sm:text-2xl">Review artist details</h2><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Update profile links for <strong>{creditedArtist}</strong>. Release credits stay unchanged.</p></div>
         <button type="button" aria-label="Close artist card editor" disabled={saving} onClick={close} className="rounded-full p-2 hover:bg-[var(--bg-soft)]"><X size={20}/></button>
       </header>
       <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(220px,.8fr),minmax(0,1.4fr)] md:overflow-hidden">
@@ -117,7 +117,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, onClose, onSaved }:
           <div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">Saved artist cards</h3><span className="text-xs" style={{ color: "var(--text-soft)" }}>{cards.length}</span></div>
           <label className="mb-3 flex items-center gap-2 border-b px-1 py-2" style={{ borderColor: "var(--border)", color: "var(--text-soft)" }}><Search size={15}/><input aria-label="Search saved artist cards" value={query} onChange={event => setQuery(event.target.value)} placeholder="Find an artist" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/></label>
           {loading ? <p className="flex items-center gap-2 py-6 text-sm" style={{ color: "var(--text-muted)" }}><LoaderCircle size={16} className="animate-spin"/>Loading cards…</p> : null}
-          {!loading && error ? <p role="alert" className="py-5 text-sm" style={{ color: "var(--danger)" }}>{error}</p> : null}
+          {!loading && error && !selected ? <p role="alert" className="py-5 text-sm" style={{ color: "var(--danger)" }}>{error}</p> : null}
           {!loading && !error && cards.length === 0 ? <p className="py-5 text-sm" style={{ color: "var(--text-muted)" }}>No active artist cards were found on this account.</p> : null}
           {!loading && cards.length > 0 && filteredCards.length === 0 ? <p className="py-5 text-sm" style={{ color: "var(--text-muted)" }}>No cards match that search.</p> : null}
           <div className="grid gap-1">{filteredCards.map(card => {

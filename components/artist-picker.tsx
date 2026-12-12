@@ -9,6 +9,7 @@ import Image from "next/image";
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, Disc3, Instagram, LoaderCircle, Music2, Pencil, Plus, Search, SlidersHorizontal, UserRound, X, Youtube } from "lucide-react";
 import type { ArtistProfile, SpotifyArtistResult } from "@/lib/types";
 import { useAccessibleDialog } from "@/components/ui/use-accessible-dialog";
+import { ArtistCardCorrectionDialog } from "./artist-card-correction-dialog";
 import "./artist-picker.css";
 
 function ArtistPickerLayer({ children, portal }: { children: React.ReactNode; portal: boolean }) {
@@ -345,21 +346,6 @@ export function ArtistPicker({
 
   function openEditModal(profile: ArtistProfile) {
     setEditingProfile(profile);
-    setCreateName(profile.name);
-    setSpotifySearch(profile.name);
-    setSelectedSpotify(null);
-    setManualSpotifyUrl(profile.spotifyUrl ?? "");
-    setShowManualSpotify(Boolean(profile.spotifyUrl));
-    setHasLiveMusic(Boolean(profile.isLinked));
-    setInstagramUrl(profile.instagramUrl ?? "");
-    setAppleUrl(profile.appleUrl ?? "");
-    setYoutubeUrl(profile.youtubeUrl ?? "");
-    setIsProducer(Boolean(profile.isProducer));
-    setProducerArtistName(profile.producerArtistName ?? profile.name);
-    setSpotifyResults([]);
-    setSpotifyError(null);
-    setProfileStep(0);
-    setCreateOpen(true);
     setOpen(false);
   }
 
@@ -399,16 +385,6 @@ export function ArtistPicker({
     setSpotifyError(null);
 
     try {
-      if (editingProfile) {
-        const response = await fetch(`/api/artists/${editingProfile.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(hasLiveMusic ? { name, hasLiveMusic, spotifyUrl: selectedSpotify?.spotifyUrl ?? manualSpotifyUrl.trim(), instagramUrl: instagramUrl.trim(), appleUrl: appleUrl.trim(), youtubeUrl: youtubeUrl.trim(), isProducer, producerArtistName: isProducer ? producerArtistName.trim() : undefined } : { name, hasLiveMusic: false, instagramUrl: instagramUrl.trim() }) });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Could not update artist profile.");
-        const updated = data.profile as ArtistProfile;
-        setRecent((current) => current.map((profile) => profile.id === updated.id ? updated : profile));
-        onSelect(updated);
-        setCreateOpen(false);
-        return;
-      }
       let spotifyArtist = selectedSpotify;
       if (hasLiveMusic && !spotifyArtist && manualSpotifyUrl.trim()) {
         spotifyArtist = await resolveSpotifyUrl(manualSpotifyUrl);
@@ -530,7 +506,7 @@ export function ArtistPicker({
             const selected = valueIds.some(artist => artist.id === profile.id);
             return <div key={profile.id} className="artist-library-row">
               <button type="button" className="artist-library-select" onClick={() => selectSaved(profile)} disabled={selected || reachedMax} aria-label={selected ? `${profile.name} selected` : `Select ${profile.name}`}><ArtistAvatar name={profile.name} imageUrl={profile.imageUrl} /><span>{profile.name}</span><span className="artist-library-select-icon">{selected ? <Check size={18} /> : <Plus size={18} />}</span></button>
-              <div className="artist-library-row-details"><ArtistPlatformLinks profile={profile} /><button type="button" className="artist-library-edit" onClick={() => openEditModal(profile)} aria-label={`Edit ${profile.name}`} title="Edit artist"><Pencil size={16} /></button></div>
+              <div className="artist-library-row-details"><ArtistPlatformLinks profile={profile} /><button type="button" className="artist-library-edit" onClick={() => openEditModal(profile)} aria-label={`Edit ${profile.name}`} title="Edit artist links"><Pencil size={14} /><span>Edit links</span></button></div>
             </div>;
           })}</div>
           {recent.length === 0 && !profilesLoading ? <div className="artist-library-empty"><UserRound size={30} /><p>Your artist starts here</p></div> : null}
@@ -542,6 +518,12 @@ export function ArtistPicker({
         </ArtistPickerLayer>
       ) : null}
 
+      {editingProfile ? <ArtistCardCorrectionDialog creditedArtist={editingProfile.name} initialProfileId={editingProfile.id} onClose={() => setEditingProfile(null)} onSaved={profile => {
+        setRecent(current => current.map(card => card.id === profile.id ? profile : card));
+        setSavedMatches(current => current.map(card => card.id === profile.id ? profile : card));
+        if (valueIds.some(card => card.id === profile.id)) onSelect(profile);
+        setEditingProfile(null);
+      }} /> : null}
       {createOpen ? createPortal(
         <div className="artist-profile-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target && !saving) setCreateOpen(false); }}>
           <div ref={artistDialogRef as React.RefObject<HTMLDivElement | null>} role="dialog" aria-modal="true" aria-labelledby={dialogTitleId} tabIndex={-1} className="artist-profile-modal" aria-busy={saving}>
@@ -550,8 +532,8 @@ export function ArtistPicker({
             <div className="flex items-start justify-between gap-4">
               <div>
 
-                <h3 id={dialogTitleId} className="mt-2 text-xl font-semibold tracking-tight" style={{ color: "var(--text)" }}>{editingProfile ? "Edit artist profile" : "Create artist profile"}</h3>
-                <div className="artist-profile-live-identity"><ArtistAvatar name={createName || "Artist"} imageUrl={selectedSpotify?.imageUrl || editingProfile?.imageUrl} /><span>{createName || "Your artist"}</span><ArtistPlatformLinks profile={{ spotifyUrl: selectedSpotify?.spotifyUrl || manualSpotifyUrl, appleUrl, instagramUrl }} /></div>
+                <h3 id={dialogTitleId} className="mt-2 text-xl font-semibold tracking-tight" style={{ color: "var(--text)" }}>Create artist profile</h3>
+                <div className="artist-profile-live-identity"><ArtistAvatar name={createName || "Artist"} imageUrl={selectedSpotify?.imageUrl} /><span>{createName || "Your artist"}</span><ArtistPlatformLinks profile={{ spotifyUrl: selectedSpotify?.spotifyUrl || manualSpotifyUrl, appleUrl, instagramUrl }} /></div>
               </div>
               <button type="button" className="artist-profile-close" aria-label="Close artist profile" disabled={saving} onClick={() => setCreateOpen(false)}><X size={18} /></button>
             </div>
