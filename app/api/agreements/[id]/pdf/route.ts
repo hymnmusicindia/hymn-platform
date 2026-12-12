@@ -11,9 +11,10 @@ export const runtime='nodejs';
 export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){try{
   const id=z.string().uuid().parse((await params).id),url=new URL(request.url);let row;
   if(url.searchParams.get('admin')==='1'){const admin=await requireAdminPermission('services.manage');if('error'in admin)return admin.error;row=await prisma.agreementStudioRequest.findUnique({where:{id}});}else row=await ownedAgreement(id,await agreementActor());
-  if(!row||row.paymentStatus!=='PAID')throw new AgreementError('This document is not available.',404);
+  if(!row)throw new AgreementError('This document is not available.',404);
   const evidenceId=url.searchParams.get('evidence');
   if(evidenceId){const item=await prisma.agreementStudioEvidence.findFirst({where:{id:z.string().uuid().parse(evidenceId),requestId:id}});if(!item)throw new AgreementError('Evidence not found.',404);return new NextResponse(new Uint8Array(item.bytes),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="${item.filename.replace(/[^\x20-\x7e]|["\\]/g,'_')}"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});}
+  if(row.paymentStatus!=='PAID')throw new AgreementError('This document is not available.',404);
   const number=url.searchParams.has('version')?z.coerce.number().int().positive().parse(url.searchParams.get('version')):row.deliveryVersion;
   const document=await prisma.agreementStudioDocument.findUnique({where:{requestId_number:{requestId:id,number}}});
   if(!document)throw new AgreementError('No delivered document is available yet.',404);

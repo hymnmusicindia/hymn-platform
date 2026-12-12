@@ -4620,7 +4620,7 @@ model PlaylistReviewDraft {
 
 
 model AgreementStudioRequest {
-  termsVersion String @default("2026-12-07") @map("terms_version")
+  termsVersion String @default("2026-12-13") @map("terms_version")
   id String @id @default(uuid()) @db.Uuid
   userId Int? @map("user_id")
   accessHash String @map("access_hash")

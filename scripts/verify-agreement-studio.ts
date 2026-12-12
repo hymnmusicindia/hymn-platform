@@ -5,6 +5,7 @@ import { build } from 'esbuild';
 import { PDFDocument, PDFDict, PDFName, PDFArray } from 'pdf-lib';
 import { prisma } from '../lib/prisma';
 import { agreementInputSchema, buildStudioAgreement } from '../lib/agreement-studio';
+import { studioAgreementPdf } from '../lib/agreement-studio-pdf';
 
 async function main(){
  assert.match(process.env.DATABASE_URL||'',/@127\.0\.0\.1:5544\d\//,'Use the isolated fixture runner only.');
@@ -12,6 +13,7 @@ async function main(){
  await prisma.$executeRawUnsafe('DROP TABLE agreement_studio_documents');await prisma.$executeRawUnsafe('DROP TABLE agreement_studio_evidence');await prisma.$executeRawUnsafe('DROP TABLE agreement_studio_requests');
  for(const statement of (await readFile('prisma/migrations/20261207150000_agreement_studio/migration.sql','utf8')).split(';').map(s=>s.trim()).filter(Boolean))await prisma.$executeRawUnsafe(statement);
  for(const statement of (await readFile('prisma/migrations/20261207180000_agreement_signatures/migration.sql','utf8')).split(';').map(s=>s.trim()).filter(Boolean))await prisma.$executeRawUnsafe(statement);
+ await prisma.$executeRawUnsafe(await readFile('prisma/migrations/20261213000000_agreement_optional_clauses/migration.sql','utf8'));
  process.env.RAZORPAY_KEY_ID='fixture_key';process.env.RAZORPAY_KEY_SECRET='fixture_secret';process.env.JWT_SECRET='agreement-fixture-secret';
  const state=globalThis as any;state.agreementDb=prisma;state.agreementSession=null;state.agreementAdmin=false;state.agreementCookies=new Map();state.agreementMail=[];state.agreementTasks=[];
  const administrator=await prisma.user.create({data:{name:'Agreement Admin',email:'agreement-admin@example.test',role:'ADMIN',status:'ACTIVE',googleId:'agreement-admin'}});state.agreementAdminId=administrator.id;
@@ -42,10 +44,16 @@ async function main(){
  const get=(id:string)=>route.customer.GET(new Request('http://fixture'),context(id));
  const admin=(id:string,body:any)=>route.admin.POST(request(body),context(id));
  const invalid=await create({...fixture,amountMinor:1});assert.equal(invalid.status,400,'Customers cannot set the price.');
+ const combined=await create({...fixture,additionalClauses:['splits','production','session'],specialTerms:{royalty:{percent:5,basis:'NET_RECEIPTS',startsAtStreams:0,accounting:'QUARTERLY',recoupmentCapINR:0}}});assert.equal(combined.status,201);const combinedId=(await combined.json()).id;const combinedRow=await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id:combinedId}});assert.equal(combinedRow.amountMinor,30000,'Base INR 100 plus four INR 50 options is computed by the server.');assert.equal((combinedRow.workingDocument as any).clauses.filter((c:any)=>c.title==='Composition and new master splits').length,1);
+ assert.equal((await create({...fixture,additionalClauses:['splits','splits']})).status,400,'Duplicate clauses cannot be charged twice.');
+ const aiInput={...fixture,source:'ai',aiTool:'Suno',aiPlan:'Commercial plan applicable to this recording',aiGeneratedAt:'2026-12-01',aiEvidenceUrl:'https://example.test/receipt.pdf',aiTermsUrl:'https://suno.com/terms',aiAcknowledged:true,additionalClauses:['splits']};
+ assert.equal((await create({...aiInput,aiEvidenceUrl:''})).status,400,'AI source requires a receipt PDF or evidence hyperlink.');assert.equal((await create({...aiInput,aiAcknowledged:false})).status,400);assert.equal((await create({...aiInput,aiEvidenceUrl:'javascript:alert(1)'})).status,400);
+ const aiCreated=await create(aiInput);assert.equal(aiCreated.status,201);const aiId=(await aiCreated.json()).id;const aiRow=await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id:aiId}});assert.equal(aiRow.amountMinor,15000);assert.match(JSON.stringify(aiRow.workingDocument),/does not guarantee copyright|does not itself prove/);assert.match(JSON.stringify(aiRow.workingDocument),/https:\/\/example.test\/receipt.pdf/);
+ const longEvidenceUrl='https://example.test/receipt.pdf?reference='+('evidence'.repeat(40));const aiPdf=await PDFDocument.load(await studioAgreementPdf({id:aiId,number:1,document:buildStudioAgreement({...aiInput,aiEvidenceUrl:longEvidenceUrl} as any),evidence:[]}));assert(aiPdf.getPages().some(page=>{const annotations=page.node.Annots();if(!annotations)return false;for(let i=0;i<annotations.size();i++){const action=aiPdf.context.lookup(annotations.get(i),PDFDict).lookup(PDFName.of('A'),PDFDict);if((action?.get(PDFName.of('URI')) as any)?.decodeText?.()===longEvidenceUrl)return true;}return false;}),'AI evidence hyperlinks retain the complete destination even when a long URL wraps across PDF lines.');
  assert.equal((await create({...fixture,source:'licensed',sourceDetails:'Independent authorized loop library certificate'})).status,400,'Source evidence is mandatory.');
  const created=await create();assert.equal(created.status,201);const id=(await created.json()).id;
  const guestCookie=state.agreementCookies.get('hymn_agreement_guest');assert(guestCookie);
- const saved=await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id}});assert.equal(saved.amountMinor,10000);assert.equal(saved.termsVersion,'2026-12-07');assert.notEqual(saved.accessHash,guestCookie);
+ const saved=await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id}});assert.equal(saved.amountMinor,10000);assert.equal(saved.termsVersion,'2026-12-13');assert.notEqual(saved.accessHash,guestCookie);
  state.agreementCookies.clear();assert.equal((await get(id)).status,404,'Another guest cannot read the brief.');state.agreementCookies.set('hymn_agreement_guest',guestCookie);
  assert.equal((await act(id,{action:'callback',phone:'+919876543210',preferred:'Tomorrow afternoon',timezone:'Asia/Kolkata'})).status,409,'Unpaid requests cannot ask for a callback.');
  const checkout=await (await act(id,{action:'checkout'})).json();assert.equal(checkout.amount,10000);
@@ -79,6 +87,8 @@ async function main(){
  customRow=(await(await get(customId)).json()).request;assert.equal(customRow.documents.length,1);assert(customRow.documents[0].document.clauses.some((c:any)=>c.title==='HYMN’s role and service boundaries'),'Mandatory facilitator clause is restored.');
  assert(customRow.documents[0].document.clauses.some((c:any)=>c.title==='Create your next agreement with HYMN'),'Mandatory promotion and contact clause is restored.');
  const response=await route.pdf.GET(new Request('http://fixture/pdf'),context(customId));const bundled=await PDFDocument.load(await response.arrayBuffer());assert(bundled.getPages().some(page=>{const a=page.node.Annots();if(!a)return false;for(let i=0;i<a.size();i++){const action=bundled.context.lookup(a.get(i),PDFDict).lookup(PDFName.of('A'),PDFDict);if(action?.get(PDFName.of('D')) instanceof PDFArray)return true;}return false;}),'Rights evidence is linked inside the PDF.');
+ const library=(await(await route.create.GET()).json()).requests;const stored=library.find((item:any)=>item.id===customId);assert(stored);assert.equal(stored.documents.length,1);assert.equal(stored.evidence.length,1);assert.equal(stored.evidence[0].filename,'Source Licence.pdf');assert.equal(stored.evidence[0].bytes,undefined,'Library lists metadata, never private file bytes.');
+ const libraryCookies=new Map(state.agreementCookies);state.agreementCookies.clear();assert.equal((await(await route.create.GET()).json()).requests.length,0,'A different guest cannot enumerate stored agreement files.');state.agreementCookies=libraryCookies;
  const concurrent=await Promise.all([act(customId,{action:'revision',version:customRow.version,note:'Please change the milestone to a sixty percent advance.'}),act(customId,{action:'revision',version:customRow.version,note:'Another simultaneous attempt to use the included revision.'})]);assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,409]);
  customRow=(await(await get(customId)).json()).request;assert.equal(customRow.revisionUsed,1);
  assert.equal((await admin(customId,{action:'deliver',version:customRow.version,document:doc})).status,200);

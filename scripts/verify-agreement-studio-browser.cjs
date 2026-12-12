@@ -43,7 +43,7 @@ async function main(){
   await page.getByLabel('Does the work use third-party material?').selectOption('licensed');await page.getByLabel('Source, licence reference & usage restrictions',{exact:true}).fill('Independent authorized library licence reference 123, commercial non-exclusive use; no standalone loop resale.');
   await page.locator('input[type=file]').setInputFiles({name:'licence.pdf',mimeType:'application/pdf',buffer:evidence});await page.getByLabel('Delivery & recovery email',{exact:true}).fill('guest@example.test');
   await page.getByRole('checkbox',{name:/I confirm I control/}).check();await page.getByRole('checkbox',{name:/I am 18/}).check();await page.getByRole('checkbox',{name:/I accept the/}).check();
-  await page.getByRole('button',{name:'Pay ₹100',exact:true}).click();await page.getByRole('heading',{name:'Your brief is with HYMN.'}).waitFor();assert(savedInput);assert.equal(savedInput.source,'licensed');
+  await page.getByRole('button',{name:'Pay ₹150',exact:true}).click();await page.getByRole('heading',{name:'Your brief is with HYMN.'}).waitFor();assert(savedInput);assert.equal(savedInput.source,'licensed');
   await page.getByRole('button',{name:'New agreement',exact:true}).click();await page.getByRole('button',{name:/Request a custom agreement/}).click();
   assert.equal(await page.getByRole('form',{name:'Agreement details'}).count(),0);await page.screenshot({path:path.join(dir,`custom-${theme}-${width}.png`),fullPage:true});
   await page.getByLabel('Delivery & workroom email',{exact:true}).fill('guest@example.test');await page.getByRole('checkbox',{name:/I am 18/}).check();await page.getByRole('checkbox',{name:/I accept the/}).check();
