@@ -17,7 +17,7 @@ async function main() {
   assert.equal(artworkPreviewUrl("https://is1-ssl.mzstatic.com/image/thumb/Music/a/1200x1200bb.jpg", 192), "https://is1-ssl.mzstatic.com/image/thumb/Music/a/192x192bb.jpg");
   assert.equal(requestedArtworkWidth(new Request("https://hymn.local/?w=99999")), null);
   assert.equal(requestedArtworkWidth(new Request("https://hymn.local/?w=192")), 192);
-  assert.equal(artworkPreviewUrl("/assets/playlist-images/previews/1.webp", 112), "/api/image-preview?src=%2Fassets%2Fplaylist-images%2Fpreviews%2F1.webp&w=192");
+  assert.equal(artworkPreviewUrl("/assets/playlist-images/previews/dusk-till-dawn-playlist-cover.webp", 112), "/api/image-preview?src=%2Fassets%2Fplaylist-images%2Fpreviews%2F1.webp&w=192");
   assert.equal(artworkPreviewUrl('/api/public-uploads/Beatstore/cover.png', 120), '/api/image-preview?src=%2Fapi%2Fpublic-uploads%2FBeatstore%2Fcover.png&w=192');
   const { GET: staticPreview } = await import("../app/api/image-preview/route");
   const staticImage = await staticPreview(new Request("https://hymn.local/api/image-preview?src=%2Fassets%2Fplaylist-images%2Fpreviews%2F1.webp&w=192"));

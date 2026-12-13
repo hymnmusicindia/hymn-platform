@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1000, height: 1000 } });
-    await page.route('**/assets/hymnlogowhite.png', route => route.fulfill({ contentType: 'image/png', body: readFileSync('public/assets/hymnlogowhite.png') }));
+    await page.route('**/assets/hymn-music-logo-white.png', route => route.fulfill({ contentType: 'image/png', body: readFileSync('public/assets/hymn-music-logo-white.png') }));
     await page.setContent(readFileSync('.cache/yamunawood-branded-email.html', 'utf8'));
     await page.screenshot({ path: '.cache/yamunawood-branded-email-desktop.png', fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });

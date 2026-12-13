@@ -25,7 +25,7 @@ async function main() {
   for (const metadata of [{ playlistIds: [1] }, { playlistReview: true }, { playlistCuration: '3' }, { formData: { selectedPlaylists: [2] } }]) assert.equal(selectedPlaylist(metadata), true);
 
   const email = releasePlaylistRecommendationEmail({ userId: user.id, userName: '<img onerror=bad>', releaseId: 123, title: '<script>Title</script>', artistName: 'DireNote Artist', genre: 'Hip-Hop', picks: [{ id: 1, name: 'One & Two', image: '1', reason: '<script>Reason</script>', feeMinor: 7500 }, { id: 2, name: 'Three', image: '3', reason: 'Pop', feeMinor: 5000 }] });
-  assert.match(email.subject, /₹50/); assert.match(email.html, /hymnlogowhite\.png/); assert.match(email.html, /One &amp; Two playlist cover/);
+  assert.match(email.subject, /₹50/); assert.match(email.html, /hymn-music-logo-white\.png/); assert.match(email.html, /One &amp; Two playlist cover/);
   assert.ok(email.html.includes('&lt;script&gt;Title&lt;/script&gt;')); assert.ok(!email.html.includes('<script>'));
   assert.match(email.html, /playlistId=1/); assert.match(email.html, /releaseId=123/); assert.match(email.text, /not guaranteed/);
   assert.match(email.text, /\/beat-store/); assert.ok(!email.html.includes('This transactional message'));

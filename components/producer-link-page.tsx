@@ -96,7 +96,7 @@ export function ProducerLinkPage({ name, slug, bio, avatar, banner, beats: initi
       {purchase.message&&<p className={s.feedback} role="status">{purchase.message}</p>}
       {purchase.error&&<p className={s.error} role="status">{purchase.error}</p>}
       <Link className={s.store} href={storeUrl} aria-label={`Open ${name}'s beat store`}><Music2 size={19}/><span>Explore my beat store</span><ArrowUpRight size={18}/></Link>
-      <footer className={s.footer}><Link href="/" aria-label="Powered by HYMN Music"><span>Powered by</span><img src="/assets/hymnlogowhite.png" alt="HYMN Music" width={82} height={30}/></Link></footer>
+      <footer className={s.footer}><Link href="/" aria-label="Powered by HYMN Music"><span>Powered by</span><img src="/assets/hymn-music-logo-white.png" alt="HYMN Music" width={82} height={30}/></Link></footer>
     </div>
     {purchase.sheet}
     <audio ref={audio} preload="none" onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onLoadedMetadata={()=>setDuration(Number.isFinite(audio.current?.duration)?audio.current!.duration:0)} onTimeUpdate={()=>setCurrent(audio.current?.currentTime||0)} onError={()=>{setPlaying(false);setError("Audio is unavailable. Explore the beat store for more.");}}/>

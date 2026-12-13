@@ -34,6 +34,6 @@ function load(file){const box={exports:{},require:name=>{assert.ok(name in mocks
   mocks['@/lib/customer-message']={customerBrandText:value=>value};
   mocks['@/lib/public-app-url']={getPublicAppUrl:()=> 'https://hymn.fixture'};
   const template=load('lib/email/email-templates.ts').emailLayout({title:'Support update',body:'Writing to you: Aditya Ujjain\nFounder, HYMN Music\n<script>unsafe</script>',ctaLabel:'View support ticket',ctaUrl:'https://hymn.fixture/dashboard?tab=support'});
-  assert.match(template,/hymnlogowhite\.png/);assert.match(template,/Founder, HYMN Music/);assert.ok(!template.includes('<script>'));assert.match(template,/&lt;script&gt;/);
+  assert.match(template,/hymn-music-logo-white\.png/);assert.match(template,/Founder, HYMN Music/);assert.ok(!template.includes('<script>'));assert.match(template,/&lt;script&gt;/);
   console.log('PASS support access: personal scope, shared inbox, staff permission, inactive membership, admin, anonymous and reply authorization.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

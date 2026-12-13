@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import Image from "next/image";
 import { ChevronDown } from "lucide-react";
 import { footerColumns } from "@/lib/site";
@@ -9,7 +9,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[1.2fr,1fr,1fr,1fr]">
           <div className="space-y-4">
-            <Image src="/assets/hymnlogowhite.png" alt="HYMN Music" width={164} height={56} className="h-12 w-auto object-contain" style={{ filter: "var(--logo-filter)" }} />
+            <Image src="/assets/hymn-music-logo-white.png" alt="HYMN Music" width={164} height={56} className="h-12 w-auto object-contain" style={{ filter: "var(--logo-filter)" }} />
             <p className="max-w-sm text-sm leading-6" style={{ color: "var(--text-soft)" }}>
               India&apos;s leading music distribution platform connecting artists and producers worldwide.
             </p>

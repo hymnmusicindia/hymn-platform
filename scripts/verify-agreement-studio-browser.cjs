@@ -12,7 +12,7 @@ async function main(){
   await page.route('http://agreements.test/**',async route=>{
    const request=route.request(),url=new URL(request.url());
    if(url.pathname==='/fonts/allura-regular.ttf')return route.fulfill({contentType:'font/ttf',body:fs.readFileSync('public/fonts/allura-regular.ttf')});
-   if(url.pathname==='/assets/hymnlogowhite.png')return route.fulfill({contentType:'image/png',body:fs.readFileSync('public/assets/hymnlogowhite.png')});
+   if(url.pathname==='/assets/hymn-music-logo-white.png')return route.fulfill({contentType:'image/png',body:fs.readFileSync('public/assets/hymn-music-logo-white.png')});
    if(url.pathname==='/api/agreements'&&request.method()==='POST'){
     const raw=request.postDataBuffer().toString('utf8');const json=raw.match(/name="input"\r\n\r\n([^\r]+)\r\n/)[1];savedInput=JSON.parse(json);if(savedInput.plan==='standard'){assert.equal(savedInput.specialTerms.royalty.percent,5);assert(raw.includes('licence.pdf'));}else{assert.equal(savedInput.template,'custom');assert.equal(savedInput.partyA,'');assert.equal(savedInput.brief,'');assert.equal(savedInput.rightsAttested,false);}
     record={id,userId:null,input:savedInput,plan:savedInput.plan,status:'DRAFT',paymentStatus:'UNPAID',version:1,revisionUsed:0,callbackStatus:null,deliveryVersion:0,documents:[],evidence:[{id:'proof',filename:'licence.pdf'}],downloadUrl:null,mailState:'NONE',contactEmail:savedInput.contactEmail};return route.fulfill({status:201,json:{id}});

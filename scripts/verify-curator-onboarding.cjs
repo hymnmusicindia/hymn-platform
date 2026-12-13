@@ -15,7 +15,7 @@ const { chromium, expect } = require('@playwright/test');
     const url = '/api/public-uploads/site/playlists/51/12345678-1234-1234-1234-123456789abc.webp';
     await page.route('https://hymn.fixture/**',async route=>{
       if(route.request().url().endsWith('/api/playlist-reviews/cover')){uploads++;return route.fulfill({status:rejectUpload?400:200,json:rejectUpload?{error:'Please use a larger cover.'}:{url}});}
-      if(route.request().url().includes('/api/image-preview'))return route.fulfill({path:'public/assets/playlist-images/previews/1.webp',contentType:'image/webp'});
+      if(route.request().url().includes('/api/image-preview'))return route.fulfill({path:'public/assets/playlist-images/previews/dusk-till-dawn-playlist-cover.webp',contentType:'image/webp'});
       return route.fulfill({body:'<div id="root"></div>',contentType:'text/html'});
     });
     await page.goto('https://hymn.fixture');

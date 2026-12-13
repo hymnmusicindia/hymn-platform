@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { agreementFieldsSchema, defaultAgreementFields, documentSigningFields, validateDocumentFields, agreementFieldText } from '../lib/agreement-fields';
+import { agreementFieldsSchema, defaultAgreementFields, documentSigningFields, validateDocumentFields, agreementFieldText, validateFieldResponses } from '../lib/agreement-fields';
 import { agreementDocumentSchema } from '../lib/agreement-studio';
 const fields=defaultAgreementFields();
 assert.equal(agreementFieldsSchema.safeParse(fields).success,true);
@@ -19,3 +19,11 @@ assert.deepEqual(documentSigningFields({clauses:document.clauses}),fields,'Legac
 assert.equal(agreementFieldText({...fields[0],type:'date'}),'Date signed','Unsigned dates must never imply that a party has already signed.');
 assert.throws(()=>validateDocumentFields({...document,fields:[...fields,{...fields[0],id:'empty-text',type:'text'}]}),/agreed text/);
 console.log('PASS agreement field bounds, unique IDs, invalid parties/types, legacy defaults, required party signatures, removed anchors and unsigned dates.');
+
+const fillable={...fields[0],id:'response-b',party:'B' as const,type:'text' as const,fillable:true,placement:'content' as const};
+assert.doesNotThrow(()=>validateDocumentFields({...document,fields:[...fields,fillable]}));
+assert.throws(()=>validateFieldResponses([fillable],'A',{'response-b':'Unauthorized'}),/assigned to you/);
+assert.throws(()=>validateFieldResponses([fillable],'B',{}),/Fill every/);
+assert.doesNotThrow(()=>validateFieldResponses([fillable],'B',{'response-b':'Artist credit'}));
+assert.doesNotThrow(()=>validateDocumentFields({...document,fields:[...fields,{...fillable,clause:'Document heading'}]}));
+console.log('PASS assigned fillable fields, required responses, unknown/other-party rejection and document-wide anchors.');

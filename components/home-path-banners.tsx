@@ -94,6 +94,6 @@ export function buildHomePathBanners({featuredReleases,catalog,signedIn=false}:{
       </section>),
     journey: <div id="journey" className="landing-banner landing-journey"><MusicLifecycleBanner compact={!signedIn} /></div>,
     producers: <div id="producers" className="landing-banner landing-producers"><HomeProducerInvitation /></div>,
-    studio: <section className="home-path-studio home-studio-editorial"><div><p className="landing-eyebrow">Mixing / Mastering</p><h2>Get your recording<br />ready for release.</h2><p>Work with a mixing or mastering engineer to prepare your recorded track for release.</p><Link prefetch={false} href="/studio">Explore studio services <ArrowRight size={16}/></Link></div><Image src="/home-studio.jpg" alt="Professional recording studio and mixing console" width={1400} height={900} className="home-path-studio-image" /></section>
+    studio: <section className="home-path-studio home-studio-editorial"><div><p className="landing-eyebrow">Mixing / Mastering</p><h2>Get your recording<br />ready for release.</h2><p>Work with a mixing or mastering engineer to prepare your recorded track for release.</p><Link prefetch={false} href="/studio">Explore studio services <ArrowRight size={16}/></Link></div><Image src="/hymn-music-recording-studio-mixing-console.jpg" alt="Professional recording studio and mixing console" width={1400} height={900} className="home-path-studio-image" /></section>
   };
 }

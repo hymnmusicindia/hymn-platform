@@ -55,8 +55,8 @@ export function BeatStoreHero({ beats, moods, search, onSearch, onMood, onFinder
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
     <div className="beat-hero-art" aria-hidden="true">
       {previous && previous.id !== beat?.id ? <img key={previous.id} className="beat-hero-background" src={image(previous)} alt="" data-visible={readyId !== beat?.id} /> : null}
-      <img key={beat?.id || "empty"} className="beat-hero-background" src={beat ? image(beat) : "/assets/onboarding/engineer.jpg"} alt="" fetchPriority="high" data-visible={!beat || readyId === beat.id}
-        onLoad={() => setReadyId(beat?.id || null)} onError={event => { const target = event.currentTarget; if (!target.dataset.fallback) { target.dataset.fallback = "true"; target.src = "/assets/onboarding/engineer.jpg"; } else { target.style.visibility = "hidden"; setReadyId(beat?.id || null); } }} />
+      <img key={beat?.id || "empty"} className="beat-hero-background" src={beat ? image(beat) : "/assets/onboarding/hymn-music-engineer-onboarding.jpg"} alt="" fetchPriority="high" data-visible={!beat || readyId === beat.id}
+        onLoad={() => setReadyId(beat?.id || null)} onError={event => { const target = event.currentTarget; if (!target.dataset.fallback) { target.dataset.fallback = "true"; target.src = "/assets/onboarding/hymn-music-engineer-onboarding.jpg"; } else { target.style.visibility = "hidden"; setReadyId(beat?.id || null); } }} />
     </div>
     <div className="beat-hero-shade" aria-hidden="true" />
     <div className="beat-hero-content">

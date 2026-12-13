@@ -12,7 +12,7 @@ const sampleRelease: Release = {
   releaseTitle: "Midnight Motion",
   releaseType: "single",
   audioUrl: "",
-  artworkUrl: "/assets/playlist-images/1.png",
+  artworkUrl: "/assets/playlist-images/dusk-till-dawn-playlist-cover.png",
   releaseDate: "2026-08-28",
   primaryGenre: "Alternative",
   language: "English",

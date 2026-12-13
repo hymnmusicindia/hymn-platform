@@ -20,7 +20,7 @@ async function main() {
     createRoot(document.getElementById('root')).render(<>
       <header id="fixture-header" style={{height:64,display:'flex',alignItems:'center',padding:'0 24px',background:'#121315',color:'#fff'}}>HYMN <span style={{marginLeft:36}}>Home</span></header>
       <main className="hymn-landing landing-visitor"><div className="landing-workspace"><div className="landing-canvas"><div className="landing-page-content">
-      <VisitorReleaseHero artistAvatars={Array(4).fill('/assets/onboarding/artist.jpg')} liveTrackCount={37} releases={[{id:1,title:'Independent evenings',artistName:'Fixture artist',artworkUrl:'/home-hero-crowd.jpg'}]} beats={[{id:1,title:'After hours',producerName:'Fixture producer',coverImage:'/home-studio.jpg'}]}/>
+      <VisitorReleaseHero artistAvatars={Array(4).fill('/assets/onboarding/hymn-music-artist-onboarding.jpg')} liveTrackCount={37} releases={[{id:1,title:'Independent evenings',artistName:'Fixture artist',artworkUrl:'/hymn-music-live-concert-audience.jpg'}]} beats={[{id:1,title:'After hours',producerName:'Fixture producer',coverImage:'/hymn-music-recording-studio-mixing-console.jpg'}]}/>
       </div></div></div></main><button id="outside">Outside the slideshow</button><div style={{height:1800}}/>
     </>);
   `, resolveDir: process.cwd(), loader: 'tsx' }, bundle: true, write: false, outfile: 'hero.js', jsx: 'automatic', external: ['/fonts/*'],

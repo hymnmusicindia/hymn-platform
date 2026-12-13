@@ -32,7 +32,7 @@ export async function ownedAgreement(id:string,actor:AgreementActor){
 export function protectedDocument(value:unknown,input:unknown):AgreementDocument {
   const parsed=agreementDocumentSchema.parse(value);const standard=buildStudioAgreement(agreementInputSchema.parse(input));
   const protectedTitles=['HYMN’s role and service boundaries','Create your next agreement with HYMN'];
-  return agreementDocumentSchema.parse({...parsed,clauses:[...parsed.clauses.filter(c=>!protectedTitles.includes(c.title)),...standard.clauses.filter(c=>protectedTitles.includes(c.title))]});
+  return agreementDocumentSchema.parse({...parsed,footer:standard.footer,clauses:[...parsed.clauses.filter(c=>!protectedTitles.includes(c.title)),...standard.clauses.filter(c=>protectedTitles.includes(c.title))]});
 }
 export async function agreementView(id:string,actor:AgreementActor,admin=false){
   const row=admin?await prisma.agreementStudioRequest.findUnique({where:{id}}):await ownedAgreement(id,actor);
@@ -85,7 +85,7 @@ export async function sendAgreementNotice(id:string){
   const eventKey=`agreement:${id}:notice:${row.deliveryVersion}`;
   const config=getEmailConfig(),client=getEmailClient();
   if(!config.enabled||!client){await prisma.agreementStudioRequest.updateMany({where:{id,deliveryVersion:row.deliveryVersion},data:{mailState:'FAILED'}});return;}
-  const payload={html:`<div style="font-family:Arial;max-width:600px;margin:auto;padding:28px"><img src="https://hymnmusic.fun/assets/hymnlogowhite.png" alt="HYMN Music" width="120" height="41" style="background:#13151b;padding:10px;box-sizing:content-box;border-radius:8px"><h1>Agreement Studio</h1><p>${body}</p><p><a href="${url}">Open your private agreement workroom</a></p><p>This private link expires in 30 days and is used once to restore access. Do not forward it. Documents remain unsigned until the parties arrange valid execution.</p><p><a href="https://hymnmusic.fun/contact">Contact HYMN</a></p></div>`,text:`${body}\nPrivate workroom: ${url}\nOne-use link; expires in 30 days. Do not forward.\nContact: https://hymnmusic.fun/contact`};
+  const payload={html:`<div style="font-family:Arial;max-width:600px;margin:auto;padding:28px"><img src="https://hymnmusic.fun/assets/hymn-music-logo-white.png" alt="HYMN Music" width="120" height="41" style="background:#13151b;padding:10px;box-sizing:content-box;border-radius:8px"><h1>Agreement Studio</h1><p>${body}</p><p><a href="${url}">Open your private agreement workroom</a></p><p>This private link expires in 30 days and is used once to restore access. Do not forward it. Documents remain unsigned until the parties arrange valid execution.</p><p><a href="https://hymnmusic.fun/contact">Contact HYMN</a></p></div>`,text:`${body}\nPrivate workroom: ${url}\nOne-use link; expires in 30 days. Do not forward.\nContact: https://hymnmusic.fun/contact`};
   const reservation=await prisma.$transaction(async tx=>{
     await tx.$queryRaw`SELECT id FROM agreement_studio_requests WHERE id=${id}::uuid FOR UPDATE`;
     const current=await tx.agreementStudioRequest.findUniqueOrThrow({where:{id}});

@@ -63,7 +63,7 @@ async function main() {
     const fakeDelivery = async (message: { html: string; text: string; to: string }) => {
         delivered++;
         assert.equal(message.to, client.email);
-        assert.match(message.html, /hymnlogowhite\.png/);
+        assert.match(message.html, /hymn-music-logo-white\.png/);
         assert.match(message.html, /stop HYMN team outreach emails/);
         assert.match(message.text, /Kira here, Call representative at HYMN Music/);
         return { status: 'sent' as const };

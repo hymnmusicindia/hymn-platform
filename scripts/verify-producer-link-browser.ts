@@ -21,7 +21,7 @@ async function main() {
   const browser=await chromium.launch({headless:true});
   try { for(const {width,count} of [{width:320,count:6},{width:390,count:6},{width:430,count:6},{width:1440,count:6},{width:390,count:0},{width:390,count:1}]) {
     const context=await browser.newContext({viewport:{width,height:900},permissions:["clipboard-read","clipboard-write"]});const page=await context.newPage();const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));
-    await page.route("https://producer.fixture/**",route=>route.fulfill(route.request().url().endsWith("hymnlogowhite.png")?{contentType:"image/png",body:readFileSync("public/assets/hymnlogowhite.png")}:route.request().url().endsWith("audio.wav")?{contentType:"audio/wav",body:wav}:{contentType:"text/html",body:'<html data-theme="light"><body><div id="app"></div></body></html>'}));
+    await page.route("https://producer.fixture/**",route=>route.fulfill(route.request().url().endsWith("hymn-music-logo-white.png")?{contentType:"image/png",body:readFileSync("public/assets/hymn-music-logo-white.png")}:route.request().url().endsWith("audio.wav")?{contentType:"audio/wav",body:wav}:{contentType:"text/html",body:'<html data-theme="light"><body><div id="app"></div></body></html>'}));
     await page.goto("https://producer.fixture/p/aditya-ujjain-18");await page.evaluate(value=>{(window as any).fixture=value;},{...fixture,beats:fixture.beats.slice(0,count),socials:count ? fixture.socials : []});await page.addStyleTag({content:css});await page.addScriptTag({content:readFileSync(".cache/producer-link-browser.js","utf8")});
     await page.getByRole("heading",{name:fixture.name,exact:true}).waitFor();
     assert.equal(await page.getByRole("slider",{name:/^Play Beat/}).count(),count);
@@ -72,7 +72,7 @@ async function main() {
     if(url.pathname==="/api/checkout/create-order"){assert(authenticated);orders++;const body=route.request().postDataJSON();assert.equal(body.amount,undefined,"Client never sets the charged amount");return route.fulfill({json:{requiresPayment:true,key:"fixture",orderId:`order_${orders}`,amount:quote(body.items).finalAmount*100,currency:"INR"}});}
     if(url.pathname==="/api/checkout/release-reservation"){releases++;assert.equal(route.request().postDataJSON().orderId,"order_3");return route.fulfill({json:{released:true}});}
     if(url.pathname==="/api/checkout/verify-payment"){verifications++;if(verifications===3){authenticated=false;return route.fulfill({status:401,json:{error:"Unauthorized."}});}return route.fulfill(verifications===1?{status:400,json:{error:"Razorpay payment has not been captured."}}:{json:{success:true,delivery:{email:viewer.email,status:verifications===2?"sent":"pending"}}});}
-    if(url.pathname.endsWith("hymnlogowhite.png"))return route.fulfill({contentType:"image/png",body:readFileSync("public/assets/hymnlogowhite.png")});
+    if(url.pathname.endsWith("hymn-music-logo-white.png"))return route.fulfill({contentType:"image/png",body:readFileSync("public/assets/hymn-music-logo-white.png")});
     if(url.pathname.endsWith("audio.wav"))return route.fulfill({contentType:"audio/wav",body:wav});
     return route.fulfill({contentType:"text/html",body:'<html data-theme="light"><body><div id="app"></div></body></html>'});
   });

@@ -51,7 +51,7 @@ export function OnboardingExperience({ isAuthenticated }: { isAuthenticated: boo
     <div className="relative mx-auto flex min-h-[100svh] max-w-5xl flex-col px-4 pb-[max(6rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-7">
       <header className="flex min-h-14 items-center justify-between border-b border-[var(--border)]/70">
         <div className="flex min-w-[5.5rem] items-center"><button type="button" onClick={back} disabled={!history.length} className="inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-sm font-semibold disabled:invisible focus-visible:ring-2"><ArrowLeft className="h-4 w-4" /> Back</button></div>
-        <Image src="/assets/hymnlogowhite.png" alt="HYMN" width={116} height={38} className="h-7 w-auto object-contain" style={{ filter: "var(--logo-filter)" }} priority />
+        <Image src="/assets/hymn-music-logo-white.png" alt="HYMN" width={116} height={38} className="h-7 w-auto object-contain" style={{ filter: "var(--logo-filter)" }} priority />
         <div className="flex min-w-[5.5rem] items-center justify-end gap-1"><span className="text-sm font-normal tabular-nums transition-colors duration-500" style={{ color: progressColor }} aria-label={`${progress} percent complete`}>{progress}%</span><button type="button" onClick={() => { markOnboardingSeen(); router.push("/"); }} aria-label="Exit onboarding" className="grid min-h-11 min-w-11 place-items-center rounded-full focus-visible:ring-2"><X className="h-4 w-4" /></button></div>
       </header>
       <motion.section key={step} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="my-auto py-6">

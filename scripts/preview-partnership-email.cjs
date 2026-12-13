@@ -4,7 +4,7 @@ async function main(){
  const browser=await chromium.launch();try{
   const page=await browser.newPage();
   await page.route('**/fonts/manrope-variable.ttf',route=>route.fulfill({path:'public/fonts/manrope-variable.ttf',contentType:'font/ttf'}));
-  await page.route('**/assets/hymnlogowhite.png',route=>route.fulfill({path:'public/assets/hymnlogowhite.png',contentType:'image/png'}));
+  await page.route('**/assets/hymn-music-logo-white.png',route=>route.fulfill({path:'public/assets/hymn-music-logo-white.png',contentType:'image/png'}));
   for(const kind of ['invitation','activation']){
    await page.setContent(await fs.readFile(`artifacts/sound-sync-partnership/${kind}-preview.html`,'utf8'));
    await page.evaluate(()=>document.fonts.ready);

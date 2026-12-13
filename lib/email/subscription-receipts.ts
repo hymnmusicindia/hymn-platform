@@ -31,7 +31,7 @@ export async function renderSubscriptionReceipt(s: Omit<ReceiptSnapshot, 'pdfBas
   const doc = await PDFDocument.create();
   doc.setTitle(`${s.receipt} | HYMN payment receipt`); doc.setAuthor('HYMN Music');
   const regular = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const logo = await doc.embedPng(await readFile(join(process.cwd(), 'public', 'assets', 'hymnlogowhite.png')));
+  const logo = await doc.embedPng(await readFile(join(process.cwd(), 'public', 'assets', 'hymn-music-logo-white.png')));
   const page = doc.addPage([595, 842]);
   const ink = rgb(.08, .11, .14), muted = rgb(.35, .40, .44), gold = rgb(.71, .55, .29), rule = rgb(.86, .88, .90);
   const text = (value: string, x: number, y: number, size = 10, strong = false, color = ink) => page.drawText(ascii(value), { x, y, size, font: strong ? bold : regular, color });

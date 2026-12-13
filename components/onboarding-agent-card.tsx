@@ -60,9 +60,9 @@ export function OnboardingAgentCard({ compact = false, forceGoalChoice = false, 
     const isOther = selectedRole === "other"; const canSubmit = isOther ? customGoal.trim().length > 2 : Boolean(selectedGoal);
     const roleGoals = selectedRole === "artist" ? ["release", "finish-release", "buy-beat"] : selectedRole === "producer" ? ["sell-beats"] : selectedRole === "engineer" ? ["studio"] : [];
     const roles = [
-      { id: "artist" as const, title: "Artist", copy: "Release your sound", image: "/assets/onboarding/artist.jpg" },
-      { id: "producer" as const, title: "Producer", copy: "Build your beat catalogue", image: "/assets/onboarding/producer.jpg" },
-      { id: "engineer" as const, title: "Sound engineer", copy: "Explore studio services", image: "/assets/onboarding/engineer.jpg" }
+      { id: "artist" as const, title: "Artist", copy: "Release your sound", image: "/assets/onboarding/hymn-music-artist-onboarding.jpg" },
+      { id: "producer" as const, title: "Producer", copy: "Build your beat catalogue", image: "/assets/onboarding/hymn-music-producer-onboarding.jpg" },
+      { id: "engineer" as const, title: "Sound engineer", copy: "Explore studio services", image: "/assets/onboarding/hymn-music-engineer-onboarding.jpg" }
     ];
     return <section className={`onboarding-agent onboarding-agent-goal ${compact ? "is-compact" : ""}`} aria-labelledby="onboarding-agent-question">
       <div className="onboarding-agent-head"><span className="onboarding-agent-mark"><Sparkles /></span><div><p className="eyebrow">Your space in music</p><h2 id="onboarding-agent-question">{selectedRole ? "What are you trying to accomplish today?" : "Where do you fit in?"}</h2><p>{selectedRole ? "Choose what you want to move forward first." : "A quick choice helps us find your first step."}</p></div>{state ? <button type="button" className="onboarding-agent-close" aria-label="Cancel editing goal" onClick={() => setEditingGoal(false)}><X /></button> : null}</div>

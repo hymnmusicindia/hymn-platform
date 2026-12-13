@@ -25,7 +25,7 @@ function serviceOptions(singleReleasePrice: number) {
     },
     {
       id: 'mixing', name: 'Mixing & mastering', Icon: Headphones, goals: ['create'],
-      image: '/assets/onboarding/engineer.jpg', alt: 'A professional audio mixing console with illuminated faders', position: 'center',
+      image: '/assets/onboarding/hymn-music-engineer-onboarding.jpg', alt: 'A professional audio mixing console with illuminated faders', position: 'center',
       category: 'Give every detail its place', headline: 'The finish your track deserves.',
       body: 'Find an engineer who understands your sound. Listen to their work and choose the right person to bring balance, clarity and impact to your recording.',
       benefits: ['Compare engineers & their work', 'Agree on scope, revisions & delivery'],
@@ -36,7 +36,7 @@ function serviceOptions(singleReleasePrice: number) {
     },
     {
       id: 'beats', name: 'Beats & licences', Icon: Music2, goals: ['create'],
-      image: '/assets/onboarding/producer.jpg', alt: 'A music producer working at a keyboard and laptop', position: 'center 45%',
+      image: '/assets/onboarding/hymn-music-producer-onboarding.jpg', alt: 'A music producer working at a keyboard and laptop', position: 'center 45%',
       category: 'Start with a sound that moves you', headline: 'Find the beat. Make it yours.',
       body: 'Find the starting point for your next song. Explore the catalogue, play the previews and choose a licence that fits how you want to release.',
       benefits: ['Listen before you choose', 'Compare formats & usage rights'],
@@ -47,7 +47,7 @@ function serviceOptions(singleReleasePrice: number) {
     },
     {
       id: 'playlists', name: 'Playlist reviews', Icon: Radio, goals: ['grow'],
-      image: '/assets/playlist-images/previews/1.webp', alt: 'Artwork from the HYMN playlist catalogue', position: 'center',
+      image: '/assets/playlist-images/previews/dusk-till-dawn-playlist-cover.webp', alt: 'Artwork from the HYMN playlist catalogue', position: 'center',
       category: 'Find people who listen closely', headline: 'A fresh pair of ears for your track.',
       body: 'Discover curators by sound and style. Submit your music for a listening review, get written feedback and follow the response from your account.',
       benefits: ['Choose a curator for your sound', 'Written feedback & review tracking'],

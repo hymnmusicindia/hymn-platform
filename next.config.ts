@@ -1,3 +1,4 @@
+import imageRedirects from "./lib/image-redirects.json";
 import type { NextConfig } from "next";
 
 const developmentCspScriptSources = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
@@ -24,6 +25,9 @@ const nextConfig: NextConfig = {
     unoptimized: true
   },
   serverExternalPackages: ["@prisma/client", "mysql2", "bcrypt", "mpg123-decoder"],
+  async redirects() {
+    return Object.entries(imageRedirects).map(([source,destination])=>({source,destination,permanent:true}));
+  },
   async headers() {
     const securityHeaders = [
       { key: "X-Content-Type-Options", value: "nosniff" },

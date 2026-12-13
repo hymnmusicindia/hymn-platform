@@ -660,7 +660,7 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
       <MusicAppUpdate />
       <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-1 px-3 py-2 sm:min-h-[4.5rem] sm:gap-4 sm:px-6 sm:py-3 lg:px-8">
         <div className="header-brand flex min-w-0 shrink items-center justify-between gap-3"><Link prefetch={false} href="/" aria-label="HYMN Music home">
-          <Image src="/assets/hymn-logo-320.webp" alt="HYMN Music Logo" width={156} height={52} className="h-7 w-auto max-w-24 object-contain sm:h-9 sm:max-w-none lg:h-10" style={{ filter: "var(--logo-filter)" }} priority />
+          <Image src="/assets/hymn-music-logo-320.webp" alt="HYMN Music Logo" width={156} height={52} className="h-7 w-auto max-w-24 object-contain sm:h-9 sm:max-w-none lg:h-10" style={{ filter: "var(--logo-filter)" }} priority />
         </Link><div className="hidden md:block"><PageHistoryNavigation/></div></div>
 
         {workspaceHeader ? <div className="studio-header-section"><button type="button" aria-label="Toggle service navigation" onClick={()=>window.dispatchEvent(new Event("hymn-toggle-navigation"))}><PanelLeft size={17}/></button><Breadcrumbs /></div> : <nav className="hymn-page-selector hidden items-center gap-1 lg:flex" aria-label="Main navigation">

@@ -11,7 +11,7 @@ import styles from './public-entry-experience.module.css';
 export async function PublicEntryHero({eyebrow,title,description,partnership=false}:{eyebrow:string;title:string;description:string;partnership?:boolean}){
  const enabled = !partnership && await publicFirstReleaseOfferAvailable();
  return <header className={styles.hero}>
-  <div className={styles.heroImage}><picture><source media="(max-width:640px)" srcSet="/images/home-hero-640.webp"/><img src="/images/home-hero-1280.webp" alt="An artist performing for a live music audience" fetchPriority="high"/></picture></div>
+  <div className={styles.heroImage}><picture><source media="(max-width:640px)" srcSet="/images/hymn-live-music-performance-640.webp"/><img src="/images/hymn-live-music-performance-1280.webp" alt="An artist performing for a live music audience" fetchPriority="high"/></picture></div>
   <div className={styles.copy}><p className={styles.eyebrow}>{eyebrow}</p><h1>{title}</h1><p className={styles.description}>{description}</p><div className={styles.actions}><Link href={partnership?'#partnership-enquiry':enabled?'/first-release':'/distribution/start'} className={styles.primary}>{partnership?'Let’s build together':'Start my first release'}<ArrowRight size={18}/></Link><Link href={partnership?'/services':'#released'} className={styles.secondary}>{partnership?'Explore HYMN services':'Meet the music'}<ArrowRight size={16}/></Link></div><div className={styles.promise}><ShieldCheck size={17}/><span>{partnership?'For labels, collectives, managers and creators.':enabled?'First single base distribution fee: FREE. Eligibility applies; optional extras cost separately.':'Worldwide distribution. Clear pricing, rights and release tracking.'}</span></div></div>
  </header>;
 }

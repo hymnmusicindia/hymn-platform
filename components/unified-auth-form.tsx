@@ -58,7 +58,7 @@ export function UnifiedAuthForm({
       </Link>
 
       <div className="flex justify-center">
-        <Image src="/assets/hymnlogowhite.png" alt="HYMN" width={184} height={60} priority className="h-auto w-36 object-contain sm:w-44" style={{ filter: "var(--logo-filter)" }} />
+        <Image src="/assets/hymn-music-logo-white.png" alt="HYMN" width={184} height={60} priority className="h-auto w-36 object-contain sm:w-44" style={{ filter: "var(--logo-filter)" }} />
       </div>
       <h1 className="mt-8 text-center text-3xl font-semibold">{initialMode === 'signup' ? 'Start your next chapter.' : 'Welcome to HYMN.'}</h1>
       <p className="mt-3 text-center text-base leading-7 text-[var(--text-muted)]">{returnTo ? 'Sign in to continue where you left off.' : 'One account for your releases, beats and studio projects.'}</p>

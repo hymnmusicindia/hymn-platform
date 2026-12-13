@@ -67,7 +67,7 @@ const customAgreementInputSchema=z.object({
 }).strict();
 export const agreementInputSchema=z.union([standardAgreementInputSchema,customAgreementInputSchema]);
 export type AgreementInput=z.infer<typeof agreementInputSchema>;
-export const agreementDocumentSchema=z.object({fields:agreementFieldsSchema.optional(),title:z.string().trim().min(3).max(180),clauses:z.array(z.object({title:z.string().trim().min(2).max(180),body:z.string().trim().min(5).max(6000)}).strict()).min(3).max(40)}).strict();
+export const agreementDocumentSchema=z.object({footer:z.object({title:z.string().max(180),body:z.string().max(6000)}).strict().optional(),fields:agreementFieldsSchema.optional(),title:z.string().trim().min(3).max(180),clauses:z.array(z.object({title:z.string().trim().min(2).max(180),body:z.string().trim().min(5).max(6000)}).strict()).min(3).max(40)}).strict();
 export type AgreementDocument=z.infer<typeof agreementDocumentSchema>;
 export const agreementStatusLabel=(status:string)=>({DRAFT:'Draft',AWAITING_PAYMENT:'Payment pending',AWAITING_BRIEF:'Tell us what you need',QUEUED:'Brief received',DRAFTING:'Being drafted',DELIVERED:'Ready to review',REVISION_REQUESTED:'Revision requested',COMPLETED:'Completed',REFUNDED:'Payment reversed',PAYMENT_REVIEW:'Payment under review'} as Record<string,string>)[status]||status;
 
@@ -106,5 +106,11 @@ export function buildStudioAgreement(input:Partial<AgreementInput>):AgreementDoc
     {title:'Execution',body:`First party: ${a}\nSecond party: ${b}\nGenerated documents remain unsigned until the parties sign through the optional recorded electronic-signature workflow or arrange another valid form of execution. Required formalities remain applicable. A HYMN service receipt is not a signature or proof of copyright clearance.`},
     {title:'Create your next agreement with HYMN',body:'Want to make an agreement like this? Visit HYMN Agreement Studio at https://hymnmusic.fun/agreements. For inquiries, visit https://hymnmusic.fun/contact or email hymnmusicindia@gmail.com. Separately scoped inquiries or advisory work about existing agreements carry an additional quoted fee, payable only after you accept the quote. The callback and one revision included with the custom drafting service remain included; statutory rights and support for payment, access or delivery problems are unaffected.'},
   );
-  return {fields:input.signingFields??defaultAgreementFields(),title:input.source==='ai'?'AI music licence & collaboration agreement':template.name+' agreement',clauses};
+  const footer=clauses.find(clause=>clause.title==='Create your next agreement with HYMN');
+  return {footer,fields:input.signingFields??defaultAgreementFields(),title:input.source==='ai'?'AI music licence & collaboration agreement':template.name+' agreement',clauses:clauses.filter(clause=>clause!==footer)};
+}
+
+export function agreementDisplayContent(document:AgreementDocument){
+ const legacy=document.clauses.find(clause=>clause.title==='Create your next agreement with HYMN');
+ return {clauses:document.clauses.filter(clause=>clause!==legacy),footer:document.footer||legacy};
 }

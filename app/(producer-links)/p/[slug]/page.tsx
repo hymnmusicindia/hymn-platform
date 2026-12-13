@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!data) return { title: "Producer not found", robots: { index: false } };
   const title = `${data.name} — Beats & links`;
   const description = data.bio || `Listen to ${data.name}'s beats and connect with them.`;
-  const image = data.banner.startsWith("data:") ? "/assets/hymnlogowhite.png" : data.banner;
+  const image = data.banner.startsWith("data:") ? "/assets/hymn-music-logo-white.png" : data.banner;
   return { title, description, alternates: { canonical: `/p/${slug}` },
     openGraph: { title, description, url: `/p/${slug}`, images: [{ url: image, alt: data.name }] },
     twitter: { card: "summary_large_image", title, description, images: [image] }

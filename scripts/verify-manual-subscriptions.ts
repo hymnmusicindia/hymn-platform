@@ -13,7 +13,7 @@ const expect = playwrightExpect.configure({ timeout: 90000 });
 
 async function main() {
   assert.equal(process.env.DATABASE_URL, "postgresql://fixture:fixture@127.0.0.1:55467/manual_plans");
-  const artist = await prisma.user.create({ data: { email: "artist@example.test", name: "Fixture Artist", googleId: "fixture-artist", role: "CUSTOMER", onboardingDone: true, avatar: "/assets/hymnlogowhite.png" } });
+  const artist = await prisma.user.create({ data: { email: "artist@example.test", name: "Fixture Artist", googleId: "fixture-artist", role: "CUSTOMER", onboardingDone: true, avatar: "/assets/hymn-music-logo-white.png" } });
   await prisma.promotion.create({ data: { code: "FIRST_RELEASE_FREE", name: "Fixture gift", product: "distribution", discountType: "fixed", discountValue: 99 } });
   assert.equal((await getFirstReleaseEligibility(artist.id)).eligible, true);
   let sub = await grantManualSubscription(artist.id, null, { plan: "half_yearly", durationDays: 180, mode: "replace", note: "Fixture manual grant", expectedUpdatedAt: null });

@@ -41,7 +41,7 @@ async function main() {
   assert.ok(!html.includes("<script>"));
   assert.ok(html.includes("A &amp; B"));
   assert.ok(html.includes('role="presentation"'));
-  assert.ok(html.includes("https://example.com/assets/hymnlogowhite.png"));
+  assert.ok(html.includes("https://example.com/assets/hymn-music-logo-white.png"));
   assert.ok(html.includes("What next?"));
   const blockHtml = templates.emailLayout({ title: "Under review", greeting: "Hi Deepit,", body: "", ctaLabel: "", ctaUrl: "https://example.com/dashboard", blocks: [
     { type: "paragraph", text: "First paragraph\nSecond line <script>" },

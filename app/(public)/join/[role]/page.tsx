@@ -19,7 +19,7 @@ export default async function CreatorEntry({ params }: { params: Promise<{ role:
   const session = await getSession();
   const href = session ? path.href : `/login?next=${encodeURIComponent(path.href)}`;
   return <main className="creator-entry">
-    <header><Link href="/" aria-label="HYMN home"><Image src="/assets/hymnlogowhite.png" alt="HYMN Music" width={112} height={38} priority/></Link><Link href="/#creator-invitation"><ArrowLeft size={15}/> All creator paths</Link></header>
+    <header><Link href="/" aria-label="HYMN home"><Image src="/assets/hymn-music-logo-white.png" alt="HYMN Music" width={112} height={38} priority/></Link><Link href="/#creator-invitation"><ArrowLeft size={15}/> All creator paths</Link></header>
     <div className="creator-entry-hero">
       <section className="creator-entry-intro"><p className="creator-entry-kicker">{path.eyebrow}</p><h1>{role === 'engineer' ? <>Great sound.<br/><span>Starts with you.</span></> : <>Good taste.<br/><span>New possibilities.</span></>}</h1><p className="creator-entry-copy">{path.copy}</p></section>
       <aside className="creator-entry-art" aria-label={path.preview}><CreatorPathPreview role={role}/></aside>

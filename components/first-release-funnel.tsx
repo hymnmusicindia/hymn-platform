@@ -93,9 +93,9 @@ export function FirstReleaseFunnel({ eligibility, query }: { eligibility: Eligib
   const actionVisible = revealState === "revealed";
 
   if (isUsed || unavailable) return <main className={`${styles.scene} ${styles.emptyScene}`}>
-    <Link href="/" className={styles.home} aria-label="HYMN home"><Image src="/assets/hymnlogowhite.png" alt="HYMN" width={100} height={34} /></Link>
+    <Link href="/" className={styles.home} aria-label="HYMN home"><Image src="/assets/hymn-music-logo-white.png" alt="HYMN" width={100} height={34} /></Link>
     <section className={styles.emptyShell} aria-labelledby="first-release-empty-offer-title">
-      <div className={styles.emptyArt}><Image src="/assets/first-release-empty-envelope.png" alt="An empty open envelope with a housefly leaving a dotted trail" width={1280} height={1280} priority /></div>
+      <div className={styles.emptyArt}><Image src="/assets/hymn-first-music-release-envelope.png" alt="An empty open envelope with a housefly leaving a dotted trail" width={1280} height={1280} priority /></div>
       <div className={styles.emptyCopy}>
         <p className={styles.emptyEyebrow}>{unavailable ? "FIRST RELEASE PASS · UNAVAILABLE" : "FIRST RELEASE PASS · ALREADY USED"}</p>
         <h1 id="first-release-empty-offer-title">{subscriber ? "Your plan comes first." : unavailable ? "The offer is unavailable." : "Nothing left in here."}<br /><span>Plenty ahead of you.</span></h1>
@@ -107,7 +107,7 @@ export function FirstReleaseFunnel({ eligibility, query }: { eligibility: Eligib
   </main>;
 
   return <main className={styles.scene} data-state={revealState}>
-    <Link href="/" className={styles.home} aria-label="HYMN home"><Image src="/assets/hymnlogowhite.png" alt="HYMN" width={100} height={34} /></Link>
+    <Link href="/" className={styles.home} aria-label="HYMN home"><Image src="/assets/hymn-music-logo-white.png" alt="HYMN" width={100} height={34} /></Link>
     <section className={styles.shell} aria-label="HYMN First Release Pass reveal">
       <header className={styles.heading}><p>A LITTLE SOMETHING TO GET YOU STARTED</p><h1>{passRaised ? "Your first record starts here." : "Big things start with one release."}</h1><span>{passRaised ? "A first-release gift, from HYMN to you." : "One tap. Your next chapter."}</span>{!eligibility.authenticated && <Link href={`/login?next=${encodeURIComponent('/first-release' + (Object.keys(attribution).length ? '?' + new URLSearchParams(attribution).toString() : ''))}`} className={styles.emailOption}>Prefer email? Continue with a secure code</Link>}</header>
       <div className={styles.viewport} ref={viewportRef}>
@@ -118,7 +118,7 @@ export function FirstReleaseFunnel({ eligibility, query }: { eligibility: Eligib
         <div className={`${styles.envelope} ${styles.envelopeRear}`} aria-hidden="true"><div className={styles.back} /><motion.div className={styles.flap} animate={{ rotateX: passVisible ? -180 : 0 }} transition={{ duration: reduceMotion ? 0 : .6, ease: [.22, 1, .36, 1] }} /></div>
         <div className={styles.letterWindow}>
         {passVisible && <motion.section className={styles.letter} initial={reduceMotion ? false : { y: 365 }} animate={{ y: passLift }} transition={reduceMotion ? { duration: 0 } : { duration: .68, ease: [.22, 1, .36, 1] }} aria-labelledby="first-release-pass-title">
-          <div className={styles.letterhead}><Image src="/assets/hymnlogowhite.png" alt="HYMN Music" width={110} height={38} /><span>AN INVITATION<br />TO YOUR FIRST RELEASE</span></div>
+          <div className={styles.letterhead}><Image src="/assets/hymn-music-logo-white.png" alt="HYMN Music" width={110} height={38} /><span>AN INVITATION<br />TO YOUR FIRST RELEASE</span></div>
           <p className={styles.salutation}>Dear {eligibility.firstName || "artist"},</p>
           <h2 id="first-release-pass-title">The world should<br />hear your music.</h2>
           <p className={styles.body}>Your first single’s base distribution fee is on us. Bring your sound. We’ll help you take the next step.</p>

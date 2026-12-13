@@ -38,4 +38,4 @@ The repository-wide `test:performance-execution` also contains a legacy source-t
 
 ## Brand asset
 
-The user-supplied transparent PNG is stored unchanged at public/assets/hymn-studio-logo.png (the accidental double extension was corrected). The logo component displays its artwork through a cropped SVG viewport without modifying pixels. The same original logo appears in the desktop rail, mobile header and guest Studio introduction; CSS inverts it in dark mode. All Studio colours inherit the global HYMN theme tokens.
+The user-supplied transparent PNG is stored unchanged at public/assets/hymn-music-agreement-studio-logo.png (the accidental double extension was corrected). The logo component displays its artwork through a cropped SVG viewport without modifying pixels. The same original logo appears in the desktop rail, mobile header and guest Studio introduction; CSS inverts it in dark mode. All Studio colours inherit the global HYMN theme tokens.

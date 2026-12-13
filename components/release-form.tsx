@@ -3501,7 +3501,7 @@ export function ReleaseForm({
     <section className={clsx("release-journey-intro", journeyExiting && "is-exiting-to-music")} aria-labelledby="release-journey-heading">
       <header className="release-journey-intro-header">
         <button type="button" onClick={() => router.push("/distribution")}>Quit</button>
-        <NextImage src="/assets/hymnlogowhite.png" alt="HYMN Music" width={116} height={38} priority style={{ filter: "var(--logo-filter)" }} />
+        <NextImage src="/assets/hymn-music-logo-white.png" alt="HYMN Music" width={116} height={38} priority style={{ filter: "var(--logo-filter)" }} />
       </header>
       <div className="release-journey-intro-body">
         <p className="release-journey-eyebrow">YOUR RELEASE JOURNEY</p>

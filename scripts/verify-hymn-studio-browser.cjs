@@ -15,7 +15,7 @@ async function main() {
   try {
     for (const theme of ['light','dark']) for (const width of [1440,1024,390,320]) {
       const page = await browser.newPage({viewport:{width,height:1000}});
-      const errors=[];page.on('pageerror',error=>errors.push(error.message));let logoRequests=0;await page.route('http://studio.fixture/assets/hymn-studio-logo.png',async route=>{logoRequests++;await route.fulfill({contentType:'image/png',body:await fs.readFile('public/assets/hymn-studio-logo.png')});});
+      const errors=[];page.on('pageerror',error=>errors.push(error.message));let logoRequests=0;await page.route('http://studio.fixture/assets/hymn-music-agreement-studio-logo.png',async route=>{logoRequests++;await route.fulfill({contentType:'image/png',body:await fs.readFile('public/assets/hymn-music-agreement-studio-logo.png')});});
       await page.setContent(`<html data-theme="${theme}"><head><base href="http://studio.fixture/"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"><div id="root"></div></body></html>`);
       await page.evaluate(()=>{window.fixtureRole='customer';window.fixtureMode='customer';});
       await page.addStyleTag({content:globalCss});await page.addStyleTag({path:path.join(out,'ui.css')});await page.addScriptTag({path:path.join(out,'ui.js')});

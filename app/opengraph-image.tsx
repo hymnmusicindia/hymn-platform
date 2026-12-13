@@ -10,7 +10,7 @@ export default async function OpenGraphImage() {
   const [regular, bold, logo] = await Promise.all([
     readFile(join(process.cwd(), 'public/fonts/manrope-regular.ttf')),
     readFile(join(process.cwd(), 'public/fonts/manrope-bold.ttf')),
-    readFile(join(process.cwd(), 'public/assets/hymnlogowhite.png'))
+    readFile(join(process.cwd(), 'public/assets/hymn-music-logo-white.png'))
   ]);
   return new ImageResponse(
     <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', background: '#ffffff', color: '#192330', fontFamily: 'Manrope' }}>

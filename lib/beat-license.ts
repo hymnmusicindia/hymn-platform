@@ -133,7 +133,7 @@ function wrap(value: string, font: PDFFont, size: number, width: number) { const
 
 async function buildAgreementPdf(agreement: BeatLicenceAgreement,identity:string) {
   const pdf = await PDFDocument.create();pdf.setSubject(identity);pdf.setTitle(`${agreement.beatTitle} - ${agreement.licenceNumber}`); const regular = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  let logo: Awaited<ReturnType<PDFDocument["embedPng"]>> | null = null; try { logo = await pdf.embedPng(await fs.readFile(path.join(process.cwd(), "public", "assets", "hymnlogowhite.png"))); } catch { logo = null; }
+  let logo: Awaited<ReturnType<PDFDocument["embedPng"]>> | null = null; try { logo = await pdf.embedPng(await fs.readFile(path.join(process.cwd(), "public", "assets", "hymn-music-logo-white.png"))); } catch { logo = null; }
   let page: PDFPage = pdf.addPage([595.28, 841.89]); let y = 0; let firstPage = true;
   const newPage = () => { if (!firstPage) page = pdf.addPage([595.28, 841.89]); firstPage = false; page.drawRectangle({ x: 0, y: 742, width: 595.28, height: 100, color: rgb(0.045, 0.055, 0.07) }); if (logo) page.drawImage(logo, { x: 42, y: 778, width: 108, height: 35 }); page.drawText("BEAT LICENCE AGREEMENT", { x: 345, y: 795, size: 9, font: bold, color: rgb(0.78, 0.8, 0.84) }); page.drawText(agreement.licenceNumber, { x: 345, y: 778, size: 8, font: regular, color: rgb(0.64, 0.67, 0.72) }); y = 715; };
   const ensure = (height: number) => { if (y - height < 54) newPage(); };

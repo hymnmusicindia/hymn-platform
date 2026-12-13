@@ -292,7 +292,7 @@ export function ConsultationPortal() {
 
   return <main className={`${styles.page} ${step > 0 ? styles.wizardPage : ""}`}>
     <header className={styles.topbar}>
-      <Link href="/" aria-label="HYMN Music home" className={styles.brand}><Image src="/assets/hymn-logo-320.webp" alt="HYMN Music" width={156} height={52} className={styles.logo} priority /></Link>
+      <Link href="/" aria-label="HYMN Music home" className={styles.brand}><Image src="/assets/hymn-music-logo-320.webp" alt="HYMN Music" width={156} height={52} className={styles.logo} priority /></Link>
       <Link href="/" className={styles.exitLink}>Back to HYMN <ArrowRight size={14}/></Link>
     </header>
 

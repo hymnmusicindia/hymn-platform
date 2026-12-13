@@ -21,6 +21,7 @@ const mocks={
 };
 function load(file){const box={exports:{},require:name=>name in mocks?mocks[name]:name==='react/jsx-runtime'?require(name):stub,URL,Date,Response,process};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,box);return box.exports;}
 (async()=>{
+  mocks['@/lib/distribution-plans']=load('lib/distribution-plans.ts');
   const seo=load('lib/seo.ts');mocks['@/lib/seo']=seo;
   const metadata=seo.publicPageMetadata('Beat licensing','Learn about licences.','/beat-store');
   assert.equal(metadata.alternates.canonical,origin+'/beat-store');assert.equal(metadata.openGraph.url,metadata.alternates.canonical);assert.equal(metadata.twitter.card,'summary_large_image');assert.equal(metadata.openGraph.images[0].width,1200);

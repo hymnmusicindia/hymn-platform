@@ -7,16 +7,16 @@ import styles from './promotion-tools.module.css';
 
 const tools = [
   { title: 'One official home for your music', description: 'Bring your artist channel and releases together on YouTube.', category: 'YouTube Official Artist Channel', action: 'Choose your artist', href: '/promotion/youtube-oac', tone: 'youtube', logo: '/assets/promotion/youtube-music-transparent.png', image: '/assets/promotion/shreya-ghoshal.jpg' },
-  { title: 'Make your Spotify profile yours', description: 'Claim your profile, tell your story and get to know your listeners.', category: 'Spotify for Artists', action: 'Get started', href: 'https://artists.spotify.com/get-started', tone: 'spotify', logo: '/assets/store-logos/wordmark-spotify.png', image: '/assets/onboarding/artist.jpg' },
-  { title: 'Find the right playlists for your sound', description: 'Explore curator reviews and discover where your next release fits.', category: 'Playlist discovery', action: 'Explore playlists', href: '#promotion-playlists', tone: 'playlists', image: '/assets/playlist-images/previews/1.webp' },
-  { title: 'Give your next release a plan', description: 'Talk to HYMN about campaigns, creative support and your audience.', category: 'Campaign support', action: 'Plan your campaign', href: '#promotion-campaigns', tone: 'campaign', image: '/assets/onboarding/producer.jpg' },
+  { title: 'Make your Spotify profile yours', description: 'Claim your profile, tell your story and get to know your listeners.', category: 'Spotify for Artists', action: 'Get started', href: 'https://artists.spotify.com/get-started', tone: 'spotify', logo: '/assets/store-logos/wordmark-spotify.png', image: '/assets/onboarding/hymn-music-artist-onboarding.jpg' },
+  { title: 'Find the right playlists for your sound', description: 'Explore curator reviews and discover where your next release fits.', category: 'Playlist discovery', action: 'Explore playlists', href: '#promotion-playlists', tone: 'playlists', image: '/assets/playlist-images/previews/dusk-till-dawn-playlist-cover.webp' },
+  { title: 'Give your next release a plan', description: 'Talk to HYMN about campaigns, creative support and your audience.', category: 'Campaign support', action: 'Plan your campaign', href: '#promotion-campaigns', tone: 'campaign', image: '/assets/onboarding/hymn-music-producer-onboarding.jpg' },
   { title: 'Pitch your next release on Spotify', description: 'Learn how editorial pitching works before release day.', category: 'Release preparation', action: 'Read the guide', href: 'https://support.spotify.com/us/artists/article/pitching-music-to-playlist-editors/', tone: 'pitch', logo: '/assets/store-logos/wordmark-spotify.png', image: '/assets/promotion/record-rights.jpg' },
   { title: 'Build something bigger, together', description: 'Tailored music services for collectives, campus clubs and cypher crews.', category: 'Community plans', action: 'Explore community plans', href: '#community-plans', tone: 'community', image: '/assets/promotion/community-concert.jpg' },
 ];
 const resources = [
   { title: 'Build your Official Artist Channel', source: 'YouTube for Artists', href: 'https://artists.youtube/resources/', image: '/assets/promotion/youtube-oac-guide.webp' },
   { title: 'Understand your audience on YouTube', source: 'YouTube for Artists', href: 'https://artists.youtube/resources/analytics-for-artists/', image: '/assets/promotion/youtube-analytics.webp' },
-  { title: 'Get ready for your next release', source: 'Spotify for Artists', href: 'https://artists.spotify.com/get-started', image: '/assets/onboarding/producer.jpg' },
+  { title: 'Get ready for your next release', source: 'Spotify for Artists', href: 'https://artists.spotify.com/get-started', image: '/assets/onboarding/hymn-music-producer-onboarding.jpg' },
 ];
 
 export function PromotionTools({ onSelect }: { onSelect: (id: string) => void }) {

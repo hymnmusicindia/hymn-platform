@@ -22,7 +22,7 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount, artis
   const beatCovers = beats.slice(0, 5).map(item=>({title:item.title,artist:item.producerName,cover:item.coverImage,href:'/beat-store'}));
   const playlistCovers = homePlaylists.map(item=>({title:item.title,artist:'Curated by HYMN',cover:item.cover,href:item.href}));
   const soundCovers = beatCovers.length ? beatCovers : releaseCovers;
-  const backgrounds = [releases[0]?.artworkUrl || '/images/home-hero-1280.webp', beats[0]?.coverImage || '/home-studio.jpg', homePlaylists[0].cover, '/home-studio.jpg'];
+  const backgrounds = [releases[0]?.artworkUrl || '/images/hymn-live-music-performance-1280.webp', beats[0]?.coverImage || '/hymn-music-recording-studio-mixing-console.jpg', homePlaylists[0].cover, '/hymn-music-recording-studio-mixing-console.jpg'];
   return <section ref={root} tabIndex={0} {...handlers} className={`landing-hero force-dark ${styles.hero}`} aria-label="Discover HYMN" aria-describedby="hero-rotation-help" aria-roledescription="carousel" data-hero-slide={active} data-rotation-paused={paused}>
     <span id="hero-rotation-help" className={styles.srOnly}>Slides advance every eight seconds. Choose a service below, use the arrow keys, or press Space while the carousel is focused to pause or resume. Automatic rotation pauses while using the keyboard, when off screen, and when reduced motion is enabled.</span>
     <div className={styles.backdrops} aria-hidden="true">{backgrounds.map((src,index)=><div key={index} className={styles.backdrop} data-active={active===index}><CoverArt src={src} alt="" previewWidth={960} width={1200} height={800} loading={index===0?'eager':'lazy'}/></div>)}</div>
@@ -39,7 +39,7 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount, artis
             <div className={styles.liveHeading}><span><i/> {liveTrackCount != null ? <><strong>{liveTrackCount.toLocaleString('en-IN')}</strong> tracks live with HYMN</> : 'Live with HYMN'}</span><a className={styles.artistLink} href="#released"><span className={styles.artistAvatars} aria-hidden="true">{Array.from({length:4},(_,index)=><span className={styles.artistAvatar} key={index}><UserRound size={15}/>{artistAvatars[index] && <Image unoptimized src={artistAvatars[index]} alt="" width={22} height={22} loading="eager" decoding="async" referrerPolicy="no-referrer" onError={event=>{event.currentTarget.style.display='none';}}/>}</span>)}</span>Meet the artists <ArrowRight size={13}/></a></div>
             </div>
             <div className={styles.worldTitle} aria-hidden="true"><span>Your music.</span><strong>Worldwide.</strong></div>
-            <div className={styles.earth}><Image src="/assets/home/earth-silver-v1.webp" alt="Earth, representing worldwide music distribution" width={768} height={768} priority/></div>
+            <div className={styles.earth}><Image src="/assets/home/hymn-global-music-distribution-earth.webp" alt="Earth, representing worldwide music distribution" width={768} height={768} priority/></div>
           </div>
         </div>}
         {active===1 && <div className={styles.beatScene} data-hero-visual="beats">

@@ -40,7 +40,7 @@ async function main() {
     assert.equal(await email.evaluate((e: HTMLInputElement) => e.checkValidity()), false);
     await email.fill(f.customer.email);
     const uploadResponse = page.waitForResponse(r => new URL(r.url()).pathname === '/api/assets' && r.request().method() === 'POST');
-    await form.getByLabel('Attach screenshots', { exact: true }).setInputFiles({ name: 'support-screenshot.png', mimeType: 'image/png', buffer: readFileSync('public/assets/hymnlogowhite.png') });
+    await form.getByLabel('Attach screenshots', { exact: true }).setInputFiles({ name: 'support-screenshot.png', mimeType: 'image/png', buffer: readFileSync('public/assets/hymn-music-logo-white.png') });
     const upload = await uploadResponse; assert.equal(upload.status(), 201); const screenshot = (await upload.json()).asset;
     await expect(form.getByRole('link', { name: 'support-screenshot.png', exact: true })).toBeVisible();
     assert.equal((await context.request.get(`${origin}/api/assets/${screenshot.id}/download`, { timeout: 120000 })).status(), 200);

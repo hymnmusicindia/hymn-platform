@@ -214,7 +214,7 @@ export function DashboardFrame<T extends string>({
         <div className="flex items-start justify-between gap-3 border-b pb-4" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
            <div className={clsx("min-w-0", collapsed ? "lg:hidden" : "") }>
             <div className="mb-5 flex items-center gap-3">
-              <Image src="/assets/hymn-logo-320.webp" alt="HYMN" width={112} height={32} className="h-8 w-auto object-contain" />
+              <Image src="/assets/hymn-music-logo-320.webp" alt="HYMN" width={112} height={32} className="h-8 w-auto object-contain" />
                {eyebrow ? <span className="rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.22em]" style={{ background: "var(--bg-soft)", color: "var(--accent)" }}>{eyebrow}</span> : null}
             </div>
           </div>

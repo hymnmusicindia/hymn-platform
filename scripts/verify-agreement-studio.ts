@@ -87,7 +87,7 @@ async function main(){
  assert.equal((await admin(customId,{action:'deliver',version:customRow.version-1,document:doc})).status,409,'Stale drafts cannot overwrite current work.');
  const delivered=await admin(customId,{action:'deliver',version:customRow.version,document:doc});assert.equal(delivered.status,200);
  customRow=(await(await get(customId)).json()).request;assert.equal(customRow.documents.length,1);assert(customRow.documents[0].document.clauses.some((c:any)=>c.title==='HYMN’s role and service boundaries'),'Mandatory facilitator clause is restored.');
- assert(customRow.documents[0].document.clauses.some((c:any)=>c.title==='Create your next agreement with HYMN'),'Mandatory promotion and contact clause is restored.');
+ assert.equal(customRow.documents[0].document.footer.title,'Create your next agreement with HYMN','Mandatory promotional footer is restored without numbering it as a clause.');
  const response=await route.pdf.GET(new Request('http://fixture/pdf'),context(customId));const bundled=await PDFDocument.load(await response.arrayBuffer());assert(bundled.getPages().some(page=>{const a=page.node.Annots();if(!a)return false;for(let i=0;i<a.size();i++){const action=bundled.context.lookup(a.get(i),PDFDict).lookup(PDFName.of('A'),PDFDict);if(action?.get(PDFName.of('D')) instanceof PDFArray)return true;}return false;}),'Rights evidence is linked inside the PDF.');
  const library=(await(await route.create.GET()).json()).requests;const stored=library.find((item:any)=>item.id===customId);assert(stored);assert.equal(stored.documents.length,1);assert.equal(stored.evidence.length,1);assert.equal(stored.evidence[0].filename,'Source Licence.pdf');assert.equal(stored.evidence[0].bytes,undefined,'Library lists metadata, never private file bytes.');
  const libraryCookies=new Map(state.agreementCookies);state.agreementCookies.clear();assert.equal((await(await route.create.GET()).json()).requests.length,0,'A different guest cannot enumerate stored agreement files.');state.agreementCookies=libraryCookies;
@@ -111,7 +111,7 @@ async function main(){
   const signContext=(token:string)=>({params:Promise.resolve({token})});
   const privateInvites=()=>state.agreementMail.filter((mail:any)=>mail.subject==='Your private agreement signing link | HYMN');
   const cloudRows=await getLibraryAgreements(owner.id);assert(cloudRows.some(row=>row.id===id),'A paid account agreement automatically appears in HYMN Cloud.');assert(cloudRows.every(row=>row.downloadUrl.startsWith(`/api/agreements/${row.id}/pdf?version=`)));assert.equal((await getLibraryAgreements(owner.id+100000)).length,0,'Another account cannot enumerate these private agreements.');
-  const fieldLayout=defaultAgreementFields();fieldLayout[0]={...fieldLayout[0],clause:'Parties, work and effective date',x:.1,y:.12};
+  const fieldLayout=defaultAgreementFields();fieldLayout.push({...fieldLayout[1],id:'artist-note',party:'B',type:'text',fillable:true,placement:'content'});fieldLayout[0]={...fieldLayout[0],clause:'Parties, work and effective date',x:.1,y:.12};
   // Use a real document heading so placement is bound to this exact version.
   const layoutDocument=await prisma.agreementStudioDocument.findFirstOrThrow({where:{requestId:id},orderBy:{number:'desc'}});
   fieldLayout[0].clause=(layoutDocument.document as any).clauses[0].title;
@@ -128,6 +128,7 @@ async function main(){
   const tokenA=invites.find((m:any)=>m.to==='producer@example.test').text.match(/agreements\/sign\/([a-f0-9]{64})/)[1],tokenB=invites.find((m:any)=>m.to==='artist@example.test').text.match(/agreements\/sign\/([a-f0-9]{64})/)[1];
   const producerAccount=await prisma.user.create({data:{name:'Producer Signer',email:'producer@example.test',status:'ACTIVE',googleId:'producer-signature'}}),artistAccount=await prisma.user.create({data:{name:'Artist Signer',email:'artist@example.test',status:'ACTIVE',googleId:'artist-signature'}});
   const login=(user:typeof owner|null)=>{state.agreementSession=user?{sub:user.id,email:user.email,name:user.name,role:'customer'}:null};
+  login(artistAccount);assert.equal((await patchLayout(fieldLayout,lockedVersion)).status,404,'The invited second party cannot move, add or remove owner fields.');login(owner);
   const getSign=(token:string)=>route.signing.GET(new Request('http://fixture'),signContext(token));
   const sign=(token:string,body:any)=>route.signing.POST(request(body),signContext(token));
   assert.equal((await getSign('f'.repeat(64))).status,404,'An unknown signing capability grants no access.');
@@ -136,13 +137,16 @@ async function main(){
   assert(!JSON.stringify(view).includes('tokenHash'));assert(!JSON.stringify(view).includes('clientFingerprint'));
   assert.equal((await sign(tokenA,{name:'Producer Example',mode:'TYPED',documentHash:view.documentHash,consent:true,signedAt:'2000-01-01'})).status,400,'Client-supplied signing times are rejected.');
   assert.equal((await sign(tokenA,{name:'Producer Example',mode:'TYPED',documentHash:'0'.repeat(64),consent:true})).status,409,'A stale or forged document hash cannot be signed.');
+  assert.equal((await sign(tokenA,{name:'Producer Example',mode:'TYPED',documentHash:view.documentHash,consent:true,fieldValues:{'artist-note':'not mine'}})).status,400,'A party cannot fill another signer’s text fields.');
   const before=Date.now();const signedA=await sign(tokenA,{name:'Producer Example',mode:'TYPED',documentHash:view.documentHash,consent:true});assert.equal(signedA.status,200);
   const signedView=await signedA.json();assert.equal(signedView.invitation.party,'A');assert(new Date(signedView.invitation.signedAt).getTime()>=before-2000);assert.equal(signedView.invitation.name,'Producer Example');
   assert.equal((await sign(tokenA,{name:'Other Name',mode:'TYPED',documentHash:view.documentHash,consent:true})).status,409,'Recorded marks cannot be overwritten.');
   const frozen=await prisma.agreementStudioDocument.findUniqueOrThrow({where:{requestId_number:{requestId:id,number:1}}});const original=frozen.document as any;
   await prisma.agreementStudioDocument.update({where:{id:frozen.id},data:{document:{...original,title:'Tampered title'}}});login(artistAccount);assert.equal((await getSign(tokenB)).status,409);login(owner);assert.equal((await route.pdf.GET(new Request('http://fixture/pdf'),context(id))).status,409);await prisma.agreementStudioDocument.update({where:{id:frozen.id},data:{document:original}});
-  login(artistAccount);const draw={name:'Artist Example',mode:'DRAWN',strokes:[[{x:.1,y:.3},{x:.3,y:.7},{x:.6,y:.2}]],documentHash:view.documentHash,consent:true};
+  login(artistAccount);const draw={name:'Artist Example',mode:'DRAWN',fieldValues:{'artist-note':'Credit approved by Artist'},strokes:[[{x:.1,y:.3},{x:.3,y:.7},{x:.6,y:.2}]],documentHash:view.documentHash,consent:true};
+  assert.equal((await sign(tokenB,{...draw,fieldValues:{}})).status,400,'Required signer fields cannot be omitted.');
   const racing=await Promise.all([sign(tokenB,draw),sign(tokenB,draw)]);assert.deepEqual(racing.map(response=>response.status).sort(),[200,409]);
+  assert.equal((await(await getSign(tokenB)).json()).invitation.fieldValues['artist-note'],'Credit approved by Artist','Field answers survive refresh in the immutable consent record.');
   const signedPdf=await route.signingPdf.GET(new Request('http://fixture/pdf'),signContext(tokenB));assert.equal(signedPdf.status,200);const signedDocument=await PDFDocument.load(await signedPdf.arrayBuffer());assert.match(signedDocument.getSubject()||'',/2\/2 electronic signing records/);
   login(owner);const customSign=await create({...fixture,plan:'custom',brief:'Please include a specific milestone fee and prepare this document for signing.'});assert.equal(customSign.status,201);const customSignId=(await customSign.json()).id;
   const signCheckout=await(await act(customSignId,{action:'checkout'})).json();await pay(customSignId,signCheckout.orderId,50000);let signRow=(await(await get(customSignId)).json()).request;

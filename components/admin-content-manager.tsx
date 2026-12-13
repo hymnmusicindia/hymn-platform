@@ -5,7 +5,7 @@ import { FormEvent, useMemo, useState, useTransition } from "react";
 import type { Release, SiteSettings } from "@/lib/types";
 
 function imageSrc(value?: string | null) {
-  return value || "/home-hero-crowd.jpg";
+  return value || "/hymn-music-live-concert-audience.jpg";
 }
 
 export function AdminContentManager({

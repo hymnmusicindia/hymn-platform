@@ -28,7 +28,7 @@ function emailBlocks(blocks: ManualEmailBlock[]) {
 export function emailLayout(input: EmailLayoutInput) {
   const timeline = input.timelineStep == null ? "" : `<table role="presentation" width="100%" cellspacing="4" style="margin:20px 0"><tr>${[0,1,2,3,4].map((step) => `<td height="4" style="background:${step <= input.timelineStep! ? "#202020" : "#e9e6e1"};border-radius:3px"></td>`).join("")}</tr></table>`;
   const url = escapeHtml(input.ctaUrl);
-  const logoUrl = escapeHtml(`${getPublicAppUrl()}/assets/hymnlogowhite.png`);
+  const logoUrl = escapeHtml(`${getPublicAppUrl()}/assets/hymn-music-logo-white.png`);
   const blocks = emailBlocks(input.blocks ?? []);
   const firstParagraph = input.blocks?.find(block => block.type === "paragraph");
   const preheader = input.body || (firstParagraph?.type === "paragraph" ? firstParagraph.text : input.title);

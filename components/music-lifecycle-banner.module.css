@@ -57,7 +57,7 @@
 .stage:hover .record { transform:rotate(55deg); }
 .record span { display:grid; place-items:center; width:34px; height:34px; background:#c5ceda; color:#151922; border-radius:50%; font-size:14px; font-weight:650; }
 .sleeve { z-index:1; width:105px; height:110px; transform:translateX(-30px) rotate(-7deg); background:linear-gradient(145deg,#292e38,#151920); box-shadow:5px 10px 24px #0006; border:1px solid #414a58; border-radius:3px; }
-.sleeve::after { content:""; position:absolute; inset:0; background:url("/assets/hymnlogowhite.png") center / 72% auto no-repeat; opacity:.88; }
+.sleeve::after { content:""; position:absolute; inset:0; background:url("/assets/hymn-music-logo-white.png") center / 72% auto no-repeat; opacity:.88; }
 .console { width:180px; padding:18px 15px 12px; border:1px solid #515d70; border-radius:12px; background:linear-gradient(145deg,#282f3b,#171d27); transform:rotate(-4deg); box-shadow:0 18px 28px #0004; }
 .wave { display:flex; height:49px; align-items:center; gap:3px; margin-bottom:10px; }
 .wave i { flex:1; background:linear-gradient(#dbe4f1,#8c9bb2); border-radius:2px; opacity:.85; }

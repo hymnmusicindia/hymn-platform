@@ -11,7 +11,7 @@ export async function buildPartnershipPdf() {
   doc.registerFontkit(fontkit);
   const [regularBytes,boldBytes]=await Promise.all([readFile(path.join(process.cwd(),"public/fonts/manrope-regular.ttf")),readFile(path.join(process.cwd(),"public/fonts/manrope-bold.ttf"))]);
   const regular=await doc.embedFont(regularBytes,{subset:true,customName:"HYMN-Manrope-Regular"}),bold=await doc.embedFont(boldBytes,{subset:true,customName:"HYMN-Manrope-Bold"});
-  const logo=await doc.embedPng(await readFile(path.join(process.cwd(),"public/assets/hymnlogowhite.png")));
+  const logo=await doc.embedPng(await readFile(path.join(process.cwd(),"public/assets/hymn-music-logo-white.png")));
   const ink = rgb(.06,.06,.06), muted = rgb(.34,.34,.34), accent = rgb(.12,.12,.12);
   const groups = [partnershipClauses.slice(0,3), partnershipClauses.slice(3,6), partnershipClauses.slice(6,9), partnershipClauses.slice(9)];
   for (const [index, clauses] of groups.entries()) {

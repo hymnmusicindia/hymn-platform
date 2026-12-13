@@ -18,7 +18,7 @@ export default async function BeatLicencePage({ params }: { params: Promise<{ id
 
     <article className="mx-auto max-w-[920px] overflow-hidden rounded-[28px] bg-[#fbfaf7] shadow-[0_28px_90px_rgba(20,20,20,.16)] print:rounded-none print:shadow-none">
       <header className="flex flex-wrap items-start justify-between gap-8 bg-[#0c0e12] px-7 py-8 text-white sm:px-12 sm:py-11">
-        <Image src="/assets/hymnlogowhite.png" alt="HYMN Music" width={142} height={47} priority className="h-auto w-[126px] sm:w-[142px]" />
+        <Image src="/assets/hymn-music-logo-white.png" alt="HYMN Music" width={142} height={47} priority className="h-auto w-[126px] sm:w-[142px]" />
         <div className="text-left sm:text-right"><p className="text-[10px] font-bold uppercase tracking-[.22em] text-white/55">Beat licence agreement</p><p className="mt-2 font-mono text-xs text-white/75">{licence.licenceNumber}</p></div>
       </header>
 

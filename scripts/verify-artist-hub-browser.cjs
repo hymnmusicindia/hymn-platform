@@ -15,7 +15,7 @@ const { chromium, expect } = require('@playwright/test');
     for (const theme of ['light', 'dark']) for (const width of [1440, 390, 320]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } }); const errors = [], actions = []; let failure = false;
       page.on('pageerror', cause => errors.push(cause.message));
-      await page.route('http://artist-hub.fixture/assets/hymn-logo-320.webp', async route => route.fulfill({ contentType: 'image/webp', body: await fs.readFile('public/assets/hymn-logo-320.webp') }));
+      await page.route('http://artist-hub.fixture/assets/hymn-music-logo-320.webp', async route => route.fulfill({ contentType: 'image/webp', body: await fs.readFile('public/assets/hymn-music-logo-320.webp') }));
       await page.route('**/api/artist-hub', async route => {
         if (route.request().method() === 'GET') return route.fulfill({ json: fixture });
         const body = route.request().postDataJSON(); actions.push(body);

@@ -18,7 +18,7 @@ function escapeHtml(value: string) {
 export function newsletterEmail(input: { subject?: string; message: string; unsubscribeToken: string; recipientName?: string; imageUrl?: string | null; imageAlt?: string | null; ctaLabel?: string | null; ctaUrl?: string | null; plainText?: boolean }) {
   const contactUrl = "https://wa.me/918793643228";
   const unsubscribeUrl = `${getPublicAppUrl()}/newsletter/unsubscribe?token=${encodeURIComponent(input.unsubscribeToken)}`;
-  const logoUrl = `${getPublicAppUrl()}/assets/hymnlogowhite.png`;
+  const logoUrl = `${getPublicAppUrl()}/assets/hymn-music-logo-white.png`;
   const personalizedMessage = input.recipientName ? input.message.replaceAll("{username}", input.recipientName.trim() || "there") : input.message;
   if (input.plainText) {
     const unsubscribe = `\n\nYou received this because you joined HYMN Music updates. Unsubscribe: ${unsubscribeUrl}`;

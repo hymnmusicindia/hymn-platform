@@ -14,7 +14,7 @@ async function main() {
   const workspace = await prisma.teamWorkspace.create({ data: { name: "Live chat fixture" } });
   const role = await prisma.teamRole.create({ data: { workspaceId: workspace.id, name: "Owner", owner: true, permissions: roleTemplates.Owner } });
   const people = await Promise.all(["Alice", "Bob", "Outsider"].map(async name => {
-    const user = await prisma.user.create({ data: { name, email: `${name.toLowerCase()}-live@example.test`, googleId: `live-${name}`, role: name === "Alice" ? "ADMIN" : "CUSTOMER", avatar: "/assets/hymnlogowhite.png" } });
+    const user = await prisma.user.create({ data: { name, email: `${name.toLowerCase()}-live@example.test`, googleId: `live-${name}`, role: name === "Alice" ? "ADMIN" : "CUSTOMER", avatar: "/assets/hymn-music-logo-white.png" } });
     const member = await prisma.teamMember.create({ data: { userId: user.id, workspaceId: workspace.id, roleId: role.id } });
     return { user, member };
   }));

@@ -2,7 +2,7 @@
 
 Recipient: `vanshikavohra14@gmail.com`. Agreement: `sound-sync-2026-11-14-v1`.
 
-The invitation and confirmation emails use HYMN's shared HTML layout, monochrome colours, the official `public/assets/hymnlogowhite.png` logo and Manrope typography. The four-page PDF embeds static Manrope Regular/Bold instances derived from the existing OFL-licensed variable font. Source font licence: `public/fonts/manrope-OFL.txt`.
+The invitation and confirmation emails use HYMN's shared HTML layout, monochrome colours, the official `public/assets/hymn-music-logo-white.png` logo and Manrope typography. The four-page PDF embeds static Manrope Regular/Bold instances derived from the existing OFL-licensed variable font. Source font licence: `public/fonts/manrope-OFL.txt`.
 
 The invitation opens a read-only agreement page. The recipient signs in or creates an account, returns to the invitation, checks acceptance and clicks **Accept agreement & activate Yearly+**. Merely opening a link, including an email scanner's GET, cannot accept or grant anything. Email-code and Google authentication share the strictly allowlisted return path.
 

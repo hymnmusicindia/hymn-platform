@@ -5,12 +5,12 @@ import type { AgreementStudioSignature, Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { AgreementError, secretHash } from './agreement-studio-server';
 import { agreementInputSchema, agreementDocumentSchema } from './agreement-studio';
-import { SIGNATURE_CONSENT, SIGNATURE_CONSENT_VERSION, signatureSubmissionSchema, type AgreementSignatureRecord } from './agreement-signature';
+import { FIELD_RESPONSES_MARKER, recordedFieldResponses, SIGNATURE_CONSENT, SIGNATURE_CONSENT_VERSION, signatureSubmissionSchema, type AgreementSignatureRecord } from './agreement-signature';
 import { getEmailClient, getEmailConfig } from './email/email-client';
 import { getPublicAppUrl } from './public-app-url';
 import { agreementActor } from './agreement-studio-server';
 import { z } from 'zod';
-import { agreementFieldsSchema, validateDocumentFields } from './agreement-fields';
+import { agreementFieldsSchema, validateDocumentFields, documentSigningFields, validateFieldResponses } from './agreement-fields';
 import { requestIdentity } from './rate-limit';
 
 function canonical(value:unknown):unknown{return Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,canonical(item)])):value;}
@@ -19,7 +19,7 @@ export async function signatureDocumentHash(db:Prisma.TransactionClient,id:strin
   if(!document)throw new AgreementError('The delivered document was not found.',404);
   return createHash('sha256').update(JSON.stringify(canonical({requestId:id,number,document:document.document,evidence}))).digest('hex');
 }
-export function signatureRecord(row:AgreementStudioSignature):AgreementSignatureRecord{return {id:row.id,party:row.party as 'A'|'B',partyName:row.partyName,partyEmail:row.partyEmail,documentNumber:row.documentNumber,documentHash:row.documentHash,name:row.name,mode:row.mode as AgreementSignatureRecord['mode'],strokes:row.strokes as AgreementSignatureRecord['strokes'],image:row.image?`data:image/png;base64,${Buffer.from(row.image).toString('base64')}`:null,signedAt:row.signedAt?.toISOString()||null,mailState:row.mailState,expiresAt:row.expiresAt.toISOString(),consentVersion:row.consentVersion};}
+export function signatureRecord(row:AgreementStudioSignature):AgreementSignatureRecord{return {fieldValues:recordedFieldResponses(row.consentText),id:row.id,party:row.party as 'A'|'B',partyName:row.partyName,partyEmail:row.partyEmail,documentNumber:row.documentNumber,documentHash:row.documentHash,name:row.name,mode:row.mode as AgreementSignatureRecord['mode'],strokes:row.strokes as AgreementSignatureRecord['strokes'],image:row.image?`data:image/png;base64,${Buffer.from(row.image).toString('base64')}`:null,signedAt:row.signedAt?.toISOString()||null,mailState:row.mailState,expiresAt:row.expiresAt.toISOString(),consentVersion:row.consentVersion};}
 
 /** Explicit purchaser action; private signing capabilities are delivered only to the named party emails. */
 export async function inviteAgreementSigners(id:string,parties:Array<'A'|'B'>,version:number){
@@ -48,7 +48,7 @@ export async function inviteAgreementSigners(id:string,parties:Array<'A'|'B'>,ve
     const url=`${getPublicAppUrl()}/agreements/sign/${invite.token}`,eventKey=`agreement-signature:${invite.id}`;
     const subject='Your private agreement signing link | HYMN';
     const text=`You have been invited to review and sign agreement ${id}, version ${invite.number}, for the named party ${invite.partyName}.\nSign up or sign in with this invited email, review the entire document and confirm your own name and intent before signing. Viewing the link does not sign anything.\nPrivate signing link: ${url}\nValid for 30 days. Do not forward this link; it allows signing for the addressed party. This is a recorded electronic signature, not a certified DSC or Aadhaar eSign.\nSupport: https://hymnmusic.fun/contact`;
-    const html=`<div style="font-family:Arial;max-width:600px;margin:auto;padding:28px"><img src="https://hymnmusic.fun/assets/hymnlogowhite.png" width="120" alt="HYMN Music" style="background:#13151b;padding:10px;border-radius:8px"><h1>Review. Confirm. Sign.</h1><p>You have been invited to review agreement version ${invite.number}.</p><p><a href="${url}">Open your private signing page</a></p><p>Both parties need a HYMN account. Sign up or sign in with this invited email. Viewing this link does not sign anything. Review the document, enter your signatory name and confirm your intent. Keep this link private; it expires in 30 days.</p><p>Recorded electronic signature. Certified DSC/Aadhaar eSign and identity verification are not included.</p><a href="https://hymnmusic.fun/contact">Contact HYMN</a></div>`;
+    const html=`<div style="font-family:Arial;max-width:600px;margin:auto;padding:28px"><img src="https://hymnmusic.fun/assets/hymn-music-logo-white.png" width="120" alt="HYMN Music" style="background:#13151b;padding:10px;border-radius:8px"><h1>Review. Confirm. Sign.</h1><p>You have been invited to review agreement version ${invite.number}.</p><p><a href="${url}">Open your private signing page</a></p><p>Both parties need a HYMN account. Sign up or sign in with this invited email. Viewing this link does not sign anything. Review the document, enter your signatory name and confirm your intent. Keep this link private; it expires in 30 days.</p><p>Recorded electronic signature. Certified DSC/Aadhaar eSign and identity verification are not included.</p><a href="https://hymnmusic.fun/contact">Contact HYMN</a></div>`;
     const reserved=await prisma.emailLog.create({data:{toEmail:invite.email,subject,template:'agreement_signature_invite',eventKey,entityType:'agreement_signature',entityId:invite.id,provider:'smtp',status:'queued',payload:{html,text}}}).catch(()=>null);
     if(!reserved){await prisma.agreementStudioSignature.update({where:{id:invite.id},data:{mailState:'REVIEW'}});continue;}
     try{
@@ -80,6 +80,8 @@ export async function signingView(token:string){
 }
 export async function recordAgreementSignature(token:string,body:unknown,request:Request){
   const input=signatureSubmissionSchema.parse(body),invite=await signingAccess(token);
+  const delivered=await prisma.agreementStudioDocument.findUniqueOrThrow({where:{requestId_number:{requestId:invite.requestId,number:invite.documentNumber}}});
+  try{validateFieldResponses(documentSigningFields(agreementDocumentSchema.parse(delivered.document)),invite.party as 'A'|'B',input.fieldValues||{});}catch(error){throw new AgreementError(error instanceof Error?error.message:'Check your fields.');}
   if(invite.signedAt)throw new AgreementError('This signature is already recorded and cannot be replaced.',409);
   let image:Buffer|undefined;
   if(input.mode==='UPLOADED'){
@@ -95,7 +97,7 @@ export async function recordAgreementSignature(token:string,body:unknown,request
     if(signature.signedAt||signature.tokenHash!==secretHash(token)||signature.expiresAt<=new Date())throw new AgreementError('This signature is already recorded or its link has expired.',409);
     if(current.paymentStatus!=='PAID'||current.deliveryVersion!==invite.documentNumber||!['DELIVERED','COMPLETED'].includes(current.status)||input.documentHash!==signature.documentHash||signature.documentHash!==await signatureDocumentHash(tx,invite.requestId,invite.documentNumber))throw new AgreementError('The agreement changed. Review the latest version before signing.',409);
     const [{signedAt}]=await tx.$queryRaw<Array<{signedAt:Date}>>`SELECT clock_timestamp() AS "signedAt"`;
-    await tx.agreementStudioSignature.update({where:{id:invite.id},data:{signedUserId:invite.signingUserId,name:input.name,mode:input.mode,strokes:input.mode==='DRAWN'?input.strokes:undefined,image:image?new Uint8Array(image):undefined,signedAt,consentText:SIGNATURE_CONSENT,consentVersion:SIGNATURE_CONSENT_VERSION,clientFingerprint:createHmac('sha256',secret).update(`${requestIdentity(request)}|${request.headers.get('user-agent')?.slice(0,400)||''}`).digest('hex')}});
+    await tx.agreementStudioSignature.update({where:{id:invite.id},data:{signedUserId:invite.signingUserId,name:input.name,mode:input.mode,strokes:input.mode==='DRAWN'?input.strokes:undefined,image:image?new Uint8Array(image):undefined,signedAt,consentText:SIGNATURE_CONSENT+(input.fieldValues&&Object.keys(input.fieldValues).length?FIELD_RESPONSES_MARKER+JSON.stringify(input.fieldValues):''),consentVersion:SIGNATURE_CONSENT_VERSION,clientFingerprint:createHmac('sha256',secret).update(`${requestIdentity(request)}|${request.headers.get('user-agent')?.slice(0,400)||''}`).digest('hex')}});
     await tx.agreementStudioRequest.update({where:{id:invite.requestId},data:{version:{increment:1}}});
     await tx.auditLog.create({data:{actorType:'signatory',entity:'agreement_signature',entityId:invite.id,action:'agreement.signature_recorded',metadata:{requestId:invite.requestId,documentNumber:invite.documentNumber,party:invite.party,documentHash:signature.documentHash,signedAt:signedAt.toISOString(),consentVersion:SIGNATURE_CONSENT_VERSION}}});
   });
