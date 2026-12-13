@@ -15,6 +15,8 @@ import { amendmentSourceRevision } from '@/lib/release-amendment-revision';
 import { normalizeContentIdAccessStatus } from "@/lib/content-id-access";
 import { redirect } from 'next/navigation';
 import { loginForTask } from '@/lib/routes';
+import { listArtistProfilesByUser } from '@/lib/db';
+import { mapDraftArtistProfile } from '@/lib/release-artist-validation';
 
 function firstValue(value?: string | string[]) {
   return Array.isArray(value) ? value[0] : value;
@@ -29,7 +31,21 @@ export default async function DistributionStartPage({ searchParams }: { searchPa
   const legacyAmendmentId = Number(firstValue(params.amend));
   if (Number.isSafeInteger(legacyAmendmentId) && legacyAmendmentId > 0) redirect(`/dashboard/releases/${legacyAmendmentId}?tab=requests`);
   const requestedId = Number(firstValue(params.amend) ?? firstValue(params.edit) ?? firstValue(params.resume) ?? firstValue(params.manage) ?? firstValue(params.draft) ?? "");
-  const editingRelease = user && Number.isSafeInteger(requestedId) && requestedId > 0 ? await getDetailedReleaseByUserId(user.id, requestedId) : null;
+  let editingRelease = user && Number.isSafeInteger(requestedId) && requestedId > 0 ? await getDetailedReleaseByUserId(user.id, requestedId) : null;
+  if (editingRelease?.status === "draft" && user) {
+    const profileIds = [...new Set((editingRelease.tracks ?? []).flatMap(track => [
+      ...(Array.isArray(track.artistProfileIds) ? track.artistProfileIds : []),
+      ...(Array.isArray(track.featuredArtistProfileIds) ? track.featuredArtistProfileIds : []),
+      ...(Array.isArray(track.remixerProfileIds) ? track.remixerProfileIds : []),
+    ]).map(Number).filter(id => Number.isInteger(id) && id > 0))];
+    if (profileIds.length) {
+      const archived = await prisma.artistCard.findMany({ where: { id: { in: profileIds }, userId: user.id, archivedAt: { not: null } } });
+      if (archived.length) {
+        const active = await listArtistProfilesByUser(user.id);
+        editingRelease = { ...editingRelease, draftArtistProfiles: [...active, ...archived.map(mapDraftArtistProfile)] };
+      }
+    }
+  }
   const amendmentMode = Boolean(firstValue(params.amend));
   if (amendmentMode && (!editingRelease || !['live', 'partially_live', 'scheduled', 'awaiting_live_confirmation', 'sent_to_distributor', 'distributor_processing'].includes(editingRelease.status))) return <main className="shell py-10"><p>This release is not available for amendment.</p><Link href="/dashboard/releases">Back to releases</Link></main>;
   const audioAssetId = Number(firstValue(params.audioAssetId) ?? "");

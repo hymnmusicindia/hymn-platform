@@ -1110,14 +1110,15 @@ export function ReleaseForm({
   );
   const artistProfileVerification = useArtistProfileVerification();
   const submissionDialogRef = useAccessibleDialog(submitting && !artistProfileVerification.open && status !== "Opening Razorpay...", () => {});
+  const initialDraftProfiles = initialRelease?.draftArtistProfiles ?? [];
   const [knownProfiles, setKnownProfiles] = useState<
     Record<number, ArtistProfile>
-  >({});
+  >(() => Object.fromEntries(initialDraftProfiles.map(profile => [profile.id, profile])));
   const [artistProfilesLoaded, setArtistProfilesLoaded] = useState(false);
   useEffect(() => {
     fetch("/api/artists", { signal: AbortSignal.timeout(15_000) })
       .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((data) => { setKnownProfiles(Object.fromEntries(((data.artists ?? []) as ArtistProfile[]).map((profile) => [profile.id, profile]))); setArtistProfilesLoaded(true); })
+      .then((data) => { setKnownProfiles(Object.fromEntries([...((data.artists ?? []) as ArtistProfile[]), ...initialDraftProfiles].map((profile) => [profile.id, profile]))); setArtistProfilesLoaded(true); })
       .catch(() => undefined);
   }, []);
   useEffect(() => {

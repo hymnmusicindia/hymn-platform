@@ -8,13 +8,30 @@ import { getDetailedReleaseByUserId } from "@/lib/distribution-db";
 import { resolvePrivateReleaseArtworkUrl } from '@/lib/release-asset-resolution';
 import { recordId } from '@/lib/record-id';
 import { readJsonBody, RequestBodyError } from '@/lib/request-body';
+import { prisma } from '@/lib/prisma';
+import { listArtistProfilesByUser } from '@/lib/db';
+import { mapDraftArtistProfile } from '@/lib/release-artist-validation';
+
+async function includeArchivedDraftArtists(userId: number, release: NonNullable<Awaited<ReturnType<typeof getDetailedReleaseByUserId>>>) {
+  const ids = [...new Set((release.tracks ?? []).flatMap(track => [
+    ...(Array.isArray(track.artistProfileIds) ? track.artistProfileIds : []),
+    ...(Array.isArray(track.featuredArtistProfileIds) ? track.featuredArtistProfileIds : []),
+    ...(Array.isArray(track.remixerProfileIds) ? track.remixerProfileIds : []),
+  ]).map(Number).filter(id => Number.isInteger(id) && id > 0))];
+  if (!ids.length) return release;
+  const archived = await prisma.artistCard.findMany({ where: { id: { in: ids }, userId, archivedAt: { not: null } } });
+  if (!archived.length) return release;
+  const active = await listArtistProfilesByUser(userId);
+  return { ...release, draftArtistProfiles: [...active, ...archived.map(mapDraftArtistProfile)] };
+}
+
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser(); if ("error" in user) return user.error;
   const id = recordId((await params).id);
   if (!id) return NextResponse.json({ error: "Invalid draft." }, { status: 400 });
   const release = await getDetailedReleaseByUserId(user.session.sub, id);
   if (!release || release.status !== "draft") return NextResponse.json({ error: "Draft not found." }, { status: 404 });
-  return NextResponse.json({ draft: release });
+  return NextResponse.json({ draft: await includeArchivedDraftArtists(user.session.sub, release) });
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {

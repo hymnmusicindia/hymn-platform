@@ -297,6 +297,7 @@ export interface Release {
   estimatedReviewTime?: string | null;
   status: ReleaseStatus;
   tracks?: ReleaseTrack[];
+  draftArtistProfiles?: ArtistProfile[];
   createdAt: string;
 }
 
