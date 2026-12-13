@@ -13,8 +13,8 @@ import {createRequire} from 'node:module';
 import {NextResponse} from 'next/server';
 import {randomUUID,createHmac} from 'node:crypto';
 import {prisma} from '../lib/prisma';
-import {buildService,createDistributionService,reviewDistributionService,submitDistributionService,syncDistributionService,reconcileDistributionService} from '../lib/distribution-services';
-import {analyticsActions,serviceActions,parseServiceFields} from '../lib/distribution-services-contract';
+import {buildService,createDistributionService,reviewDistributionService,submitDistributionService,syncDistributionService,reconcileDistributionService,serviceFingerprint} from '../lib/distribution-services';
+import {analyticsActions,serviceActions,parseServiceFields,serviceRequest,VIDEO_DISTRIBUTION_PLAN,VIDEO_DISTRIBUTION_PRICE_INR} from '../lib/distribution-services-contract';
 import {readDistributionAnalytics,readCustomerSmartLink,readCustomerReference,verifyAnalyticsScope,safeAnalytics} from '../lib/distribution-insights';
 import {receiveDistributionWebhook,verifyDistributionSignature,processDistributionWebhookQueue} from '../lib/distribution-webhooks';
 import {reviewReleaseChangeRequest} from '../lib/release-change-requests';
@@ -24,7 +24,7 @@ async function main(){
  const user=await prisma.user.create({data:{googleId:'services-user',name:'Service artist',email:'services@example.test',status:'ACTIVE'}});
  const stranger=await prisma.user.create({data:{googleId:'services-other',name:'Other artist',email:'stranger-services@example.test',status:'ACTIVE'}});
  const artist=await prisma.artistCard.create({data:{userId:user.id,artistName:'Service Artist',direNoteArtistId:'909',instagramUrl:'https://instagram.com/serviceartist'}});
- const release=await prisma.release.create({data:{userId:user.id,artistProfileId:artist.id,title:'Services release',artistName:'Service Artist',genre:'Pop',releaseDate:new Date('2025-01-01'),status:'LIVE',upc:'012345678905',tracks:{create:{trackNumber:1,title:'Service track',primaryArtist:'Service Artist',isrc:'USAAA2600001',audioUrl:'/original.wav'}}},include:{tracks:true}});
+ const release=await prisma.release.create({data:{userId:user.id,artistProfileId:artist.id,title:'Services release',artistName:'Service Artist',genre:'Pop',releaseDate:new Date('2025-01-01'),status:'LIVE',upc:'012345678905',tracks:{create:{trackNumber:1,title:'Service track',primaryArtist:'Service Artist',duration:180,isrc:'USAAA2600001',audioUrl:'/original.wav'}}},include:{tracks:true}});
  const trackId=release.tracks[0].id;
  const delivered={provider:'direnote',state:'submitted',isCurrent:true,payloadHash:'fixture'};
  await prisma.distributionSubmissionAttempt.create({data:{...delivered,releaseId:release.id,idempotencyKey:randomUUID()}});
@@ -103,8 +103,15 @@ async function main(){
  request_yt_oac:{channel_url:'https://www.youtube.com/channel/UC0123456789012345678901',channel_id:'UC0123456789012345678901'},
  request_yt_claim:{...spotify,url:'https://youtu.be/01234567890'},request_facebook_claim:{...spotify,url:'https://facebook.com/artist/videos/123456'},request_tiktok_claim:{...spotify,url:'https://tiktok.com/@artist/video/123456'},request_soundcloud_claim:{...spotify,url:'https://soundcloud.com/artist/track'},
  ingest_video:{video_title:'Official video',video_url:'https://cdn.example.com/video.mp4',thumbnail_url:'https://cdn.example.com/thumbnail.jpg',audio_url:'https://cdn.example.com/audio.mp3',metadata_language:'English',video_language:'English',genre:'Pop',subgenre:'Other',release_date:future,tags:'official,video',video_description:'The official video.',c_line:'2026 Service Artist',p_line:'2026 Service Artist'},
- register_master_work:{claim:'Authorized Collection Designee',claim_percent:50,coll_start_date:'2026-11-01',coll_end_date:'2027-11-01'},request_takedown:{confirmation:'REMOVE 012345678905'}};
+ register_master_work:{cat_no:'HYMN-FIXTURE-1',claim:'Authorized Collection Designee',claim_percent:50,coll_start_date:'2026-11-01',coll_end_date:'2027-11-01'},request_takedown:{confirmation:'REMOVE 012345678905'}};
  const make=(action:string,extra:any={})=>({action,trackId,reason:'Please review this authorized service request.',rightsConfirmed:true,fields:fields[action],requestKey:randomUUID(),...extra});
+ const paidVideo = async (raw: ReturnType<typeof make>) => {
+  const input=serviceRequest.parse(raw),built=await buildService(release.id,user.id,input);
+  const orderId=`video-fixture-${randomUUID()}`;
+  await prisma.distributionOrder.create({data:{userId:user.id,plan:VIDEO_DISTRIBUTION_PLAN,amount:VIDEO_DISTRIBUTION_PRICE_INR,currency:'INR',paymentStatus:'paid',razorpayPaymentId:`pay_${randomUUID()}`,razorpayOrderId:orderId,quoteSnapshot:{releaseId:release.id,fingerprint:serviceFingerprint(input,built)}}});
+  return {...raw,paymentOrderId:orderId};
+ };
+ await assert.rejects(createDistributionService(release.id,user.id,make('ingest_video')),/verified INR 299/);
  await assert.rejects(createDistributionService(release.id,stranger.id,make('request_instagram_linking')));
  await assert.rejects(createDistributionService(release.id,user.id,make('request_instagram_linking',{trackId:999999})));
  await assert.rejects(createDistributionService(release.id,user.id,make('request_yt_claim',{rightsConfirmed:false})));
@@ -118,6 +125,7 @@ async function main(){
  assert.throws(()=>parseServiceFields('register_master_work',{...fields.register_master_work,coll_end_date:'2025-01-01'}));
  await assert.rejects(createDistributionService(release.id,user.id,make('ingest_video',{fields:{...fields.ingest_video,release_date:'2020-01-01'}})));
  let requests=0,reads=0,receiptId=100,receiptState='approved',uncertain=false,leak=false,rateLimit=false,rejectHTTP=0;
+ let masterPayload:Record<string,unknown>={};
  const receiptActions=new Map<number,string>();const receiptPayloads=new Map<number,any>();
  const typeNames:Record<string,string>={request_instagram_linking:'Instagram Profile Linking',request_yt_oac:'YT OAC',request_yt_claim:'YT Claim Release',request_facebook_claim:'Facebook Claim Release',request_tiktok_claim:'TikTok Claim Release',request_soundcloud_claim:'SoundCloud Claim Release',request_takedown:'takedown'};const originalFetch=global.fetch;
  global.fetch=async(url,init)=>{
@@ -126,7 +134,7 @@ async function main(){
   if(serviceActions.includes(endpoint as any)){
    requests++;if(rejectHTTP)return Response.json({success:false,error:'The required service details were not accepted.'},{status:rejectHTTP});if(uncertain)throw Error('Simulated uncertain network outcome');
    if(endpoint==='ingest_video'){assert.match(body.idempotency_key,/hymn-video-service-/);assert.equal(body.isrc,'USAAA2600001');return Response.json({success:true,job_id:'video-fixture-job',status:'queued'},{status:202});}
-   if(endpoint==='register_master_work')return Response.json({success:true,work:{work_id:500,isrc:'USAAA2600001',status:'pending',claim:'Authorized Collection Designee',claim_percent:50,coll_start_date:'2026-11-01',coll_end_date:'2027-11-01'}},{status:201});
+   if(endpoint==='register_master_work'){masterPayload=body;return Response.json({success:true,work:{work_id:500,isrc:body.isrc,duration:body.duration,release_artist:body.release_artist,release_title:body.release_title,upc:body.upc,cat_no:body.cat_no,label:body.label,status:'pending',claim:'Authorized Collection Designee',claim_percent:50,coll_start_date:'2026-11-01',coll_end_date:'2027-11-01'}},{status:201});}
    assert.equal(body.spotifyTrackUrl,undefined);assert.equal(body.spotifyLiveConfirmed,undefined);assert.equal(body.rightsConfirmed,undefined);
    receiptActions.set(++receiptId,endpoint);receiptPayloads.set(receiptId,body);return Response.json({success:true,request:{request_id:receiptId,status:'pending'}});
   }
@@ -134,7 +142,7 @@ async function main(){
   if(endpoint==='check_release_status')return Response.json({success:true,release:{upc_code:'012345678905',album_name:'Services release',status:'Live'},tracks:[{track_name:'Service track',isrc:'USAAA2600001',status:'Live'}]});
   if(endpoint==='list_payouts')return Response.json({success:true,payouts:[{payout_id:233,status:'completed'}]});
   if(endpoint==='video_status')return Response.json({success:true,job_id:'video-fixture-job',idempotency_key:body.idempotency_key,status:'completed',result:{video_isrc:'IN-DN3-26-00001',video_upc:'3473600000010',video_title:'Official video',release_date:future}});
-  if(endpoint==='master_work_status')return Response.json({success:true,works:[{work_id:500,isrc:'USAAA2600001',coll_start_date:'2026-11-01',coll_end_date:'2027-11-01',claim:'Authorized Collection Designee',claim_percent:50,status:'published'}]});
+  if(endpoint==='master_work_status')return Response.json({success:true,works:[{...masterPayload,client_id:undefined,pin:undefined,work_id:500,isrc:'USAAA2600001',coll_start_date:'2026-11-01',coll_end_date:'2027-11-01',claim:'Authorized Collection Designee',claim_percent:50,status:'published'}]});
   if(endpoint==='list_support_requests'){const ids=body.request_id?[body.request_id]:[...receiptActions.keys()].filter(id=>receiptActions.get(id)==='request_yt_claim');return Response.json({success:true,requests:ids.map(id=>({request_id:id,request_type:typeNames[receiptActions.get(id)!],isrc:'USAAA2600001',upc:'012345678905',artist_id:909,...receiptPayloads.get(id),status:receiptState}))});}
   if(endpoint==='get_smartlink')return Response.json({success:true,upc_code:'012345678905',smartlink:'https://dnm.link/service-release'});
   if(endpoint.startsWith('list_'))return Response.json({success:true,values:['Pop','English','Spotify'],message:'internal transport commentary'});
@@ -144,16 +152,16 @@ async function main(){
  try{
   const guest=await prisma.artistCard.create({data:{userId:user.id,artistName:'Guest Artist',instagramUrl:'https://instagram.com/guestartist'}});
   await prisma.track.update({where:{id:trackId},data:{primaryArtist:'Service Artist, Guest Artist',metadata:{artistProfileIds:[artist.id,guest.id]}}});
-  const collaboration=await createDistributionService(release.id,user.id,make('ingest_video'));
+  const collaboration=await createDistributionService(release.id,user.id,await paidVideo(make('ingest_video')));
   assert.deepEqual((collaboration.requestedChanges as any).payload.artists.map((row:any)=>row.name),['Service Artist','Guest Artist'],'Video delivery must preserve every verified primary artist.');
   await reviewDistributionService(collaboration.id,'reject','Fixture draft was inspected before its source credits were changed.');
   await prisma.track.update({where:{id:trackId},data:{primaryArtist:'Service Artist',metadata:{artistProfileIds:[artist.id],featuredArtistProfileIds:[guest.id],featuredArtists:'Guest Artist'}}});
-  const featureVideo=await createDistributionService(release.id,user.id,make('ingest_video'));
+  const featureVideo=await createDistributionService(release.id,user.id,await paidVideo(make('ingest_video')));
   assert.deepEqual((featureVideo.requestedChanges as any).payload.featuring_artists.map((row:any)=>row.name),['Guest Artist']);
   await reviewDistributionService(featureVideo.id,'reject','Fixture featured credits were inspected without sending a video.');
   await prisma.track.update({where:{id:trackId},data:{primaryArtist:'Service Artist',metadata:{}}});
   for(const action of serviceActions.filter(a=>a!=='request_takedown')){
-   const input=make(action),created=await createDistributionService(release.id,user.id,input);
+   const input=action==='ingest_video'?await paidVideo(make(action)):make(action),created=await createDistributionService(release.id,user.id,input);
    assert.equal((await createDistributionService(release.id,user.id,input)).id,created.id);
    await assert.rejects(createDistributionService(release.id,user.id,{...input,reason:'Changed instructions after the first submission.'}));
    await assert.rejects(submitDistributionService(created.id));
@@ -301,6 +309,7 @@ async function main(){
   const large=await webhookApi.POST(new Request('https://hymn.fixture/api/webhooks/direnote',{method:'POST',body:'x'.repeat(256*1024+1)}));assert.equal(large.status,413);
   const valid=await webhookApi.POST(new Request('https://hymn.fixture/api/webhooks/direnote',{method:'POST',headers:headers(raw),body:raw}));assert.equal(valid.status,200);assert.equal((await valid.json()).duplicate,true);
   await processDistributionWebhookQueue(1);
+  await prisma.distributionSubmissionAttempt.updateMany({where:{releaseId:release.id,provider:'direnote',isCurrent:true},data:{isCurrent:false}});
   await prisma.distributionSubmissionAttempt.create({data:{releaseId:release.id,provider:'direnote',state:'submitted',isCurrent:true,upc:release.upc,idempotencyKey:'services-current-attempt',payloadHash:'services-fixture',trackIdentifiers:[{id:trackId,title:'Service track',isrc:'USAAA2600001',trackNumber:1}]}});
   async function deliverEvent(type:string,data:any){const e={id:'evt_'+randomUUID().replaceAll('-',''),type,created_at:new Date().toISOString(),data};const body=Buffer.from(JSON.stringify(e));await receiveDistributionWebhook(body,headers(body,e));await processDistributionWebhookQueue(1);return e;}
   const claimEvent=await deliverEvent('copyright_claim.created',{strike_id:88,isrc:'USAAA2600001',claimant:'Actual Rights Owner',response_deadline_hours:48});
@@ -309,6 +318,8 @@ async function main(){
   assert.equal((await prisma.auditLog.findFirstOrThrow({where:{entityId:claimEvent.id,entity:'distribution_webhook'}})).action,'DISTRIBUTION_WEBHOOK_DONE');
   await deliverEvent('copyright_claim.created',{strike_id:89,isrc:'USAAA2600001',claimant:{bad:'shape'},response_deadline_hours:-1});
   assert.equal(await prisma.emailLog.count({where:{template:'copyright_claim_notice'}}),1,'Malformed signed notices must alert staff without sending incorrect artist emails.');
+  // The preceding endpoint matrix consumes the routine polling budget. Start a new simulated hour for webhook reconciliation.
+  await prisma.direNoteLog.updateMany({where:{action:"rate_limit_reservation"},data:{createdAt:new Date(Date.now()-2*60*60*1000)}});
   const delayed=await deliverEvent('release.rejected',{upc_code:release.upc,status:'rejected'});
   assert.equal((await prisma.release.findUniqueOrThrow({where:{id:release.id}})).status,'LIVE','Delayed rejected event must read current state, not overwrite it.');
   assert.equal((await prisma.auditLog.findFirstOrThrow({where:{entityId:delayed.id,entity:'distribution_webhook'}})).action,'DISTRIBUTION_WEBHOOK_DONE');

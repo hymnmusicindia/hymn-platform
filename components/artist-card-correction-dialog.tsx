@@ -18,9 +18,10 @@ function socials(profile: ArtistProfile): SocialFields {
   return { instagramUrl: profile.instagramUrl || "", spotifyUrl: profile.spotifyUrl || "", appleUrl: profile.appleUrl || "", youtubeUrl: profile.youtubeUrl || "" };
 }
 
-export function ArtistCardCorrectionDialog({ creditedArtist, initialProfileId, onClose, onSaved }: { creditedArtist: string; initialProfileId?: number; onClose: () => void; onSaved: (profile: ArtistProfile) => void }) {
+export function ArtistCardCorrectionDialog({ creditedArtist, initialProfileId, onClose, onSaved, allowRename = false }: { allowRename?: boolean; creditedArtist: string; initialProfileId?: number; onClose: () => void; onSaved: (profile: ArtistProfile) => void }) {
   const [cards, setCards] = useState<ArtistProfile[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [name, setName] = useState("");
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<SocialFields>(emptySocials);
   const [original, setOriginal] = useState<SocialFields>(emptySocials);
@@ -30,7 +31,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, initialProfileId, o
   const [notice, setNotice] = useState("");
   const selected = cards.find(card => card.id === selectedId) ?? null;
   const exactName = normalizeArtistCardName(creditedArtist);
-  const dirty = (Object.keys(form) as (keyof SocialFields)[]).some(key => form[key].trim() !== original[key].trim());
+  const dirty = Boolean(allowRename && selected && name.trim() !== selected.name) || (Object.keys(form) as (keyof SocialFields)[]).some(key => form[key].trim() !== original[key].trim());
   function close() {
     if (saving || dirty && !window.confirm("Discard your unsaved artist card changes?")) return;
     onClose();
@@ -51,6 +52,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, initialProfileId, o
       const exact = activeCards.filter(card => initialProfileId ? card.id === initialProfileId : normalizeArtistCardName(card.name) === exactName);
       if (exact.length === 1) {
         setSelectedId(exact[0].id);
+        setName(exact[0].name);
         setForm(socials(exact[0]));
         setOriginal(socials(exact[0]));
       }
@@ -62,6 +64,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, initialProfileId, o
   function selectCard(profile: ArtistProfile) {
     if (dirty && !window.confirm("Discard your unsaved artist card changes?")) return;
     setSelectedId(profile.id);
+    setName(profile.name);
     setForm(socials(profile));
     setOriginal(socials(profile));
     setError("");
@@ -78,11 +81,12 @@ export function ArtistCardCorrectionDialog({ creditedArtist, initialProfileId, o
       setError("Add a valid Instagram profile link or @handle to continue.");
       return;
     }
-    if (!hasAnyProfileCorrection) {
+    if (!hasAnyProfileCorrection && (!allowRename || name.trim() === selected.name)) {
       setNotice("No artist profile changes to save.");
       return;
     }
     const patch = Object.fromEntries((Object.keys(form) as (keyof SocialFields)[]).filter(key => form[key].trim() !== original[key].trim()).map(key => [key, form[key].trim()]));
+    if (allowRename && name.trim() !== selected.name) patch.name = name.trim();
     if (!Object.keys(patch).length) {
       setNotice("Instagram is already saved. HYMN left your release credit unchanged.");
       onSaved(selected);
@@ -95,7 +99,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, initialProfileId, o
       const response = await fetch(`/api/artists/${selected.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
       const data = await response.json() as { profile?: ArtistProfile; error?: string };
       if (!response.ok || !data.profile) throw new Error(customerMessage(data.error || "Artist card could not be updated."));
-      if (data.profile.id !== selected.id || data.profile.name !== selected.name) throw new Error("The saved artist identity changed. Refresh the card list before continuing.");
+      if (data.profile.id !== selected.id || data.profile.name !== (allowRename ? name.trim() : selected.name)) throw new Error("The saved artist identity changed. Refresh the card list before continuing.");
       setCards(current => current.map(card => card.id === data.profile!.id ? data.profile! : card));
       setForm(socials(data.profile));
       setOriginal(socials(data.profile));
@@ -109,7 +113,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, initialProfileId, o
   return createPortal(<div className="fixed inset-0 z-[120] flex items-center justify-center p-3 backdrop-blur-sm" style={{background:'var(--overlay)'}} onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
     <section ref={dialogRef as React.RefObject<HTMLElement>} role="dialog" aria-modal="true" aria-labelledby="artist-card-dialog-title" tabIndex={-1} aria-busy={loading || saving} className="flex max-h-[min(92dvh,820px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border shadow-2xl" style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--text)" }}>
       <header className="flex items-start justify-between gap-4 border-b px-5 py-4 sm:px-7 sm:py-5" style={{ borderColor: "var(--border)" }}>
-        <div><p className="text-xs font-semibold uppercase tracking-[.16em]" style={{ color: "var(--text-soft)" }}>HYMN artist cards</p><h2 id="artist-card-dialog-title" className="mt-1 text-xl font-semibold sm:text-2xl">Review artist details</h2><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Update profile links for <strong>{creditedArtist}</strong>. Release credits stay unchanged.</p></div>
+        <div><p className="text-xs font-semibold uppercase tracking-[.16em]" style={{ color: "var(--text-soft)" }}>HYMN artist cards</p><h2 id="artist-card-dialog-title" className="mt-1 text-xl font-semibold sm:text-2xl">Review artist details</h2><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>{allowRename ? "Edit the saved artist name and profile links for " : "Update profile links for "}<strong>{creditedArtist}</strong>. Existing delivered release credits stay unchanged.</p></div>
         <button type="button" aria-label="Close artist card editor" disabled={saving} onClick={close} className="rounded-full p-2 hover:bg-[var(--bg-soft)]"><X size={20}/></button>
       </header>
       <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(220px,.8fr),minmax(0,1.4fr)] md:overflow-hidden">
@@ -132,7 +136,7 @@ export function ArtistCardCorrectionDialog({ creditedArtist, initialProfileId, o
         </aside>
         <section className="min-h-0 p-4 sm:p-7 md:overflow-y-auto">
           {!selected ? <div className="grid min-h-48 place-content-center text-center"><p className="font-medium">Choose an artist card to review</p><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>The artist name is protected while you update its profile links.</p></div> : <form onSubmit={save} className="grid gap-5">
-            <div><p className="text-xs font-semibold uppercase tracking-[.14em]" style={{ color: "var(--text-soft)" }}>Identity</p><label className="mt-2 block text-sm font-medium" htmlFor="artist-card-name">Artist name</label><input id="artist-card-name" readOnly value={selected.name} className="mt-1 w-full border-b bg-transparent px-1 py-3 text-base font-semibold" style={{ borderColor: "var(--border)", color: "var(--text)" }}/><p className="mt-1 text-xs" style={{ color: "var(--text-soft)" }}>Names on the release and saved card are not changed here.</p></div>
+            <div><p className="text-xs font-semibold uppercase tracking-[.14em]" style={{ color: "var(--text-soft)" }}>Identity</p><label className="mt-2 block text-sm font-medium" htmlFor="artist-card-name">Artist name</label><input id="artist-card-name" readOnly={!allowRename} required maxLength={150} value={allowRename ? name : selected.name} onChange={event => setName(event.target.value)} className="mt-1 w-full border-b bg-transparent px-1 py-3 text-base font-semibold" style={{ borderColor: "var(--border)", color: "var(--text)" }}/><p className="mt-1 text-xs" style={{ color: "var(--text-soft)" }}>{allowRename ? "Changes update the saved card. Existing delivered release credits are preserved." : "Names on the release and saved card are not changed here."}</p></div>
             <div><p className="text-xs font-semibold uppercase tracking-[.14em]" style={{ color: "var(--text-soft)" }}>Profile links</p><div className="mt-3 grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1 text-sm font-medium sm:col-span-2" htmlFor="artist-card-instagram"><span className="flex items-center gap-2"><Instagram size={15}/>Instagram <span className="text-xs font-normal" style={{ color: "var(--text-soft)" }}>Optional</span></span><input id="artist-card-instagram" data-autofocus className="min-h-11 border-b bg-transparent px-1 text-sm outline-none focus:border-[var(--accent)]" style={{ borderColor: "var(--border)" }} value={form.instagramUrl} onChange={event => setForm(current => ({ ...current, instagramUrl: event.target.value }))} placeholder="@handle or instagram.com/handle" maxLength={500} aria-invalid={Boolean(error && form.instagramUrl.trim() && !instagramProfilePattern.test(form.instagramUrl.trim()))}/></label>
               {([["spotifyUrl", "Spotify artist URL"], ["appleUrl", "Apple Music URL"], ["youtubeUrl", "YouTube channel URL"]] as const).map(([field, label]) => <label key={field} className="grid gap-1 text-sm font-medium" htmlFor={`artist-card-${field}`}>{label}<input id={`artist-card-${field}`} className="min-h-10 border-b bg-transparent px-1 text-sm font-normal outline-none focus:border-[var(--accent)]" style={{ borderColor: "var(--border)" }} value={form[field]} onChange={event => setForm(current => ({ ...current, [field]: event.target.value }))} placeholder="Optional" maxLength={500}/></label>)}

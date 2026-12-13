@@ -2286,18 +2286,15 @@ export function ReleaseForm({
         trackIndex: index,
         message: "Select at least one saved primary artist card for every track.",
       });
-    if (
-      !contributorsValid(track.songwriters) ||
-      !contributorsValid(track.composers) ||
-      !producersValid(track.producers)
-    )
-      issues.push({
-        step: 3,
-        key: `track-${index}-contributors`,
-        trackIndex: index,
-        message:
-          "Each track needs songwriter and composer legal names, plus a producer artist name.",
-      });
+    const missingCredits = [
+      !contributorsValid(track.songwriters) ? "songwriter legal names" : "",
+      !contributorsValid(track.composers) ? "composer legal names" : "",
+      !producersValid(track.producers) ? "producer artist names" : "",
+    ].filter(Boolean);
+    if (missingCredits.length) issues.push({
+      step: 3, key: `track-${index}-contributors`, trackIndex: index,
+      message: `Track ${index + 1}: Add ${missingCredits.join(", ")}. Complete or remove any empty credit rows.`,
+    });
     if (!track.audioFile && !track.existingAudioUrl && !track.audioPreviewUrl)
       issues.push({
         step: 3,
@@ -3885,7 +3882,8 @@ export function ReleaseForm({
             {tracks.map((track, index) => {
               const expanded = expandedTrack === index;
               const issue = showErrors ? trackIssue(track, index) : null;
-              const metadataReady = Boolean(track.trackTitle.trim() && !isPlaceholderTrackTitle(track.trackTitle) && track.primaryArtistIds.length && contributorsValid(track.songwriters) && contributorsValid(track.composers) && producersValid(track.producers) && !trackArtistIssue(track, index));
+              const metadataIssues = trackIssues(track, index).filter(item => item.key !== `track-${index}-audio`);
+              const metadataReady = metadataIssues.length === 0;
               const audioReady = Boolean(track.existingAudioUrl || (track.audioPreviewUrl && track.audioUploadStatus === "uploaded"));
               const trackReady = metadataReady && audioReady;
               const audioStatusLabel = track.audioUploadStatus === "uploading"
@@ -3947,6 +3945,7 @@ export function ReleaseForm({
                         {[fileFormat(track.audioFile, track.audioFileName), namesFor(track.primaryArtistIds) || track.primaryArtistQuery || "Primary artist required"].filter(Boolean).join(" • ")}
                       </p>
                       <div className="release-track-status mt-2 flex flex-wrap gap-2 text-[11px] font-medium"><span style={{ color: audioReady ? "var(--success)" : track.audioUploadStatus === "uploading" ? "var(--accent)" : "var(--danger)" }}>{audioStatusLabel}</span><span aria-hidden="true" style={{ color: trackReady ? "var(--success)" : "var(--danger)", opacity: .45 }}>·</span><span style={{ color: metadataReady ? "var(--success)" : "var(--danger)" }}>{metadataReady ? "Metadata ready" : "Metadata required"}</span>{issue ? <><span aria-hidden="true" style={{ color: "var(--danger)", opacity: .45 }}>·</span><span style={{ color: "var(--danger)" }}>Action required</span></> : null}</div>
+                      {metadataIssues[0] ? <p className="mt-2 text-xs" style={{ color: "var(--danger)" }}>{metadataIssues[0].message}</p> : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                     <span

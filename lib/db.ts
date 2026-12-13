@@ -2620,7 +2620,7 @@ export async function createArtistProfile(input: Omit<ArtistProfile, "id" | "cre
   if (usesPostgresPrisma()) {
     const card = await prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422100, 1)`;
-      const active = await tx.artistCard.findFirst({ where: { userId: input.userId, artistName: input.name, archivedAt: null }, select: { id: true } });
+      const active = await tx.artistCard.findFirst({ where: { userId: input.userId, artistName: { equals: input.name.trim(), mode: "insensitive" }, archivedAt: null }, select: { id: true } });
       if (active) throw Object.assign(new Error('An artist with this name is already saved. Select the existing artist profile.'), { status: 409 });
       await (await import('./artist-hub')).guardHubCardEdit(tx, { id: -1, userId: input.userId, hubIdentityId: null }, { artistName: input.name, spotifyProfileUrl: input.spotifyUrl, appleMusicProfileUrl: input.appleUrl }, true);
       return tx.artistCard.create({
@@ -2678,6 +2678,9 @@ export async function countArtistProfilesByUser(userId: number) {
 export async function updateArtistProfile(userId: number, id: number, patch: Partial<ArtistProfile>, options: { profileLinksEdit?: boolean } = {}) {
   const existing = (await listArtistProfilesByUser(userId)).find((profile) => profile.id === id);
   if (!existing) return null;
+  if (patch.name !== undefined && (await listArtistProfilesByUser(userId)).some(profile => profile.id !== id && profile.name.trim().toLowerCase() === patch.name!.trim().toLowerCase())) {
+    throw Object.assign(new Error("An artist with this name is already saved. Select the existing artist profile."), { status: 409 });
+  }
   const next = { ...existing, ...patch, ...(options.profileLinksEdit ? { profileLinksEditedAt: new Date().toISOString() } : {}), updatedAt: new Date().toISOString() };
   if (usesPostgresPrisma()) {
     const { preserveArtistReleaseMappings, artistIdentityFingerprint } = await import('./release-artist-verification');
@@ -2693,6 +2696,7 @@ export async function updateArtistProfile(userId: number, id: number, patch: Par
         (error as Error & { code?: string; status?: number }).status = 429;
         throw error;
       }
+      if (patch.name !== undefined && await tx.artistCard.findFirst({ where: { userId, id: { not: id }, archivedAt: null, artistName: { equals: patch.name.trim(), mode: 'insensitive' } }, select: { id: true } })) throw Object.assign(new Error('An artist with this name is already saved. Select the existing artist profile.'), { status: 409 });
       const currentProfile = mapPrismaArtistCard(card);
       const latest = { ...currentProfile, ...patch,
         ...(patch.spotifyUrl === undefined ? { spotifyUrl: currentProfile.spotifyUrl, spotifyArtistId: currentProfile.spotifyArtistId } : {}),

@@ -28,3 +28,9 @@ assert.equal(artistProfileUpdateSchema.safeParse({ instagramUrl: "https://instag
 assert.equal(artistProfileUpdateSchema.safeParse({ instagramUrl: "https://instagram.com.evil.test/krsna" }).success, false, "Lookalike domains are rejected.");
 
 console.log("Artist profile correction and card matching checks passed.");
+
+assert.deepEqual(artistProfileUpdateSchema.parse({ name: "evenn0dd" }), { name: "evenn0dd" }, "Artist cards support a name-only edit without resubmitting profile links.");
+for (const name of ["", "   ", "x".repeat(151)]) {
+  assert.equal(artistProfileUpdateSchema.safeParse({ name }).success, false, "Invalid renames are rejected.");
+}
+assert.equal(artistProfileUpdateSchema.safeParse({ name: "??????", instagramUrl: "@artist" }).success, true, "Unicode renames and simultaneous social edits remain supported.");

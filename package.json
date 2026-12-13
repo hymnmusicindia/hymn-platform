@@ -92,6 +92,7 @@
     "test:distribution-idempotency": "tsx scripts/verify-distribution-idempotency.ts",
     "test:direnote-integration": "node --conditions=react-server --import tsx scripts/verify-direnote-integration.ts",
     "test:direnote-contract": "tsx scripts/verify-direnote-contract.ts && tsx scripts/verify-provider-failures.ts",
+    "test:direnote-v33": "tsx scripts/verify-direnote-v33.ts && tsx scripts/verify-direnote-v24.ts",
     "test:direnote-fields": "tsx scripts/verify-direnote-field-mapping.ts",
     "test:direnote-corrections": "node --conditions=react-server --import tsx scripts/verify-direnote-corrections.ts",
     "test:direnote-virtual": "node --import tsx scripts/verify-direnote-virtual.ts",

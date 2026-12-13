@@ -124,6 +124,7 @@ export function ArtistPicker({
   }, [query,open]);
   useEffect(() => () => nameRequest.current?.abort(), []);
   const [saving, setSaving] = useState(false);
+  const [existingProfile, setExistingProfile] = useState<ArtistProfile | null>(null);
   const [hubMatch, setHubMatch] = useState<{ id: number; name: string } | null>(null);
   const [hubMatches, setHubMatches] = useState<Array<{ id: number; name: string }>>([]);
   useEffect(() => {
@@ -310,6 +311,7 @@ export function ArtistPicker({
     const data = await response.json();
     if (!response.ok) {
       if (data.hubMatch) setHubMatch(data.hubMatch);
+      if (data.existingProfile) setExistingProfile(data.existingProfile);
       throw new Error(data.error || "Could not create artist profile.");
     }
     return data.profile as ArtistProfile;
@@ -324,6 +326,7 @@ export function ArtistPicker({
 
   function openCreateModal(options: { name?: string; requireInstagram?: boolean } = {}) {
     setHubMatch(null);
+    setExistingProfile(null);
     const initialName = options.name ?? query.trim();
     setCreateName(initialName);
     setSpotifySearch(initialName);
@@ -506,7 +509,7 @@ export function ArtistPicker({
             const selected = valueIds.some(artist => artist.id === profile.id);
             return <div key={profile.id} className="artist-library-row">
               <button type="button" className="artist-library-select" onClick={() => selectSaved(profile)} disabled={selected || reachedMax} aria-label={selected ? `${profile.name} selected` : `Select ${profile.name}`}><ArtistAvatar name={profile.name} imageUrl={profile.imageUrl} /><span>{profile.name}</span><span className="artist-library-select-icon">{selected ? <Check size={18} /> : <Plus size={18} />}</span></button>
-              <div className="artist-library-row-details"><ArtistPlatformLinks profile={profile} /><button type="button" className="artist-library-edit" onClick={() => openEditModal(profile)} aria-label={`Edit ${profile.name}`} title="Edit artist links"><Pencil size={14} /><span>Edit links</span></button></div>
+              <div className="artist-library-row-details"><ArtistPlatformLinks profile={profile} /><button type="button" className="artist-library-edit" onClick={() => openEditModal(profile)} aria-label={`Edit ${profile.name}`} title="Edit artist details"><Pencil size={14} /><span>Edit details</span></button></div>
             </div>;
           })}</div>
           {recent.length === 0 && !profilesLoading ? <div className="artist-library-empty"><UserRound size={30} /><p>Your artist starts here</p></div> : null}
@@ -518,7 +521,7 @@ export function ArtistPicker({
         </ArtistPickerLayer>
       ) : null}
 
-      {editingProfile ? <ArtistCardCorrectionDialog creditedArtist={editingProfile.name} initialProfileId={editingProfile.id} onClose={() => setEditingProfile(null)} onSaved={profile => {
+      {editingProfile ? <ArtistCardCorrectionDialog allowRename creditedArtist={editingProfile.name} initialProfileId={editingProfile.id} onClose={() => setEditingProfile(null)} onSaved={profile => {
         setRecent(current => current.map(card => card.id === profile.id ? profile : card));
         setSavedMatches(current => current.map(card => card.id === profile.id ? profile : card));
         if (valueIds.some(card => card.id === profile.id)) onSelect(profile);
@@ -528,6 +531,7 @@ export function ArtistPicker({
         <div className="artist-profile-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target && !saving) setCreateOpen(false); }}>
           <div ref={artistDialogRef as React.RefObject<HTMLDivElement | null>} role="dialog" aria-modal="true" aria-labelledby={dialogTitleId} tabIndex={-1} className="artist-profile-modal" aria-busy={saving}>
             <div className="artist-profile-modal-header">
+            {existingProfile && <div className="rounded-xl border p-4"><p>{existingProfile.name} is already saved.</p><button type="button" className="btn-primary mt-3" onClick={() => { selectSaved(existingProfile); setCreateOpen(false); setExistingProfile(null); }}>Use existing artist</button><button type="button" className="btn-outline mt-3" onClick={() => { setCreateOpen(false); openEditModal(existingProfile); setExistingProfile(null); }}>Edit artist details</button></div>}
             {hubMatch && <div className="rounded-xl border p-4" style={{borderColor:'var(--border)'}}><strong>{hubMatch.name} is connected on HYMN</strong><p className="mt-2 text-sm">Add their saved profile. Participation is requested per release; you can continue while it is pending.</p><button type="button" disabled={saving} className="btn-primary mt-3" onClick={() => void attachHub(hubMatch.id)}>Add existing HYMN artist</button></div>}
             <div className="flex items-start justify-between gap-4">
               <div>

@@ -25,3 +25,26 @@ Set `DNM_WEBHOOK_SECRET` in the production environment and register this exact U
 `https://hymnmusic.fun/api/webhooks/direnote`
 
 The signing secret is never stored in the repository. The admin integration page reports only whether it is configured. The endpoint durably stores each verified event and returns quickly; reconciliation runs after acknowledgment and on the existing cron worker. Internal retries follow 1 minute, 5 minutes, 30 minutes, 2 hours and 6 hours after failed processing, then raise an admin review task.
+
+## Artist-card and metadata verification ? December 13, 2026
+
+Compared the December 10 v3.3 export with the official documentation at https://direnotemedia.com/dnm_api, which still advertises v3.3. No newer published version was found. The latest change adds the sandbox host; v3.2 introduced required master-work details. Existing code already implements both changes.
+
+The saved-card editor now permits name edits. This is a local card change, not an automatic partner catalog update or a live-release artist replacement. Existing release identity snapshots are preserved before changing the card, and the cached partner artist ID is invalidated. Provider catalog edits continue through the explicit `update_artist` operation; live recording corrections continue through the tracked amendment workflow. A local card rename alone does not prove that stores have changed an existing release.
+
+The v3.3 `update_artist` contract permits a name-only patch, preserves omitted links, disallows clearing `name` or `instagram_url`, and permits clearing Spotify, Apple and YouTube URLs. HYMN's partner request schema enforces these rules. Local optional social fields are separate from that partner patch schema. Ingestion resolves artists by Spotify, Apple, Instagram, then name; an unmatched artist requires Instagram. Duplicate local names therefore offer the saved card and its editor instead of manufacturing a second identity.
+
+Track metadata badges now use the same validation issues as the form, excluding the separate audio issue. The exact missing metadata appears on the row, including incomplete songwriter/composer legal names and producer artist names. Required fields are not bypassed to make a badge green.
+
+Reproducible checks:
+
+- `npm run test:direnote-v33`: production/sandbox defaults and configured production URLs, POST authentication, asynchronous HTTP 202 and final job result, name-only updates, prohibited Instagram clears and permitted optional-link clears. HTTP is mocked; this does not certify live partner acceptance.
+- `npm run test:direnote-contract` and `npm run test:direnote-fields`: payload, response/error handling and 534 field assertions. Older version names in these scripts identify the original contract baseline, not the maximum supported API version.
+- `node scripts/verify-artist-card-edit-browser.cjs`: desktop/mobile rename, duplicate rejection, retry, protected correction names and name-only PATCH payloads without browser errors.
+- `node --import tsx scripts/verify-artist-hub-isolated.ts`: disposable PostgreSQL duplicate-name, ownership, rename, profile preservation, cooldown and broader identity checks.
+- `node --import tsx scripts/verify-acquisition-isolated.ts --distribution-services-only`: disposable PostgreSQL video, master-work, metadata-service, analytics and webhook checks.
+- `node --import tsx scripts/verify-direnote-virtual.ts --lifecycle-only`: disposable database and local fake-provider lifecycle checks.
+
+No live catalog mutation or test release submission is needed for these checks. Production webhook setup and live provider acceptance remain environment/account checks, not conclusions established by mocked contract tests.
+
+The distribution-service regression fixtures now include the verified video order, the complete master-work creation/status fields and exactly one current submission per release. These match existing production requirements; the runtime gates were retained.

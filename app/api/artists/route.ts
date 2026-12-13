@@ -42,6 +42,8 @@ export async function POST(request: Request) {
     const payload = artistProfileCreateSchema.parse(await request.json());
     if (!payload.instagramUrl?.trim()) return NextResponse.json({ error: 'Instagram is required. Add the artist\'s Instagram profile link before continuing.', field: 'instagramUrl' }, { status: 400 });
     const name = payload.name.trim();
+    const existing = (await listArtistProfilesByUser(result.user.id)).find(card => card.name.trim().toLowerCase() === name.toLowerCase());
+    if (existing) return NextResponse.json({ error: "This artist is already saved. Use the existing artist card or edit its details.", existingProfile: existing }, { status: 409 });
     const isLinked = Boolean(payload.hasLiveMusic);
     const spotifyUrl = isLinked ? payload.spotifyUrl?.trim() || "" : "";
     const appleUrl = isLinked ? payload.appleUrl?.trim() || "" : "";
