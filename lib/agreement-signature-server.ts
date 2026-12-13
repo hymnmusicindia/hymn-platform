@@ -10,6 +10,7 @@ import { getEmailClient, getEmailConfig } from './email/email-client';
 import { getPublicAppUrl } from './public-app-url';
 import { agreementActor } from './agreement-studio-server';
 import { z } from 'zod';
+import { agreementFieldsSchema, validateDocumentFields } from './agreement-fields';
 import { requestIdentity } from './rate-limit';
 
 function canonical(value:unknown):unknown{return Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,canonical(item)])):value;}
@@ -29,6 +30,8 @@ export async function inviteAgreementSigners(id:string,parties:Array<'A'|'B'>,ve
     const row=await tx.agreementStudioRequest.findUniqueOrThrow({where:{id}});
     if(row.version!==version||row.paymentStatus!=='PAID'||!['DELIVERED','COMPLETED'].includes(row.status))throw new AgreementError('Refresh and review the latest delivered agreement before requesting signatures.',409);
     const input=agreementInputSchema.parse(row.input),documentHash=await signatureDocumentHash(tx,id,row.deliveryVersion);
+    const delivered=await tx.agreementStudioDocument.findUniqueOrThrow({where:{requestId_number:{requestId:id,number:row.deliveryVersion}}});
+    try{validateDocumentFields(agreementDocumentSchema.parse(delivered.document));}catch(error){throw new AgreementError(error instanceof Error?error.message:"Check the signing fields.");}
     if(!input.partyA.trim()||!input.partyB.trim()||!z.string().email().safeParse(input.partyAEmail).success||!z.string().email().safeParse(input.partyBEmail).success)throw new AgreementError('The drafting team must confirm both parties’ names and signing emails before sending invitations.',409);
     const ready:Array<{id:string;token:string;email:string;partyName:string;number:number}>=[];
     for(const party of [...new Set(parties)]){
@@ -97,4 +100,23 @@ export async function recordAgreementSignature(token:string,body:unknown,request
     await tx.auditLog.create({data:{actorType:'signatory',entity:'agreement_signature',entityId:invite.id,action:'agreement.signature_recorded',metadata:{requestId:invite.requestId,documentNumber:invite.documentNumber,party:invite.party,documentHash:signature.documentHash,signedAt:signedAt.toISOString(),consentVersion:SIGNATURE_CONSENT_VERSION}}});
   });
   return signingView(token);
+}
+
+/** Field layout is part of the signed document hash and locks as soon as invitations exist. */
+export async function saveAgreementFields(id:string,raw:unknown,version:number) {
+  const actor=await agreementActor();
+  const fields=agreementFieldsSchema.parse(raw);
+  return prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT id FROM agreement_studio_requests WHERE id=${id}::uuid FOR UPDATE`;
+    const row=await tx.agreementStudioRequest.findFirst({where:{id,OR:[...(actor.user?[{userId:actor.user.id}]:[]),...(actor.accessHash?[{userId:null,accessHash:actor.accessHash}]:[])]}});
+    if(!row)throw new AgreementError('Agreement not found.',404);
+    if(row.version!==version||row.paymentStatus!=='PAID'||!['DELIVERED','COMPLETED'].includes(row.status))throw new AgreementError('Refresh the latest delivered agreement before placing fields.',409);
+    if(await tx.agreementStudioSignature.count({where:{requestId:id,documentNumber:row.deliveryVersion}}))throw new AgreementError('The field layout is locked because signing invitations already exist.',409);
+    const delivered=await tx.agreementStudioDocument.findUniqueOrThrow({where:{requestId_number:{requestId:id,number:row.deliveryVersion}}});
+    const document=agreementDocumentSchema.parse({...agreementDocumentSchema.parse(delivered.document),fields});
+    try{validateDocumentFields(document);}catch(error){throw new AgreementError(error instanceof Error?error.message:"Check the signing fields.");}
+    await tx.agreementStudioDocument.update({where:{id:delivered.id},data:{document}});
+    await tx.agreementStudioRequest.update({where:{id},data:{workingDocument:document,version:{increment:1}}});
+    await tx.auditLog.create({data:{actorType:actor.user?'user':'guest',actorId:actor.user?.id,entity:'agreement_studio',entityId:id,action:'agreement.fields_saved',metadata:{documentNumber:row.deliveryVersion,fieldCount:fields.length}}});
+  });
 }

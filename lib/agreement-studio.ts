@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { agreementFieldsSchema, defaultAgreementFields } from './agreement-fields';
 import { beatSpecialTermsSchema, specialTermsClauses } from './beat-special-terms';
 
 export const AGREEMENT_VERSION='2026-12-13';
@@ -9,9 +10,9 @@ export const agreementTemplates=[
   {id:'session',name:'Session musician release',tag:'Clear the performance',description:'Recording consent, a session fee and performer credit.',useWhen:'A musician contributes a recorded performance to your track.',parties:'Session performer + commissioning artist / producer',includes:'Performance consent · session fee · agreed credit',icon:'mic'},
 ] as const;
 export const agreementClauseOptions=[
-  {id:'splits',name:'Split-sheet clause',description:'Record composition and new master shares for the two parties.'},
-  {id:'production',name:'Production & delivery clause',description:'Set the producer’s handoff, approvals and delivery responsibilities.'},
-  {id:'session',name:'Session performance clause',description:'Include consent to use the identified recorded performance.'},
+  {id:'splits',name:'Split-sheet clause',description:'Decide who owns the song and the final recording.',example:'You wrote the melody and your collaborator wrote the lyrics. Record a 50/50 song split and agree separately on ownership of the recording.'},
+  {id:'production',name:'Production & delivery clause',description:'Agree what the producer delivers and when.',example:'The producer sends a WAV master and stems by Friday, with one agreed round of changes.'},
+  {id:'session',name:'Session performance clause',description:'Get permission to use a musician’s recorded performance.',example:'A guitarist records a part for your song. Both parties agree on its use, the session fee and the credit.'},
 ] as const;
 export type AgreementClauseId=typeof agreementClauseOptions[number]['id'];
 export const AGREEMENT_CLAUSE_PRICE=5000;
@@ -25,6 +26,7 @@ const short=z.string().trim().min(2).max(160);
 const standardAgreementInputSchema=z.object({
   template:z.enum(['beat','production','splits','session']),plan:z.enum(['standard','custom']),
   contactEmail:z.string().trim().email().max(254).transform(v=>v.toLowerCase()),
+  signingFields:agreementFieldsSchema.optional(),
   partyA:short,partyB:short,partyAEmail:z.string().trim().email().max(254),partyBEmail:z.string().trim().email().max(254),
   partyAAddress:z.string().trim().min(5).max(500),partyBAddress:z.string().trim().min(5).max(500),
   workTitle:short,date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v,'Choose a valid date.'),
@@ -65,7 +67,7 @@ const customAgreementInputSchema=z.object({
 }).strict();
 export const agreementInputSchema=z.union([standardAgreementInputSchema,customAgreementInputSchema]);
 export type AgreementInput=z.infer<typeof agreementInputSchema>;
-export const agreementDocumentSchema=z.object({title:z.string().trim().min(3).max(180),clauses:z.array(z.object({title:z.string().trim().min(2).max(180),body:z.string().trim().min(5).max(6000)}).strict()).min(3).max(40)}).strict();
+export const agreementDocumentSchema=z.object({fields:agreementFieldsSchema.optional(),title:z.string().trim().min(3).max(180),clauses:z.array(z.object({title:z.string().trim().min(2).max(180),body:z.string().trim().min(5).max(6000)}).strict()).min(3).max(40)}).strict();
 export type AgreementDocument=z.infer<typeof agreementDocumentSchema>;
 export const agreementStatusLabel=(status:string)=>({DRAFT:'Draft',AWAITING_PAYMENT:'Payment pending',AWAITING_BRIEF:'Tell us what you need',QUEUED:'Brief received',DRAFTING:'Being drafted',DELIVERED:'Ready to review',REVISION_REQUESTED:'Revision requested',COMPLETED:'Completed',REFUNDED:'Payment reversed',PAYMENT_REVIEW:'Payment under review'} as Record<string,string>)[status]||status;
 
@@ -73,7 +75,7 @@ export const agreementStatusLabel=(status:string)=>({DRAFT:'Draft',AWAITING_PAYM
 export function buildStudioAgreement(input:Partial<AgreementInput>):AgreementDocument {
   if(input.template==='custom'){
     const base=buildStudioAgreement({...input,template:'beat'});
-    return {title:input.workTitle&&input.workTitle!=='Custom agreement request'?input.workTitle:'Custom agreement draft',clauses:[
+    return {fields:input.signingFields??defaultAgreementFields('Rights, permissions and execution'),title:input.workTitle&&input.workTitle!=='Custom agreement request'?input.workTitle:'Custom agreement draft',clauses:[
       {title:'Parties and purpose',body:'[Drafting note: identify the actual parties, their roles and the purpose described in the paid brief.]'},
       {title:'Agreed scope and obligations',body:'[Drafting note: write the scope, deliverables, payment obligations and dates after reviewing the customer brief.]'},
       {title:'Rights, permissions and execution',body:'[Drafting note: establish the relevant rights, restrictions, any evidence required and the execution terms for this specific agreement.]'},
@@ -101,8 +103,8 @@ export function buildStudioAgreement(input:Partial<AgreementInput>):AgreementDoc
     {title:'Claims, breach and cooperation',body:'Each party is responsible for its own material and representations and must promptly disclose conflicting grants or copyright claims. The parties must cooperate with reasonable evidence requests and address a material breach within 30 days of written notice, where capable of cure. Unresolved material breach permits termination of the affected grant, subject to accrued obligations and mandatory law. Rights holders and valid earlier licensees retain their rights.'},
     {title:'HYMN’s role and service boundaries',body:'Unless HYMN expressly accepts a specific responsibility in a separate written undertaking issued by an authorized HYMN representative, HYMN acts solely as a facilitator of document preparation, payments, storage and delivery. Merely naming HYMN in a document does not create that undertaking. HYMN is not a party to the underlying music transaction, does not certify ownership, clear samples, guarantee enforceability or guarantee any party’s material, representations, performance or payment. This service does not include legal representation, certified DSC/Aadhaar eSign, notarization, stamp duty, automatic royalty collection or distributor registration. The parties must review the document, obtain suitable independent legal advice where needed, and arrange valid execution and any applicable stamping. Nothing excludes non-excludable liability, mandatory rights or HYMN’s expressly accepted obligations.'},
     {title:'Governing law and resolution',body:`The parties will first try good-faith written resolution. Subject to mandatory consumer rights and applicable law, this agreement is governed by Indian law and disputes are subject to competent courts in ${input.jurisdiction||'[jurisdiction city]'}. Any amendment must be accepted by both parties in writing. Copyright and non-waivable rights remain subject to applicable law.`},
-    {title:'Execution',body:`First party: ${a}\nSignature: ____________________    Date: ____________________\n\nSecond party: ${b}\nSignature: ____________________    Date: ____________________\n\nGenerated documents remain unsigned until the parties sign through the optional recorded electronic-signature workflow or arrange another valid form of execution. Required formalities remain applicable. A HYMN service receipt is not a signature or proof of copyright clearance.`},
+    {title:'Execution',body:`First party: ${a}\nSecond party: ${b}\nGenerated documents remain unsigned until the parties sign through the optional recorded electronic-signature workflow or arrange another valid form of execution. Required formalities remain applicable. A HYMN service receipt is not a signature or proof of copyright clearance.`},
     {title:'Create your next agreement with HYMN',body:'Want to make an agreement like this? Visit HYMN Agreement Studio at https://hymnmusic.fun/agreements. For inquiries, visit https://hymnmusic.fun/contact or email hymnmusicindia@gmail.com. Separately scoped inquiries or advisory work about existing agreements carry an additional quoted fee, payable only after you accept the quote. The callback and one revision included with the custom drafting service remain included; statutory rights and support for payment, access or delivery problems are unaffected.'},
   );
-  return {title:input.source==='ai'?'AI music licence & collaboration agreement':template.name+' agreement',clauses};
+  return {fields:input.signingFields??defaultAgreementFields(),title:input.source==='ai'?'AI music licence & collaboration agreement':template.name+' agreement',clauses};
 }

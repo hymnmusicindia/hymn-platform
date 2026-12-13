@@ -8,7 +8,7 @@ function wav() {
 }
 async function main() {
   const out = path.resolve('.cache/release-document-browser'); await fs.mkdir(out,{recursive:true});
-  await build({stdin:{contents:"import React from 'react';import {createRoot} from 'react-dom/client';import {ReleaseForm} from './components/release-form';createRoot(document.getElementById('root')).render(<ReleaseForm initialStage={5} amendmentMode={window.fixtureAmendment} selectedPlan='one_time' initialRelease={window.fixtureRelease}/>);",loader:'tsx',resolveDir:process.cwd()},bundle:true,outfile:path.join(out,'ui.js'),jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'next-fixture',setup(b){b.onResolve({filter:/^next\/(navigation|image|link)$/},a=>({path:a.path,namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},a=>({resolveDir:process.cwd(),contents:a.path.endsWith('navigation')?'export function useRouter(){return {push(){},refresh(){},replace(){}}}':`import React from 'react';export default function C({children,fill,priority,unoptimized,...props}){return React.createElement('${a.path.endsWith('image')?'img':'a'}',props,children)}`}));}}]});
+  await build({stdin:{contents:"import React from 'react';import {createRoot} from 'react-dom/client';import {ReleaseForm} from './components/release-form';createRoot(document.getElementById('root')).render(<ReleaseForm initialStage={5} amendmentMode={window.fixtureAmendment} selectedPlan='one_time' initialRelease={window.fixtureRelease}/>);",loader:'tsx',resolveDir:process.cwd()},bundle:true,external:['/fonts/*'],outfile:path.join(out,'ui.js'),jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'next-fixture',setup(b){b.onResolve({filter:/^next\/(navigation|image|link)$/},a=>({path:a.path,namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},a=>({resolveDir:process.cwd(),contents:a.path.endsWith('navigation')?'export function useRouter(){return {push(){},refresh(){},replace(){}}}':`import React from 'react';export default function C({children,fill,priority,unoptimized,...props}){return React.createElement('${a.path.endsWith('image')?'img':'a'}',props,children)}`}));}}]});
   const css = await require('postcss')([require('tailwindcss')({content:['./components/**/*.{ts,tsx}'],theme:{extend:{}},plugins:[]})]).process(await fs.readFile('app/globals.css','utf8'),{from:'app/globals.css'});
   await fs.writeFile(path.join(out,'global.css'),css.css);
 
@@ -28,8 +28,7 @@ async function main() {
     });
     await page.goto('https://hymn.fixture/');await page.addStyleTag({path:path.join(out,'global.css')});await page.addStyleTag({path:path.join(out,'ui.css')});await page.addScriptTag({path:path.join(out,'ui.js')});
     await page.locator('[data-release-section="5"]').scrollIntoViewIfNeeded();
-    await page.getByRole('button',{name:/Original\/Exclusive Licensed/}).click();
-    await page.getByRole('dialog').getByRole('button',{name:'Non-Exclusive Licensed',exact:true}).click();
+    await page.getByRole('radio',{name:/Non-exclusively licensed/}).check();
     const file=page.locator('input[type=file][accept="application/pdf"]').first();await expect(file).toHaveCount(1);
     const pdf=Buffer.alloc(800000);pdf.write('%PDF-1.7');await file.setInputFiles({name:'beat-license.pdf',mimeType:'application/pdf',buffer:pdf});
     await expect(page.getByText('PDF attached and ready for HYMN.',{exact:true})).toBeVisible();

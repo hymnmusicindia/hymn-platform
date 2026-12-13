@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { beatSpecialTermsSchema, specialTermsClauses, type BeatSpecialTerms } from '@/lib/beat-special-terms';
 import s from './beat-special-terms-fields.module.css';
 
-export function BeatSpecialTermsFields({value,onChange}:{value?:BeatSpecialTerms|null;onChange?:(value:BeatSpecialTerms)=>void}) {
+export function BeatSpecialTermsFields({value,onChange,formId}:{formId?:string;value?:BeatSpecialTerms|null;onChange?:(value:BeatSpecialTerms)=>void}) {
   const [royalty,setRoyalty]=useState(Boolean(value?.royalty));
   const [fee,setFee]=useState(Boolean(value?.fee));
   const [percent,setPercent]=useState(String(value?.royalty?.percent??5));
@@ -18,7 +18,7 @@ export function BeatSpecialTermsFields({value,onChange}:{value?:BeatSpecialTerms
   const serialized=JSON.stringify(terms);
   useEffect(()=>{const result=beatSpecialTermsSchema.safeParse(JSON.parse(serialized));if(result.success)onChange?.(result.data);},[serialized,onChange]);
   const parsed=beatSpecialTermsSchema.safeParse(terms);
-  return <details className={s.root} open={royalty||fee||undefined}><summary>Special commercial terms <span>Optional</span></summary><p className={s.help}>Set additional obligations for every licence tier. Buyers see these before payment. These are paid directly between buyer and producer; HYMN does not collect or track them.</p><input type="hidden" name="specialTerms" value={JSON.stringify(terms)}/>
+  return <details className={s.root} open={royalty||fee||undefined}><summary>Special commercial terms <span>Optional</span></summary><p className={s.help}>Set additional obligations for every licence tier. Buyers see these before payment. These are paid directly between buyer and producer; HYMN does not collect or track them.</p><input form={formId} type="hidden" name="specialTerms" value={JSON.stringify(terms)}/>
     <label className={s.toggle}><input type="checkbox" checked={royalty} onChange={e=>setRoyalty(e.target.checked)}/>Producer royalty / recording profit share</label>
     {royalty&&<div className={s.grid}>
       <label>Producer share (%)<input className="field" type="number" min="0.01" max="100" step="0.01" required value={percent} onChange={e=>setPercent(e.target.value)}/></label>

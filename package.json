@@ -59,6 +59,7 @@
     "test": "node scripts/verify-core-suite.cjs",
     "test:consultation": "tsx scripts/verify-consultation-domain.ts",
     "test:first-release": "tsx scripts/verify-first-release-funnel.ts && tsx scripts/verify-artist-profile-validation.ts",
+    "test:agreement-workspace": "tsx scripts/verify-agreement-fields.ts && node scripts/verify-agreement-fields-cloud-browser.cjs && node scripts/verify-agreement-composer-browser.cjs && node scripts/verify-agreement-signing-browser.cjs",
     "test:artist-profile-correction": "tsx scripts/verify-artist-profile-correction.ts",
     "test:artist-profiles": "node --import tsx scripts/verify-artist-hub-isolated.ts && node scripts/verify-artist-hub-browser.cjs",
     "test:artist-profiles:build": "node --import tsx scripts/verify-artist-hub-isolated.ts --build && node scripts/verify-artist-hub-browser.cjs",

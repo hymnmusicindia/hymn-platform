@@ -6,6 +6,8 @@ import { PDFDocument, PDFDict, PDFName, PDFArray } from 'pdf-lib';
 import { prisma } from '../lib/prisma';
 import { agreementInputSchema, buildStudioAgreement } from '../lib/agreement-studio';
 import { studioAgreementPdf } from '../lib/agreement-studio-pdf';
+import { defaultAgreementFields } from '../lib/agreement-fields';
+import { getLibraryAgreements } from '../lib/user-library';
 
 async function main(){
  assert.match(process.env.DATABASE_URL||'',/@127\.0\.0\.1:5544\d\//,'Use the isolated fixture runner only.');
@@ -108,7 +110,20 @@ async function main(){
  if(process.argv.includes('--signatures')){
   const signContext=(token:string)=>({params:Promise.resolve({token})});
   const privateInvites=()=>state.agreementMail.filter((mail:any)=>mail.subject==='Your private agreement signing link | HYMN');
+  const cloudRows=await getLibraryAgreements(owner.id);assert(cloudRows.some(row=>row.id===id),'A paid account agreement automatically appears in HYMN Cloud.');assert(cloudRows.every(row=>row.downloadUrl.startsWith(`/api/agreements/${row.id}/pdf?version=`)));assert.equal((await getLibraryAgreements(owner.id+100000)).length,0,'Another account cannot enumerate these private agreements.');
+  const fieldLayout=defaultAgreementFields();fieldLayout[0]={...fieldLayout[0],clause:'Parties, work and effective date',x:.1,y:.12};
+  // Use a real document heading so placement is bound to this exact version.
+  const layoutDocument=await prisma.agreementStudioDocument.findFirstOrThrow({where:{requestId:id},orderBy:{number:'desc'}});
+  fieldLayout[0].clause=(layoutDocument.document as any).clauses[0].title;
+  const layoutVersion=(await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id}})).version;
+  const patchLayout=(fields:unknown,version=layoutVersion)=>route.signatureInvites.PATCH(request({fields,version}),context(id));
+  const missingParty=await patchLayout(fieldLayout.filter(field=>field.party!=='B'));assert.equal(missingParty.status,400);
+  const badAnchor=await patchLayout(fieldLayout.map(field=>({...field,clause:'Nonexistent clause'})));assert.equal(badAnchor.status,400);
+  assert.equal((await patchLayout(fieldLayout)).status,200,'Purchaser can save independent field positions before invitations.');
+  assert.equal((await patchLayout(fieldLayout)).status,409,'A stale field-layout version cannot overwrite newer work.');
+  assert.deepEqual((await prisma.agreementStudioDocument.findUniqueOrThrow({where:{id:layoutDocument.id}})).document,( {...(layoutDocument.document as object),fields:fieldLayout}));
   const inviteResponse=await route.signatureInvites.POST(request({parties:['A','B'],version:(await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id}})).version,sendConfirmed:true}),context(id));assert.equal(inviteResponse.status,200);
+  const lockedVersion=(await prisma.agreementStudioRequest.findUniqueOrThrow({where:{id}})).version;assert.equal((await patchLayout(fieldLayout,lockedVersion)).status,409,'Invitations freeze field positions before either party signs.');
   const invites=privateInvites();assert.equal(invites.length,2);assert.deepEqual(invites.map((m:any)=>m.to).sort(),['artist@example.test','producer@example.test']);
   const tokenA=invites.find((m:any)=>m.to==='producer@example.test').text.match(/agreements\/sign\/([a-f0-9]{64})/)[1],tokenB=invites.find((m:any)=>m.to==='artist@example.test').text.match(/agreements\/sign\/([a-f0-9]{64})/)[1];
   const producerAccount=await prisma.user.create({data:{name:'Producer Signer',email:'producer@example.test',status:'ACTIVE',googleId:'producer-signature'}}),artistAccount=await prisma.user.create({data:{name:'Artist Signer',email:'artist@example.test',status:'ACTIVE',googleId:'artist-signature'}});
