@@ -20,3 +20,12 @@
 .area[data-content=true][data-has-content=false][data-empty=true][data-design=true][data-active=true]{height:36px!important;min-height:36px!important;margin:4px 0 8px!important;padding:0 4px!important}
 .area[data-content=true][data-has-content=false][data-empty=true][data-design=true][data-active=true] .dropTarget{display:flex}
 @media(max-width:1450px){.palette{position:relative;top:auto}}
+.workspace[data-editable=true]{display:flex;flex-direction:column;gap:10px}
+.workspace[data-editable=true] .palette{position:relative;top:auto;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px);align-items:center;gap:8px 12px;padding:9px 12px;border-radius:9px}
+.workspace[data-editable=true] .palette>.eyebrow,.workspace[data-editable=true] .palette>p,.workspace[data-editable=true] .palette>.partyLegend,.workspace[data-editable=true] .palette>small{display:none}
+.workspace[data-editable=true] .palette>h3{grid-column:1;grid-row:1}
+.workspace[data-editable=true] .palette>label{grid-column:2;grid-row:1}
+.workspace[data-editable=true] .tools{grid-column:1/-1;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.workspace[data-editable=true] .tools button{flex:0 0 auto;width:auto;min-height:34px;padding:7px 10px!important}
+.workspace[data-editable=true] .palette>details{grid-column:1/-1}
+@media(max-width:600px){.workspace[data-editable=true] .palette{grid-template-columns:minmax(0,1fr) minmax(120px,180px);padding:8px;gap:7px}.workspace[data-editable=true] .palette>h3{font-size:11px}.workspace[data-editable=true] .tools button{padding:7px 8px!important}}
