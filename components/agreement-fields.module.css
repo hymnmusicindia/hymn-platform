@@ -12,3 +12,11 @@
 .area[data-content=true][data-empty=true][data-design=true][data-active=true] .dropTarget{display:flex;top:50%!important;right:6px;transform:translateY(-50%);background:var(--card);opacity:1}
 .area[data-content=true]:not([data-active=true]) .dropTarget{display:none}
 @media(max-width:1100px){.workspace{grid-template-columns:minmax(0,1fr)}}
+
+/* Text areas must keep their natural height; only an actual empty anchor may collapse. */
+.area[data-content=true]{height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible}
+.area[data-content=true][data-has-content=false][data-empty=true]{height:0!important;min-height:0!important}
+.area[data-content=true][data-has-content=false][data-empty=false]{min-height:180px!important;padding:22px 8px 12px!important}
+.area[data-content=true][data-has-content=false][data-empty=true][data-design=true][data-active=true]{height:36px!important;min-height:36px!important;margin:4px 0 8px!important;padding:0 4px!important}
+.area[data-content=true][data-has-content=false][data-empty=true][data-design=true][data-active=true] .dropTarget{display:flex}
+@media(max-width:1450px){.palette{position:relative;top:auto}}
