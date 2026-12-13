@@ -4558,6 +4558,7 @@ model ReleaseArtistIdentity {
   artistCard ArtistCard @relation(fields: [artistCardId], references: [id], onDelete: Cascade)
   @@unique([releaseId, artistCardId])
   @@index([artistCardId])
+  @@index([providerArtistId])
   @@map("release_artist_identities")
 }
 

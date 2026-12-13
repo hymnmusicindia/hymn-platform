@@ -163,14 +163,16 @@ async function persistArtistLinks(tx: Prisma.TransactionClient, releaseId: numbe
   // An older release's sync must never fill or rebind a corrected current card.
   if (binding && (!snapshotMatchesCard(binding, card) || (binding.providerArtistId && direNoteArtistId && binding.providerArtistId !== direNoteArtistId))) return false;
   if (binding?.corrected && !binding.providerArtistId && !direNoteArtistId) return false;
-  if (binding && !binding.providerArtistId && direNoteArtistId) {
-    if ((binding.spotifyUrl && links.spotify?.id !== verifiedArtistStoreLinks({ spotify: binding.spotifyUrl }).spotify?.id) || (binding.appleUrl && links.apple?.id !== verifiedArtistStoreLinks({ apple: binding.appleUrl }).apple?.id)) return false;
-    const prior = await tx.releaseArtistIdentity.findMany({ where: { artistCardId: card.id, providerArtistId: direNoteArtistId, id: { not: binding.id } } });
-    if (prior.some(row => conflictsWithHistoricalIdentity(row, binding))) {
+  if (direNoteArtistId) {
+    const prior = await tx.releaseArtistIdentity.findMany({ where: { providerArtistId: direNoteArtistId, id: { not: binding?.id ?? -1 } } });
+    if (prior.some(row => conflictsWithHistoricalIdentity(row, binding ?? cardIdentity(card)))) {
       const field = `artist_${card.id}_identity_reused`;
-      if (!(await tx.direNoteReconciliationDiscrepancy.findFirst({ where: { releaseId, field, status: 'open' } }))) await tx.direNoteReconciliationDiscrepancy.create({ data: { releaseId, field, hymnValue: binding.spotifyUrl ?? '', direNoteValue: direNoteArtistId, severity: 'critical' } });
+      if (!(await tx.direNoteReconciliationDiscrepancy.findFirst({ where: { releaseId, field, status: 'open' } }))) await tx.direNoteReconciliationDiscrepancy.create({ data: { releaseId, field, hymnValue: binding?.spotifyUrl ?? card.spotifyProfileUrl ?? '', direNoteValue: direNoteArtistId, severity: 'critical' } });
       return false;
     }
+  }
+  if (binding && !binding.providerArtistId && direNoteArtistId) {
+    if ((binding.spotifyUrl && links.spotify?.id !== verifiedArtistStoreLinks({ spotify: binding.spotifyUrl }).spotify?.id) || (binding.appleUrl && links.apple?.id !== verifiedArtistStoreLinks({ apple: binding.appleUrl }).apple?.id)) return false;
     await tx.releaseArtistIdentity.update({ where: { id: binding.id }, data: { providerArtistId: direNoteArtistId } });
   }
   let changed = false;

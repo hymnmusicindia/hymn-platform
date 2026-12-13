@@ -3,7 +3,7 @@ import { automaticReleaseRiskHold } from "./distribution-automation-risk";
 import { distributionAutomationDecision } from "./distribution-automation-policy";
 import { loadArtistAmendment, artistAmendmentPayload, acceptArtistAmendment } from '@/lib/release-artist-amendment';
 import { getArtistProvisionIssues } from "./featured-artist-requirements";
-import { conflictsWithHistoricalIdentity, assertReleaseArtistVerification, releaseArtistProfiles, selectedReleaseArtistIds, snapshotMatchesCard } from '@/lib/release-artist-verification';
+import { cardIdentity, conflictsWithHistoricalIdentity, assertReleaseArtistVerification, releaseArtistProfiles, selectedReleaseArtistIds, snapshotMatchesCard } from '@/lib/release-artist-verification';
 import {
   buildDireNotePayload,
   parseDireNoteResponse,
@@ -62,6 +62,14 @@ export async function persistDireNoteArtistIds(releaseId: number, artists: Array
       const card = matches[0];
       if (!/^\d+$/.test(remote.artistId) || Number(remote.artistId) <= 0) continue;
       const identity = identities.find(row => row.artistCardId === card.id);
+      // Re-created cards have new local IDs. Historical provider IDs remain
+      // protected even on legacy releases without a frozen identity snapshot.
+      const prior = await tx.releaseArtistIdentity.findMany({ where: { providerArtistId: remote.artistId, id: { not: identity?.id ?? -1 } } });
+      if (prior.some(row => conflictsWithHistoricalIdentity(row, identity ?? cardIdentity(card)))) {
+        await tx.direNoteReconciliationDiscrepancy.create({ data: { releaseId, field: `artist_${card.id}_identity_reused`, hymnValue: identity?.spotifyUrl ?? card.spotifyProfileUrl ?? '', direNoteValue: remote.artistId, severity: 'critical' } });
+        conflicts.push(card.artistName);
+        continue;
+      }
       if (identity) {
         if (attempt) {
           const sent = attempt.payloadRedacted as unknown as DireNotePayload | null;
@@ -74,14 +82,6 @@ export async function persistDireNoteArtistIds(releaseId: number, artists: Array
           if (!mappingWasSent) { conflicts.push(identity.artistName); continue; }
         }
         if (identity.providerArtistId && identity.providerArtistId !== remote.artistId) { conflicts.push(identity.artistName); continue; }
-        // A correction must never quietly reuse an incompatible historical provider ID.
-        const prior = await tx.releaseArtistIdentity.findMany({ where: { artistCardId: card.id, providerArtistId: remote.artistId, id: { not: identity.id } } });
-        const incompatible = prior.some(row => conflictsWithHistoricalIdentity(row, identity));
-        if (incompatible) {
-          await tx.direNoteReconciliationDiscrepancy.create({ data: { releaseId, field: `artist_${card.id}_identity_reused`, hymnValue: identity.spotifyUrl ?? '', direNoteValue: remote.artistId, severity: 'critical' } });
-          conflicts.push(identity.artistName);
-          continue;
-        }
         await tx.releaseArtistIdentity.update({ where: { id: identity.id }, data: { providerArtistId: remote.artistId } });
         if (!snapshotMatchesCard(identity, card)) continue;
       }

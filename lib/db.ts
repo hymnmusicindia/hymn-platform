@@ -2727,8 +2727,15 @@ export async function updateArtistProfile(userId: number, id: number, patch: Par
 
 export async function archiveArtistProfile(userId: number, id: number) {
   if (usesPostgresPrisma()) {
-    const result = await prisma.artistCard.updateMany({ where: { id, userId, archivedAt: null }, data: { archivedAt: new Date() } });
-    return result.count > 0;
+    return prisma.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422100, 1)`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422030, ${id}::integer)`;
+      const card = await tx.artistCard.findFirst({ where: { id, userId, archivedAt: null } });
+      if (!card) return false;
+      await (await import('./release-artist-verification')).preserveArtistReleaseMappings(tx, card);
+      const result = await tx.artistCard.updateMany({ where: { id, userId, archivedAt: null }, data: { archivedAt: new Date() } });
+      return result.count > 0;
+    }, { timeout: 30000 });
   }
   const pool = getPool();
   if (!pool) {

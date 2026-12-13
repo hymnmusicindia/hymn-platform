@@ -182,7 +182,8 @@ export function snapshotMatchesCard(saved: ReleaseArtistIdentity, card: ArtistCa
 }
 
 /** Unknown historical links may be enriched; known different identities may not be reused. */
-export function conflictsWithHistoricalIdentity(previous: ReleaseArtistIdentity, next: ReleaseArtistIdentity) {
+type StoredArtistIdentity = Pick<ReleaseArtistIdentity, 'artistName' | 'spotifyUrl' | 'appleUrl' | 'youtubeUrl' | 'instagramUrl'>;
+export function conflictsWithHistoricalIdentity(previous: StoredArtistIdentity, next: StoredArtistIdentity) {
   const oldLinks = verifiedArtistStoreLinks({ spotify: previous.spotifyUrl, apple: previous.appleUrl });
   const newLinks = verifiedArtistStoreLinks({ spotify: next.spotifyUrl, apple: next.appleUrl });
   return previous.artistName.trim().toLowerCase() !== next.artistName.trim().toLowerCase() ||
