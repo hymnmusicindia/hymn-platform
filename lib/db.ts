@@ -2620,6 +2620,8 @@ export async function createArtistProfile(input: Omit<ArtistProfile, "id" | "cre
   if (usesPostgresPrisma()) {
     const card = await prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422100, 1)`;
+      const active = await tx.artistCard.findFirst({ where: { userId: input.userId, artistName: input.name, archivedAt: null }, select: { id: true } });
+      if (active) throw Object.assign(new Error('An artist with this name is already saved. Select the existing artist profile.'), { status: 409 });
       await (await import('./artist-hub')).guardHubCardEdit(tx, { id: -1, userId: input.userId, hubIdentityId: null }, { artistName: input.name, spotifyProfileUrl: input.spotifyUrl, appleMusicProfileUrl: input.appleUrl }, true);
       return tx.artistCard.create({
       data: { userId: input.userId, artistName: input.name, spotifyProfileUrl: input.spotifyUrl, spotifyArtistId: input.spotifyArtistId, appleMusicProfileUrl: input.appleUrl, appleArtistId: input.appleArtistId, instagramUrl: input.instagramUrl!, youtubeUrl: input.youtubeUrl, imageUrl: input.imageUrl, followers: input.followers, isPrimary: input.isPrimary ?? false, role: artistProducerRole(input) },
@@ -2631,7 +2633,7 @@ export async function createArtistProfile(input: Omit<ArtistProfile, "id" | "cre
   const pool = getPool();
   const normalizedName = normalizeArtistProfileName(input.name);
   if (!pool) {
-    const duplicate = memory.artistProfiles.find((profile) => profile.userId === input.userId && (profile.spotifyArtistId && input.spotifyArtistId ? profile.spotifyArtistId === input.spotifyArtistId : normalizeArtistProfileName(profile.name) === normalizedName));
+    const duplicate = memory.artistProfiles.find((profile) => !profile.archivedAt && profile.userId === input.userId && (profile.spotifyArtistId && input.spotifyArtistId ? profile.spotifyArtistId === input.spotifyArtistId : normalizeArtistProfileName(profile.name) === normalizedName));
     if (duplicate) {
       throw new Error(input.spotifyArtistId ? "This Spotify artist is already saved." : "An artist with this name already exists.");
     }
@@ -3609,40 +3611,21 @@ export async function getAnalyticsByUserId(userId: number) {
 
 export async function getOrCreateArtistCard(userId: number, artistName: string) {
   if (usesPostgresPrisma()) {
-    const card = await prisma.artistCard.findUnique({
-      where: {
-        userId_artistName: { userId, artistName }
-      },
-      select: portalArtistCardSelect,
-    });
-    
-    if (card) {
-      return {
-        id: card.id,
-        userId: card.userId,
-        artistName: card.artistName,
-        spotifyProfileUrl: card.spotifyProfileUrl || undefined,
-        appleMusicProfileUrl: card.appleMusicProfileUrl || undefined,
-        role: card.role || undefined,
-        createdAt: card.createdAt.toISOString(),
-        updatedAt: card.updatedAt.toISOString()
-      };
-    }
-    
-    const newCard = await prisma.artistCard.create({
-      data: { userId, artistName },
-      select: portalArtistCardSelect,
+    const card = await prisma.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422100, 1)`;
+      const active = await tx.artistCard.findFirst({ where: { userId, artistName, archivedAt: null }, select: portalArtistCardSelect });
+      return active ?? tx.artistCard.create({ data: { userId, artistName }, select: portalArtistCardSelect });
     });
     
     return {
-      id: newCard.id,
-      userId: newCard.userId,
-      artistName: newCard.artistName,
-      spotifyProfileUrl: newCard.spotifyProfileUrl || undefined,
-      appleMusicProfileUrl: newCard.appleMusicProfileUrl || undefined,
-      role: newCard.role || undefined,
-      createdAt: newCard.createdAt.toISOString(),
-      updatedAt: newCard.updatedAt.toISOString()
+      id: card.id,
+      userId: card.userId,
+      artistName: card.artistName,
+      spotifyProfileUrl: card.spotifyProfileUrl || undefined,
+      appleMusicProfileUrl: card.appleMusicProfileUrl || undefined,
+      role: card.role || undefined,
+      createdAt: card.createdAt.toISOString(),
+      updatedAt: card.updatedAt.toISOString()
     };
   }
   return null;

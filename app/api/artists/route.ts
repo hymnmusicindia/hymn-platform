@@ -92,8 +92,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ profile, ...(await usage(result.user.id)) }, { status: 201 });
   } catch (error) {
+    if ((error as { code?: string })?.code === 'P2002') return NextResponse.json({ error: 'An artist with this name is already saved. Select the existing artist profile.' }, { status: 409 });
     const message = error instanceof Error ? error.message : "Could not create artist profile.";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({ error: message }, { status: (error as { status?: number })?.status ?? 400 });
   }
 }
 

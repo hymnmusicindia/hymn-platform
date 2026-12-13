@@ -2541,7 +2541,8 @@ model ArtistCard {
 
   releaseIdentities ReleaseArtistIdentity[]
 
-  @@unique([userId, artistName])
+  // Active-name uniqueness is enforced by the partial index in the archive-name migration.
+  @@index([userId, artistName])
   @@index([userId])
   @@index([hubIdentityId])
   @@index([contributorPartyId])
