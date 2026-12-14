@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
-import { artistSelectionIssue, selectedArtistCreditNames, restoreArtistProfileIds, hasArtistInstagram } from "../lib/release-artist-validation";
+import { artistSelectionIssue, selectedArtistCreditNames, restoreArtistProfileIds, hasArtistInstagram, selectPrimaryArtistProfile } from "../lib/release-artist-validation";
 import type { ArtistProfile, Release } from "../lib/types";
 import { buildDireNotePayload, validateDireNotePayload } from "../lib/direnote";
 
 const profile = (id: number, name: string, instagramUrl: string): ArtistProfile => ({ id, userId: 1, name, instagramUrl, isLinked: false, createdAt: "2026-01-01", updatedAt: "2026-01-01" });
 const judge = profile(1, "JUDGE", "https://instagram.com/hr02_judge");
 const dzee = profile(2, "DZEE", "@dzee");
+const archivedVerve = { ...profile(3, "Verve", "@verve"), archivedAt: "2026-01-02" };
+const verve = profile(4, "Verve", "@verve");
+const cards = { 1: judge, 3: archivedVerve, 4: verve };
+const repaired = selectPrimaryArtistProfile([1, 3], cards, verve);
+assert.deepEqual(repaired, [1, 4], "Explicitly re-adding Verve replaces the archived Verve ID and preserves collaborators.");
+assert.equal(artistSelectionIssue("JUDGE, Verve", repaired, Object.values(cards), "primary", true), null);
+assert.deepEqual(selectPrimaryArtistProfile(repaired, cards, verve), repaired, "Re-adding the same card does not duplicate it.");
+assert.deepEqual(selectPrimaryArtistProfile([1, 99], cards, verve), [1, 99, 4], "Unknown identities require explicit removal rather than dropping another artist's credit.");
 assert.equal(artistSelectionIssue("JUDGE", [1], [judge], "primary", true), null);
 assert.equal(artistSelectionIssue("DZEE", [], [judge], "featured"), null);
 assert.equal(artistSelectionIssue("DZEE", [2], [judge, { ...dzee, instagramUrl: "" }], "featured"), null);

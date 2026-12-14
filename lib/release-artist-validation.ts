@@ -9,6 +9,14 @@ export function mapDraftArtistProfile(card: { id: number; userId: number; artist
   return { id: card.id, userId: card.userId, name: card.artistName, spotifyArtistId: card.spotifyArtistId ?? null, spotifyUrl: card.spotifyProfileUrl ?? null, appleArtistId: card.appleArtistId ?? null, appleUrl: card.appleMusicProfileUrl ?? null, instagramUrl: card.instagramUrl ?? null, youtubeUrl: card.youtubeUrl ?? null, imageUrl: card.imageUrl ?? null, followers: card.followers ?? null, isLinked: Boolean(card.spotifyProfileUrl || card.appleMusicProfileUrl), isPrimary: Boolean(card.isPrimary), isProducer: role?.type === "producer", producerArtistName: role?.type === "producer" ? role.artistName || card.artistName : undefined, producerLegalName: role?.type === "producer" ? role.legalName || null : undefined, archivedAt: card.archivedAt?.toISOString() ?? null, createdAt: card.createdAt.toISOString(), updatedAt: card.updatedAt.toISOString() };
 }
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// An explicit replacement can retire an archived card for the same artist.
+// Keep unknown IDs visible so unrelated credits are never silently discarded.
+export function selectPrimaryArtistProfile(ids: number[], profiles: Record<number, ArtistProfile>, selected: ArtistProfile) {
+  return [...new Set([...ids.filter(id => {
+    const previous = profiles[id];
+    return !previous?.archivedAt || !sameName(previous.name, selected.name);
+  }), selected.id])];
+}
 export function hasArtistInstagram(profile: Pick<ArtistProfile, "instagramUrl">) { return instagramProfilePattern.test(profile.instagramUrl?.trim() || ""); }
 export function artistSelectionIssue(names: string, ids: number[], profiles: ArtistProfile[], role: string, required = false): string | null {
   const selected = ids.map(id => profiles.find(profile => profile.id === id && !profile.archivedAt));

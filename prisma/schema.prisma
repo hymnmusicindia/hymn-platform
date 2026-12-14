@@ -2539,7 +2539,6 @@ model ArtistCard {
   releases             Release[]
   identifierHistory    ExternalIdentifierHistory[]
 
-  releaseIdentities ReleaseArtistIdentity[]
 
   // Active-name uniqueness is enforced by the partial index in the archive-name migration.
   @@index([userId, artistName])
@@ -4555,7 +4554,7 @@ model ReleaseArtistIdentity {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   release Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
-  artistCard ArtistCard @relation(fields: [artistCardId], references: [id], onDelete: Cascade)
+  // Historical card ID intentionally survives deletion of the library card.
   @@unique([releaseId, artistCardId])
   @@index([artistCardId])
   @@index([providerArtistId])

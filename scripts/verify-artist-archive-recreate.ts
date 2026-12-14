@@ -28,7 +28,7 @@ async function main(){
  const route=await import('../.cache/artist-archive-api/route.cjs');
  const request=()=>new Request('http://fixture/api/artists',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Verve',hasLiveMusic:false,instagramUrl:input.instagramUrl})});
  const response=await route.POST(request());assert.equal(response.status,201);const created=(await response.json()).profile;assert.notEqual(created.id,old.id);assert.equal(created.name,'Verve');assert.equal(created.spotifyUrl,null);assert.equal(created.instagramUrl,input.instagramUrl);
- const duplicateResponse=await route.POST(request());assert.equal(duplicateResponse.status,409);assert.match((await duplicateResponse.json()).error,/existing artist profile/);
+ const duplicateResponse=await route.POST(request());assert.equal(duplicateResponse.status,409);assert.match((await duplicateResponse.json()).error,/existing artist (?:profile|card)/);
  state.archiveUser=null;assert.equal((await route.POST(request())).status,401);state.archiveUser=user;
  const historical=await prisma.artistCard.findUniqueOrThrow({where:{id:old.id}});assert(historical.archivedAt);assert.equal(historical.artistName,'Verve');assert.equal(historical.spotifyProfileUrl,old.spotifyProfileUrl);
  assert.deepEqual(await prisma.release.findUniqueOrThrow({where:{id:release.id},include:{tracks:true}}),before,'Recreation must leave old recording metadata and artist references unchanged.');

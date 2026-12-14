@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/access";
-import { archiveArtistProfile, updateArtistProfile } from "@/lib/db";
+import { deleteArtistProfile, updateArtistProfile } from "@/lib/db";
 import { parseAppleArtistId, parseSpotifyArtistId } from "@/lib/spotify";
 import { artistProfileUpdateSchema, normalizeInstagramUrl } from "@/lib/validation";
 import { refreshSpotifyArtistPhoto } from "@/lib/spotify-artist-photos";
@@ -66,8 +66,8 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
   if ("error" in result) return result.error;
   const id = profileId(await params);
   if (!id) return NextResponse.json({ error: "Invalid artist profile." }, { status: 400 });
-  const archived = await archiveArtistProfile(result.user.id, id);
-  if (!archived) return NextResponse.json({ error: "Artist profile not found." }, { status: 404 });
+  const deleted = await deleteArtistProfile(result.user.id, id);
+  if (!deleted) return NextResponse.json({ error: "Artist profile not found." }, { status: 404 });
   return NextResponse.json({ success: true });
 }
 

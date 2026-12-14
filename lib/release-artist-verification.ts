@@ -165,10 +165,11 @@ export async function assertReleaseArtistVerification(userId: number, releaseId:
 }
 
 export async function releaseArtistProfiles(releaseId: number, profiles: ArtistProfile[]) {
-  const rows = await prisma.releaseArtistIdentity.findMany({ where: { releaseId }, include: { artistCard: true } });
+  const rows = await prisma.releaseArtistIdentity.findMany({ where: { releaseId } });
+  const release = rows.length ? await prisma.release.findUniqueOrThrow({ where: { id: releaseId }, select: { userId: true } }) : null;
   const all = [...profiles];
   for (const row of rows) if (!all.some(profile => profile.id === row.artistCardId)) {
-    all.push({ id: row.artistCardId, userId: row.artistCard.userId, name: row.artistName, isLinked: Boolean(row.spotifyUrl || row.appleUrl), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() });
+    all.push({ id: row.artistCardId, userId: release!.userId, name: row.artistName, isLinked: Boolean(row.spotifyUrl || row.appleUrl), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() });
   }
   return all.map(profile => {
     const saved = rows.find(row => row.artistCardId === profile.id);

@@ -76,7 +76,7 @@ import NextImage from "next/image";
 import { useRouter } from "next/navigation";
 import { resolveReleaseArtistIds, replaceReleaseArtists } from "@/lib/release-artist-scope";
 import { submitCorrectionPackage } from "@/lib/client-correction-submit";
-import { artistCreditNames, artistSelectionIssue, selectedArtistCreditNames, restoreArtistProfileIds } from "@/lib/release-artist-validation";
+import { artistCreditNames, artistSelectionIssue, selectedArtistCreditNames, restoreArtistProfileIds, selectPrimaryArtistProfile } from "@/lib/release-artist-validation";
 import { ArtistPicker } from "@/components/artist-picker";
 import { ArtistRoleHelp } from "@/components/artist-role-help";
 import { prepareAudioWaveformFile, seedAudioWaveform } from "@/lib/client-audio-waveform";
@@ -1118,7 +1118,7 @@ export function ReleaseForm({
   useEffect(() => {
     fetch("/api/artists", { signal: AbortSignal.timeout(15_000) })
       .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((data) => { setKnownProfiles(Object.fromEntries([...((data.artists ?? []) as ArtistProfile[]), ...initialDraftProfiles].map((profile) => [profile.id, profile]))); setArtistProfilesLoaded(true); })
+      .then((data) => { setKnownProfiles(current => ({ ...Object.fromEntries(initialDraftProfiles.map(profile => [profile.id, profile])), ...current, ...Object.fromEntries(((data.artists ?? []) as ArtistProfile[]).map(profile => [profile.id, profile])) })); setArtistProfilesLoaded(true); })
       .catch(() => undefined);
   }, []);
   useEffect(() => {
@@ -1810,7 +1810,7 @@ export function ReleaseForm({
     setChosenReleaseArtistIds(next);
     setReleaseArtistQuery("");
     setTracks(current => current.map(track => ({ ...track,
-      primaryArtistIds: replaceReleaseArtists(track.primaryArtistIds, releaseArtistIds, next),
+      primaryArtistIds: selectPrimaryArtistProfile(replaceReleaseArtists(track.primaryArtistIds, releaseArtistIds, next), knownProfiles, profile),
       producers: withProfileProducerCredit(track.producers, profile),
     })));
   };
@@ -3181,7 +3181,7 @@ export function ReleaseForm({
     // Refresh corrected card defaults without changing release audio or metadata.
     try {
       const response = await fetch('/api/artists', { signal: AbortSignal.timeout(8_000) });
-      if (response.ok) { const data = await response.json(); setKnownProfiles(Object.fromEntries(((data.artists ?? []) as ArtistProfile[]).map(profile => [profile.id, profile]))); }
+      if (response.ok) { const data = await response.json(); setKnownProfiles(current => ({ ...current, ...Object.fromEntries(((data.artists ?? []) as ArtistProfile[]).map(profile => [profile.id, profile])) })); }
     } catch { /* The server-owned approval remains authoritative. */ }
   }
 
@@ -4084,7 +4084,11 @@ export function ReleaseForm({
                               <div className="release-track-artist-avatar-picker">
                                 {track.primaryArtistIds.map((profileId, artistIndex) => {
                                   const profile = knownProfiles[profileId];
-                                  if (!profile) return null;
+                                  if (!profile || profile.archivedAt) return <div key={profileId} className="release-primary-artist-sort-item is-track-artist">
+                                    <button type="button" className="button-secondary" aria-label={`Remove unavailable primary artist ${profile?.name || `profile ${profileId}`} from track ${index + 1}`} onClick={() => { updateTrack(index, { primaryArtistIds: track.primaryArtistIds.filter(id => id !== profileId) }); setTrackArtistRemovalCandidate(null); }}>
+                                      {profile?.name || "Unavailable artist"} — Remove <X aria-hidden="true" />
+                                    </button>
+                                  </div>;
                                   const removalKey = `${track.id}:${profileId}`;
                                   const removalArmed = trackArtistRemovalCandidate === removalKey;
                                   return <div key={profileId} className="release-primary-artist-sort-item is-track-artist">
@@ -4106,7 +4110,7 @@ export function ReleaseForm({
                                   onSelect={(profile) => {
                                     upsertKnownProfile(profile);
                                     updateTrack(index, {
-                                      primaryArtistIds: track.primaryArtistIds.includes(profile.id) ? track.primaryArtistIds : [...track.primaryArtistIds, profile.id],
+                                      primaryArtistIds: selectPrimaryArtistProfile(track.primaryArtistIds, knownProfiles, profile),
                                       primaryArtistQuery: "",
                                       producers: withProfileProducerCredit(track.producers, profile),
                                     });

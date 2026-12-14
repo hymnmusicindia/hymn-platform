@@ -2729,6 +2729,45 @@ export async function updateArtistProfile(userId: number, id: number, patch: Par
   return (await listArtistProfilesByUser(userId)).find((profile) => profile.id === id) ?? null;
 }
 
+export async function deleteArtistProfile(userId: number, id: number) {
+  if (usesPostgresPrisma()) {
+    return prisma.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422100, 1)`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422030, ${id}::integer)`;
+      const card = await tx.artistCard.findFirst({ where: { id, userId } });
+      if (!card) return false;
+      await (await import('./release-artist-verification')).preserveArtistReleaseMappings(tx, card);
+      // Capture the complete card and identifier trail before detaching their FK.
+      const identifiers = await tx.externalIdentifierHistory.findMany({ where: { artistCardId: id } });
+      await tx.auditLog.create({ data: { actorType: 'user', actorId: userId, entity: 'artist_card', entityId: String(id), action: 'ARTIST_PROFILE_DELETED', previousValue: JSON.parse(JSON.stringify(card)), metadata: { identifiers: JSON.parse(JSON.stringify(identifiers)) } } });
+      await tx.externalIdentifierHistory.updateMany({ where: { artistCardId: id }, data: { artistCardId: null } });
+      const { withoutDeletedArtist } = await import('./deleted-artist-selection');
+      const drafts = await tx.release.findMany({ where: { userId, status: { in: ['DRAFT', 'AWAITING_PAYMENT', 'CHANGES_REQUESTED', 'DISTRIBUTOR_CHANGES_REQUIRED', 'REJECTED'] } }, select: { id: true, metadata: true, tracks: { select: { id: true, metadata: true } } } });
+      for (const draft of drafts) {
+        const metadata = withoutDeletedArtist(draft.metadata, id);
+        let changed = Boolean(metadata);
+        for (const track of draft.tracks) {
+          const metadata = withoutDeletedArtist(track.metadata, id);
+          if (metadata) {
+            await tx.track.update({ where: { id: track.id }, data: { metadata: metadata as Prisma.InputJsonObject } });
+            changed = true;
+          }
+        }
+        if (changed) await tx.release.update({ where: { id: draft.id }, data: { ...(metadata ? { metadata: metadata as Prisma.InputJsonObject } : {}), updatedAt: new Date() } });
+      }
+      await tx.artistCard.delete({ where: { id } });
+      return true;
+    }, { timeout: 30000 });
+  }
+  const profile = (await listArtistProfilesByUser(userId)).find(item => item.id === id);
+  if (!profile) return false;
+  await (await import('./audit-log')).logAuditEvent({ actorType: 'user', actorId: userId, entityType: 'artist_card', entityId: id, action: 'ARTIST_PROFILE_DELETED', oldValue: profile });
+  const pool = getPool();
+  if (!pool) { memory.artistProfiles = memory.artistProfiles.filter(item => item.id !== id || item.userId !== userId); return true; }
+  const [result] = await pool.query('DELETE FROM artist_profiles WHERE id = ? AND user_id = ?', [id, userId]);
+  return Number((result as mysql.ResultSetHeader).affectedRows) > 0;
+}
+
 export async function archiveArtistProfile(userId: number, id: number) {
   if (usesPostgresPrisma()) {
     return prisma.$transaction(async tx => {
