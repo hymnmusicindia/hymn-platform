@@ -66,3 +66,17 @@
 @media(max-width:680px){.root[data-building=true]{padding-bottom:155px}.documentRail .railExtras{margin-top:8px}.documentRail .clausePicker{margin-bottom:0}}
 .clauseDefinition{display:flex;align-items:center;gap:6px;padding:0 10px 8px;color:var(--text-muted);font-size:9px}.aiNotice+div label:has(button){position:relative}.sourceChoices legend{align-items:center}
 @container agreement-studio (max-width:680px){.clauseDefinition{justify-content:center;padding:0 5px 6px}.clauseDefinition>span{display:none}}
+
+/* Expand agreement copy and remove excess vertical gaps in the live preview. */
+.paperTitle{padding:20px 24px 16px}
+.paperTitle h2{font-size:clamp(24px,2vw,30px);margin:8px 0;line-height:1.12}
+.paperTitle p{font-size:12px;line-height:1.6}
+.paper ol{padding:18px 24px;gap:14px}
+.paper li{grid-template-columns:22px minmax(0,1fr);gap:10px}
+.paper li>span{font-size:10px}
+.paper h3{font-size:14px;line-height:1.45;margin-bottom:4px}
+.paper p{font-size:12px;line-height:1.6}
+.paperEvidence{margin:0 24px 16px;padding:12px;gap:6px}
+.paperEvidence a,.paperEvidence small{font-size:11px}
+.paper footer{padding:14px 24px;font-size:10px}
+@media(max-width:600px){.paper>header{padding:16px}.paperTitle{padding:18px 16px 14px}.paper ol{padding:16px;gap:13px}.paper li{grid-template-columns:18px minmax(0,1fr);gap:7px}.paperEvidence{margin-inline:16px}.paper footer{padding:13px 16px}}

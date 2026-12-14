@@ -30,7 +30,6 @@ const fields = [
 ] satisfies Array<{ key: keyof AgreementInput; label: string; hint?: string; type?: string; area?: boolean; marker?: number; min?: number; max?: number; step?: string }>;
 
 export function AgreementInlineDocument({input,onChange,evidence,children}:{input:Partial<AgreementInput>;onChange:(patch:Partial<Omit<AgreementInput,'plan'|'template'>>)=>void;evidence:Array<{id:string;filename:string}>;children?:ReactNode}) {
-  const [signatureTools,setSignatureTools] = useState(true);
   const [attempted,setAttempted] = useState(false);
   const activeFields = fields.filter(field => field.key !== 'sourceDetails' || input.source === 'licensed');
   const marked = { ...input };
@@ -72,13 +71,13 @@ export function AgreementInlineDocument({input,onChange,evidence,children}:{inpu
     target?.scrollIntoView({behavior:'smooth',block:'center'}); target?.focus({preventScroll:true});
   }
   return <section className={s.editor} aria-label="Edit your agreement" data-attempted={attempted}>
-    <div className={s.editorHeader}><div><span className={s.eyebrow}>YOUR LIVE AGREEMENT</span><h2>Make it yours. Right here.</h2><p>Type on the underlined spaces. Mandatory fields must be completed.</p></div><button type="button" aria-pressed={signatureTools} onClick={()=>setSignatureTools(value=>!value)}>{signatureTools?'Hide signing fields':'Add signing fields'}</button></div>
+    <div className={s.editorHeader}><div><span className={s.eyebrow}>YOUR LIVE AGREEMENT</span><h2>Make it yours. Right here.</h2><p>Type on the underlined spaces. Add signing fields from the side menu; use its arrow to tuck it away.</p></div></div>
     <div className={s.progress}><span>{missing.length?`${missing.length} mandatory details to fill`:'Document details filled · review before payment'}</span><button type="button" onClick={focusMissing}>{missing.length?'Go to next blank':'Check required details'} →</button></div>
     <div className={s.documentScroll} data-document-scroll>
       <AgreementDocumentPreview document={document} earlySignature onPreviewMark={mark=>{if(!input.partyA?.trim())onChange({partyA:mark.name})}} reference="EDITABLE DRAFT · UNSIGNED" clauseBodies={clauseBodies} clauseExtras={{
         'Licence grant and scope':<label className={s.selectField}><span>Rights offered <small>Mandatory</small><AgreementHelp topic="licence"/></span><select name="licence" aria-label="Rights offered" value={input.licence} onChange={event=>onChange({licence:event.target.value as AgreementInput['licence']})}><option value="non-exclusive">Non-exclusive licence</option><option value="exclusive" disabled={input.source!=='original'}>Exclusive · controlled original material</option></select>{input.source!=='original'&&<small>AI and third-party source material require a non-exclusive licence.</small>}</label>,
         'AI content disclosure, evidence and approval limitations':<div className={s.evidenceFields}><AgreementAiFields input={input} onChange={onChange}/></div>,
-      }} onFieldsChange={signatureTools?(signingFields:AgreementField[])=>onChange({signingFields}):undefined} previewSignatures parties={[{party:'A',name:input.partyA||'First party',email:input.partyAEmail},{party:'B',name:input.partyB||'Second party',email:input.partyBEmail}]} evidence={evidence}/>
+      }} onFieldsChange={(signingFields:AgreementField[])=>onChange({signingFields})} previewSignatures parties={[{party:'A',name:input.partyA||'First party',email:input.partyAEmail},{party:'B',name:input.partyB||'Second party',email:input.partyBEmail}]} evidence={evidence}/>
       {children}
     </div>
   </section>;

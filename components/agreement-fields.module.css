@@ -33,3 +33,35 @@
 .workspace[data-editable=true] .tools button{flex:0 0 auto;width:auto;min-height:34px;padding:7px 10px!important}
 .workspace[data-editable=true] .palette>details{grid-column:1/-1}
 @media(max-width:600px){.workspace[data-editable=true] .palette{grid-template-columns:minmax(0,1fr) minmax(120px,180px);padding:8px;gap:7px}.workspace[data-editable=true] .palette>h3{font-size:11px}.workspace[data-editable=true] .tools button{padding:7px 8px!important}}
+
+/* The field palette floats over the document so it never steals preview width. */
+.workspace[data-editable=true]{display:block;position:relative;min-width:0}
+.paletteDock{position:sticky;top:14px;z-index:20;height:0;pointer-events:none}
+.workspace[data-editable=true] .paletteDock .palette{--palette-width:min(300px,calc(100vw - 58px));position:absolute;top:0;left:0;width:var(--palette-width);max-height:calc(100svh - 32px);overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr;align-items:start;gap:12px;margin:0;padding:16px;background:color-mix(in srgb,var(--card) 91%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 16px 48px #0003;border-radius:0 12px 12px 0;transform:translateX(calc(-100% - 10px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .24s cubic-bezier(.2,.75,.25,1),opacity .18s ease,visibility .24s}
+.workspace[data-editable=true][data-palette-open=true] .paletteDock .palette{transform:translateX(0);opacity:1;visibility:visible;pointer-events:auto}
+.workspace[data-editable=true] .paletteDock .palette>.eyebrow,.workspace[data-editable=true] .paletteDock .palette>.partyLegend,.workspace[data-editable=true] .paletteDock .palette>small{display:block}
+.workspace[data-editable=true] .paletteDock .palette>h3{display:flex;align-items:center;gap:8px;font-size:14px}
+.workspace[data-editable=true] .paletteDock .palette>label{display:grid;grid-template-columns:1fr;gap:6px;margin:0!important;font-size:11px!important}
+.workspace[data-editable=true] .paletteDock .palette>label select{width:100%;max-width:none;font-size:12px!important}
+.workspace[data-editable=true] .paletteDock .tools{display:grid;grid-template-columns:1fr;gap:7px;width:100%;overflow:visible}
+.workspace[data-editable=true] .paletteDock .tools button{min-height:42px;justify-content:flex-start;font-size:12px!important;white-space:normal}
+.workspace[data-editable=true] .paletteDock .palette>p{display:block;font-size:10px;line-height:1.55}
+.workspace[data-editable=true] .paletteDock .palette>details{grid-column:auto}
+.paletteToggle{position:absolute;top:126px;left:0;z-index:2;display:grid;place-items:center;width:30px;height:52px;border:1px solid color-mix(in srgb,var(--border) 75%,transparent)!important;border-left:0!important;border-radius:0 10px 10px 0!important;background:color-mix(in srgb,var(--card) 65%,transparent)!important;color:var(--text)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 3px 14px #0002;opacity:.78;pointer-events:auto;transition:left .24s cubic-bezier(.2,.75,.25,1),opacity .18s ease}
+.paletteToggle:hover,.paletteToggle:focus-visible{opacity:1}
+.workspace[data-palette-open=true] .paletteToggle{left:min(300px,calc(100vw - 58px))}
+.workspace[data-editable=true] .paper{min-width:0}
+.workspace[data-editable=true] .area{font-size:12px;line-height:1.65}
+.workspace[data-editable=true] .field{font-size:inherit;font-family:inherit;line-height:inherit}
+.workspace[data-editable=true] .field>button:first-child{font:inherit;line-height:inherit;padding:.25em .4em!important}
+.workspace[data-editable=true] .field small{font-size:.72em;line-height:1.2}
+.workspace[data-editable=true] .field span{font:inherit;line-height:inherit;overflow-wrap:anywhere}
+.workspace[data-editable=true] .field svg:not(.ink){width:1em;height:1em;right:.35em;bottom:.3em}
+.workspace[data-editable=true] .field .typed{font-size:clamp(15px,1.6em,26px);line-height:1.1}
+.workspace[data-editable=true] .field .ink{width:100%;height:76%;max-height:76%;object-fit:contain}
+.workspace[data-editable=true] .field .remove{font-size:12px;line-height:1}
+.workspace[data-editable=true] .fillInput{font-size:inherit!important}
+.workspace[data-editable=true] .fillInput span{font-size:.72em}
+.workspace[data-editable=true] .fillInput input{font-size:1em!important;line-height:1.3}
+@media(max-width:600px){.workspace[data-editable=true] .paletteDock .palette{--palette-width:min(286px,calc(100vw - 54px));max-height:min(72svh,620px);padding:13px}.paletteToggle{top:100px;width:27px;height:48px}.workspace[data-palette-open=true] .paletteToggle{left:min(286px,calc(100vw - 54px))}.workspace[data-editable=true] .paletteDock .tools button{min-height:44px}.workspace[data-editable=true] .area{font-size:12px}.workspace[data-editable=true] .field .remove{width:22px;height:22px}}
+@media(max-width:600px){.workspace[data-editable=true] .area[data-content=true][data-has-content=false][data-empty=false]{min-height:132px!important}}

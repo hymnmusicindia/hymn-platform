@@ -24,6 +24,7 @@ await expect(page.getByRole('heading',{name:'Your signature is prepared.'})).toB
 await expect(article.getByLabel('First party · legal name',{exact:true})).toHaveValue('Example Producer');
 assert.equal(writes.length,0,'Preparing the first-party mark cannot record a signature or purchase anything');
 const fieldTools=page.getByRole('complementary',{name:'Signing field tools'});
+const hideFields=page.getByRole('button',{name:'Hide add fields menu',exact:true});await expect(hideFields).toBeVisible();await hideFields.click();const showFields=page.getByRole('button',{name:'Show add fields menu',exact:true});await expect(showFields).toBeVisible();await showFields.click();await expect(fieldTools).toBeVisible();
 await fieldTools.getByLabel('Assign fields to').selectOption('B');
 await fieldTools.getByRole('button',{name:'Full name',exact:true}).click();
 const partiesClause=article.locator('[data-clause="Parties, work and effective date"]');
@@ -87,7 +88,6 @@ await page.getByLabel(/Mandatory · I am 18/).check();
 await page.getByLabel(/Mandatory · I accept/).check();
 await expect(page.getByRole('button',{name:'Continue to payment',exact:true})).toBeVisible();
 assert.equal(writes.length,0,'Editing and selecting clauses do not send or purchase anything');
-if(await page.getByRole('button',{name:'Add signing fields',exact:true}).count())await page.getByRole('button',{name:'Add signing fields',exact:true}).click();
 await page.getByRole('button',{name:/Preview signature/}).first().click();
 const modal=page.getByRole('dialog',{name:'Make your mark.'});await expect(modal).toBeVisible();
 await modal.getByLabel('Signatory’s full name').fill('Example Producer');
@@ -95,7 +95,7 @@ await modal.getByRole('button',{name:'Type',exact:true}).click();
 await modal.getByRole('button',{name:'Add preview mark',exact:true}).click();
 await expect(page.getByText('Preview only · not recorded',{exact:true})).toBeVisible();
 assert.equal(writes.length,0,'Signature preview never sends invitations');
-await page.getByRole('button',{name:'Hide signing fields',exact:true}).click();
+
 await scroll.evaluate(element=>{element.scrollTop=0});
 await page.screenshot({path:path.join(dir,`inline-${theme}-${width}.png`),fullPage:true});
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal page overflow');
