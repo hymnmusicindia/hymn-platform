@@ -36,17 +36,17 @@ async function main(){
   await page.getByRole('button',{name:/Use a template/}).click();
   for(const [label,value]of[['First party · legal name','Example Producer'],['Second party · legal name','Example Artist'],['First party email','producer@example.test'],['Second party email','artist@example.test'],['First party address','Producer Address, Delhi'],['Second party address','Artist Address, Mumbai'],['Track / work title','Nightfall Demo']])await page.getByLabel(label,{exact:true}).fill(value);
 
-  await page.getByLabel('Music transaction fee (INR)',{exact:true}).fill('500');await page.getByLabel('Agreed credit',{exact:true}).fill('Produced by Example');await page.getByLabel('Jurisdiction city',{exact:true}).fill('Delhi');await page.getByLabel('Deliverables & timeline',{exact:true}).fill('WAV master and stems within seven days');
+  await page.getByLabel('Music transaction fee (INR)',{exact:true}).fill('500');await page.getByLabel('Agreed credit',{exact:true}).fill('Produced by Example');await page.getByLabel('Jurisdiction country',{exact:true}).selectOption('India');await page.getByLabel('Deliverables & timeline',{exact:true}).fill('WAV master and stems within seven days');
 
-  await page.getByText('Special commercial terms',{exact:false}).first().click();await page.getByLabel('Producer royalty / recording profit share').check();
+  await page.getByText('Special commercial terms',{exact:false}).first().click();await page.getByRole('checkbox',{name:/Producer royalty \/ recording profit share/}).check();
   await page.getByRole('article',{name:'Agreement preview'}).getByText('Additional producer royalty',{exact:true}).waitFor();
 
   await page.getByRole('radio',{name:/Licensed material/}).check();await page.getByLabel('Source, licence reference & usage restrictions',{exact:true}).fill('Independent authorized library licence reference 123, commercial non-exclusive use; no standalone loop resale.');
   await page.locator('input[type=file]').setInputFiles({name:'licence.pdf',mimeType:'application/pdf',buffer:evidence});await page.getByLabel('Delivery & recovery email',{exact:true}).fill('guest@example.test');
   await page.getByRole('checkbox',{name:/I confirm I control/}).check();await page.getByRole('checkbox',{name:/I am 18/}).check();await page.getByRole('checkbox',{name:/I accept the/}).check();
   await page.getByLabel('Producer share (%)',{exact:true}).fill('101');
-  await page.getByRole('button',{name:'Continue to payment · ₹150',exact:true}).click();assert.equal(savedInput,null,'Invalid sidebar payment terms cannot submit stale valid values.');await page.getByLabel('Producer share (%)',{exact:true}).fill('5');
-  await page.getByRole('button',{name:'Continue to payment · ₹150',exact:true}).click();await page.getByRole('heading',{name:'Your brief is with HYMN.'}).waitFor();assert(savedInput);assert.equal(savedInput.source,'licensed');
+  await page.getByRole('button',{name:'Continue to payment',exact:true}).click();assert.equal(savedInput,null,'Invalid sidebar payment terms cannot submit stale valid values.');await page.getByLabel('Producer share (%)',{exact:true}).fill('5');
+  await page.getByRole('button',{name:'Continue to payment',exact:true}).click();await page.getByRole('heading',{name:'Your brief is with HYMN.'}).waitFor();assert(savedInput);assert.equal(savedInput.source,'licensed');
   await page.getByRole('button',{name:'New agreement',exact:true}).click();await page.getByRole('button',{name:/Request a custom agreement/}).click();
   assert.equal(await page.getByRole('form',{name:'Agreement details'}).count(),0);await page.screenshot({path:path.join(dir,`custom-${theme}-${width}.png`),fullPage:true});
   await page.getByLabel('Delivery & workroom email',{exact:true}).fill('guest@example.test');await page.getByRole('checkbox',{name:/I am 18/}).check();await page.getByRole('checkbox',{name:/I accept the/}).check();

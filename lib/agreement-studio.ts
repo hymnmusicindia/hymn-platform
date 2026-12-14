@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { agreementFieldsSchema, defaultAgreementFields } from './agreement-fields';
 import { beatSpecialTermsSchema, specialTermsClauses } from './beat-special-terms';
+import { agreementCountries } from './agreement-countries';
 
 export const AGREEMENT_VERSION='2026-12-13';
 export const agreementTemplates=[
@@ -33,6 +34,7 @@ const standardAgreementInputSchema=z.object({
   licence:z.enum(['non-exclusive','exclusive']),feeINR:z.number().min(0).max(100000000),
   territory:short,termMonths:z.number().int().min(1).max(1200),credit:short,
   deliverables:z.string().trim().min(5).max(2000),jurisdiction:short,
+  jurisdictionCountryCode:z.string().length(2).refine(code=>agreementCountries.some(country=>country.code===code),'Choose a jurisdiction country.').optional(),
   compositionShareA:z.number().min(0).max(100),masterShareA:z.number().min(0).max(100),
   source:z.enum(['original','licensed','unresolved','ai']),sourceDetails:z.string().trim().max(3000),
   aiTool:z.string().trim().max(160).optional(),aiPlan:z.string().trim().max(160).optional(),aiGeneratedAt:z.string().trim().max(40).optional(),
@@ -43,6 +45,7 @@ const standardAgreementInputSchema=z.object({
   brief:z.string().trim().max(6000),specialTerms:beatSpecialTermsSchema.optional(),
   additionalClauses:z.array(z.enum(['splits','production','session'])).max(3).refine(value=>new Set(value).size===value.length,'Choose each clause only once.').optional(),
 }).strict().superRefine((v,ctx)=>{
+  if(v.jurisdictionCountryCode&&agreementCountries.find(country=>country.code===v.jurisdictionCountryCode)?.name!==v.jurisdiction)ctx.addIssue({code:'custom',path:['jurisdiction'],message:'Choose the matching jurisdiction country.'});
   if(v.source==='unresolved')ctx.addIssue({code:'custom',path:['source'],message:'Resolve source permissions before purchasing a document.'});
   if(v.source==='licensed'&&v.sourceDetails.length<10)ctx.addIssue({code:'custom',path:['sourceDetails'],message:'Identify the authorized source, material, licence reference and usage restrictions.'});
   if(v.source==='licensed'&&v.licence==='exclusive')ctx.addIssue({code:'custom',path:['licence'],message:'Non-exclusive source material cannot be offered as exclusive. Choose non-exclusive or request guidance before proceeding.'});
@@ -102,7 +105,7 @@ export function buildStudioAgreement(input:Partial<AgreementInput>):AgreementDoc
     {title:'Credit and registrations',body:`Use the credit “${input.credit||'[Agreed credit]'}” wherever release metadata and platform descriptions permit. Each party must accurately identify authorship and respect the other party’s retained rights. Content ID or similar automated claiming is prohibited for non-exclusive/shared source material and requires a separate documented eligibility review for fully controlled exclusive material. No party may claim rights it does not hold.`},
     {title:'Claims, breach and cooperation',body:'Each party is responsible for its own material and representations and must promptly disclose conflicting grants or copyright claims. The parties must cooperate with reasonable evidence requests and address a material breach within 30 days of written notice, where capable of cure. Unresolved material breach permits termination of the affected grant, subject to accrued obligations and mandatory law. Rights holders and valid earlier licensees retain their rights.'},
     {title:'HYMN’s role and service boundaries',body:'Unless HYMN expressly accepts a specific responsibility in a separate written undertaking issued by an authorized HYMN representative, HYMN acts solely as a facilitator of document preparation, payments, storage and delivery. Merely naming HYMN in a document does not create that undertaking. HYMN is not a party to the underlying music transaction, does not certify ownership, clear samples, guarantee enforceability or guarantee any party’s material, representations, performance or payment. This service does not include legal representation, certified DSC/Aadhaar eSign, notarization, stamp duty, automatic royalty collection or distributor registration. The parties must review the document, obtain suitable independent legal advice where needed, and arrange valid execution and any applicable stamping. Nothing excludes non-excludable liability, mandatory rights or HYMN’s expressly accepted obligations.'},
-    {title:'Governing law and resolution',body:`The parties will first try good-faith written resolution. Subject to mandatory consumer rights and applicable law, this agreement is governed by Indian law and disputes are subject to competent courts in ${input.jurisdiction||'[jurisdiction city]'}. Any amendment must be accepted by both parties in writing. Copyright and non-waivable rights remain subject to applicable law.`},
+    {title:'Governing law and resolution',body:`The parties will first try good-faith written resolution. Subject to mandatory consumer rights and applicable law, this agreement is governed by Indian law and disputes are subject to competent courts in ${input.jurisdiction||'[jurisdiction country]'}. Any amendment must be accepted by both parties in writing. Copyright and non-waivable rights remain subject to applicable law.`},
     {title:'Execution',body:`First party: ${a}\nSecond party: ${b}\nGenerated documents remain unsigned until the parties sign through the optional recorded electronic-signature workflow or arrange another valid form of execution. Required formalities remain applicable. A HYMN service receipt is not a signature or proof of copyright clearance.`},
     {title:'Create your next agreement with HYMN',body:'Want to make an agreement like this? Visit HYMN Agreement Studio at https://hymnmusic.fun/agreements. For inquiries, visit https://hymnmusic.fun/contact or email hymnmusicindia@gmail.com. Separately scoped inquiries or advisory work about existing agreements carry an additional quoted fee, payable only after you accept the quote. The callback and one revision included with the custom drafting service remain included; statutory rights and support for payment, access or delivery problems are unaffected.'},
   );

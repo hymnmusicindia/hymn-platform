@@ -5,6 +5,8 @@ import { buildStudioAgreement, type AgreementInput } from '@/lib/agreement-studi
 import type { AgreementField } from '@/lib/agreement-fields';
 import { AgreementDocumentPreview } from './agreement-document-preview';
 import { AgreementAiFields } from './agreement-ai-fields';
+import { AgreementHelp } from './agreement-help';
+import { agreementCountries } from '@/lib/agreement-countries';
 import s from './agreement-inline-document.module.css';
 
 const fields = [
@@ -23,12 +25,12 @@ const fields = [
   { key: 'compositionShareA', label: 'First party composition share (%)', type: 'number', marker: 37.12345, min: 0, max: 100, step: '0.01' },
   { key: 'masterShareA', label: 'First party master ownership (%)', type: 'number', marker: 43.12345, min: 0, max: 100, step: '0.01' },
   { key: 'credit', label: 'Agreed credit', hint: 'Produced by…', min: 2 },
-  { key: 'jurisdiction', label: 'Jurisdiction city', min: 2 },
+  { key: 'jurisdiction', label: 'Jurisdiction country', min: 2 },
   { key: 'sourceDetails', label: 'Source, licence reference & usage restrictions', area: true, min: 10, max: 3000 },
 ] satisfies Array<{ key: keyof AgreementInput; label: string; hint?: string; type?: string; area?: boolean; marker?: number; min?: number; max?: number; step?: string }>;
 
 export function AgreementInlineDocument({input,onChange,evidence,children}:{input:Partial<AgreementInput>;onChange:(patch:Partial<Omit<AgreementInput,'plan'|'template'>>)=>void;evidence:Array<{id:string;filename:string}>;children?:ReactNode}) {
-  const [signatureTools,setSignatureTools] = useState(false);
+  const [signatureTools,setSignatureTools] = useState(true);
   const [attempted,setAttempted] = useState(false);
   const activeFields = fields.filter(field => field.key !== 'sourceDetails' || input.source === 'licensed');
   const marked = { ...input };
@@ -56,10 +58,10 @@ export function AgreementInlineDocument({input,onChange,evidence,children}:{inpu
       if (used.has(field.key)) return <span key={index} className={!String(value??'').trim()?s.unfilled:undefined}>{String(value??'').trim()||`[${field.label}]`}</span>;
       used.add(field.key);
       const isEmpty = !String(value??'').trim();
-      const control = { id:`agreement-${field.key}`,name:field.key,'aria-label':field.label,required:true,value:String(value??''),onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>onChange({[field.key]:'type' in field&&field.type==='number'?(event.target.value===''?undefined:Number(event.target.value)):event.target.value}),maxLength:'type' in field&&field.type==='number'?undefined:field.max||160,minLength:'type' in field&&field.type==='number'?undefined:field.min };
+      const control = { id:`agreement-${field.key}`,name:field.key,'aria-label':field.label,required:true,value:String(value??''),onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>)=>onChange({[field.key]:'type' in field&&field.type==='number'?(event.target.value===''?undefined:Number(event.target.value)):event.target.value}),maxLength:'type' in field&&field.type==='number'?undefined:field.max||160,minLength:'type' in field&&field.type==='number'?undefined:field.min };
       return <label key={index} className={s.field} data-empty={isEmpty} data-wide={'area' in field&&field.area}>
-        <span>{field.label}<small>Mandatory</small></span>
-        {'area' in field&&field.area?<textarea {...control} rows={2} placeholder={'hint' in field?field.hint:'Enter '+field.label.toLowerCase()}/>:<input {...control} type={'type' in field?field.type:'text'} min={'type' in field&&field.type==='number'?field.min:undefined} max={'type' in field&&field.type==='number'?field.max:undefined} step={'step' in field?field.step:undefined} placeholder={'hint' in field?field.hint:'Enter '+field.label.toLowerCase()}/>}
+        <span>{field.label}<small>Mandatory</small><AgreementHelp topic={field.key}/></span>
+        {field.key==='jurisdiction'?<select id={control.id} name="jurisdiction" aria-label="Jurisdiction country" required value={String(value??'')} onChange={event=>onChange({jurisdiction:event.target.value,jurisdictionCountryCode:agreementCountries.find(country=>country.name===event.target.value)?.code})}><option value="">Choose country</option><optgroup label="Frequently selected">{agreementCountries.filter(country=>['IN','PK'].includes(country.code)).map(country=><option key={country.code} value={country.name}>{country.name}</option>)}</optgroup><optgroup label="All countries">{agreementCountries.filter(country=>!['IN','PK'].includes(country.code)).map(country=><option key={country.code} value={country.name}>{country.name}</option>)}</optgroup></select>:'area' in field&&field.area?<textarea {...control} rows={2} placeholder={'hint' in field?field.hint:'Enter '+field.label.toLowerCase()}/>:<input {...control} type={'type' in field?field.type:'text'} min={'type' in field&&field.type==='number'?field.min:undefined} max={'type' in field&&field.type==='number'?field.max:undefined} step={'step' in field?field.step:undefined} placeholder={'hint' in field?field.hint:'Enter '+field.label.toLowerCase()}/>}
       </label>;
     })}</div>;
   }
@@ -70,11 +72,11 @@ export function AgreementInlineDocument({input,onChange,evidence,children}:{inpu
     target?.scrollIntoView({behavior:'smooth',block:'center'}); target?.focus({preventScroll:true});
   }
   return <section className={s.editor} aria-label="Edit your agreement" data-attempted={attempted}>
-    <div className={s.editorHeader}><div><span className={s.eyebrow}>YOUR LIVE AGREEMENT</span><h2>Make it yours. Right here.</h2><p>Edit the highlighted spaces in your document. Fields marked Mandatory must be completed.</p></div><button type="button" aria-pressed={signatureTools} onClick={()=>setSignatureTools(value=>!value)}>Signature layout</button></div>
+    <div className={s.editorHeader}><div><span className={s.eyebrow}>YOUR LIVE AGREEMENT</span><h2>Make it yours. Right here.</h2><p>Type on the underlined spaces. Mandatory fields must be completed.</p></div><button type="button" aria-pressed={signatureTools} onClick={()=>setSignatureTools(value=>!value)}>{signatureTools?'Hide signing fields':'Add signing fields'}</button></div>
     <div className={s.progress}><span>{missing.length?`${missing.length} mandatory details to fill`:'Document details filled · review before payment'}</span><button type="button" onClick={focusMissing}>{missing.length?'Go to next blank':'Check required details'} →</button></div>
     <div className={s.documentScroll} data-document-scroll>
-      <AgreementDocumentPreview document={document} reference="EDITABLE DRAFT · UNSIGNED" clauseBodies={clauseBodies} clauseExtras={{
-        'Licence grant and scope':<label className={s.selectField}><span>Rights offered <small>Mandatory</small></span><select name="licence" aria-label="Rights offered" value={input.licence} onChange={event=>onChange({licence:event.target.value as AgreementInput['licence']})}><option value="non-exclusive">Non-exclusive licence</option><option value="exclusive" disabled={input.source!=='original'}>Exclusive · controlled original material</option></select>{input.source!=='original'&&<small>AI and third-party source material require a non-exclusive licence.</small>}</label>,
+      <AgreementDocumentPreview document={document} earlySignature onPreviewMark={mark=>{if(!input.partyA?.trim())onChange({partyA:mark.name})}} reference="EDITABLE DRAFT · UNSIGNED" clauseBodies={clauseBodies} clauseExtras={{
+        'Licence grant and scope':<label className={s.selectField}><span>Rights offered <small>Mandatory</small><AgreementHelp topic="licence"/></span><select name="licence" aria-label="Rights offered" value={input.licence} onChange={event=>onChange({licence:event.target.value as AgreementInput['licence']})}><option value="non-exclusive">Non-exclusive licence</option><option value="exclusive" disabled={input.source!=='original'}>Exclusive · controlled original material</option></select>{input.source!=='original'&&<small>AI and third-party source material require a non-exclusive licence.</small>}</label>,
         'AI content disclosure, evidence and approval limitations':<div className={s.evidenceFields}><AgreementAiFields input={input} onChange={onChange}/></div>,
       }} onFieldsChange={signatureTools?(signingFields:AgreementField[])=>onChange({signingFields}):undefined} previewSignatures parties={[{party:'A',name:input.partyA||'First party',email:input.partyAEmail},{party:'B',name:input.partyB||'Second party',email:input.partyBEmail}]} evidence={evidence}/>
       {children}
