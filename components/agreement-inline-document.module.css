@@ -1,0 +1,27 @@
+.editor{min-width:0;border:1px solid var(--border);border-radius:16px;background:var(--bg-soft);overflow:hidden;color:var(--text)}
+.editorHeader{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 26px 16px;background:var(--card)}
+.eyebrow{font-size:10px;letter-spacing:.14em;color:var(--text-muted)}
+.editorHeader h2{font-size:23px;font-weight:600;letter-spacing:-.04em;margin:7px 0}
+.editorHeader p{font-size:12px;line-height:1.7;color:var(--text-muted);margin:0;max-width:65ch}
+.editorHeader button,.progress button{font-size:12px;white-space:nowrap;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)}
+.editorHeader button[aria-pressed=true]{border-color:var(--accent);background:var(--bg-soft)}
+.progress{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 26px;border-block:1px solid var(--border);font-size:11px;color:var(--text-muted);background:var(--card)}
+.progress button{border:0;background:transparent;color:var(--text);padding:6px 0}
+.documentScroll{height:72svh;min-height:420px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:24px;scroll-padding-block:24px}
+.prose{font-size:13px;line-height:2.2;color:inherit;overflow-wrap:anywhere;white-space:pre-line}
+.prose .field{display:inline-flex;vertical-align:middle;flex-direction:column;gap:4px;margin:7px 4px;min-width:180px;max-width:100%;width:230px;padding:8px 10px;border:1px solid #a8b8cf;border-radius:7px;background:color-mix(in srgb,#9bbcff 9%,var(--card));line-height:1.4;white-space:normal;transition:border-color .15s,box-shadow .15s}
+.field[data-wide=true]{width:100%;margin-inline:0}
+.field[data-empty=true]{border-style:dashed;background:color-mix(in srgb,#c6a368 10%,var(--card))}
+.field>span,.selectField>span{display:flex;justify-content:space-between;gap:9px;font-size:10px;font-family:inherit;color:var(--text-muted)}
+.field small,.selectField small{font-size:8px;font-weight:500;color:var(--text-muted)}
+.field input,.field textarea{display:block!important;min-width:0;width:100%;font:inherit;font-size:13px!important;line-height:1.5;color:var(--text)!important;background:transparent!important;border:0!important;border-radius:0;padding:1px 0!important;box-shadow:none!important;outline:none;resize:vertical;margin:0!important}
+.field input::placeholder,.field textarea::placeholder{color:var(--text-muted);opacity:.8}
+.field:focus-within{border-color:var(--accent);border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent);background:var(--card)}
+.editor[data-attempted=true] .field:has(:invalid){border-color:#ba6b42}
+.unfilled{color:var(--text-muted);text-decoration:underline dotted;text-underline-offset:4px}
+.selectField{display:grid;gap:8px;margin-top:15px;padding:14px;background:var(--bg-soft);border:1px solid var(--border);border-radius:8px;font-size:12px}
+.selectField select{width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);font:inherit}
+.evidenceFields{margin-top:20px;padding:18px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft)}
+.editor button:focus-visible,.selectField select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:760px){.editorHeader{padding:16px;align-items:flex-start;gap:10px}.editorHeader h2{font-size:21px}.editorHeader p{font-size:11px}.editorHeader button{font-size:10px;white-space:normal;padding:8px;min-height:44px}.progress{padding:10px 16px;font-size:10px}.progress button{font-size:10px;min-height:44px}.documentScroll{padding:10px;height:65svh;min-height:340px}.prose .field{width:100%;margin-inline:0}.prose{font-size:12px}.evidenceFields{padding:12px}}
+@media(prefers-reduced-motion:reduce){.prose .field{transition:none}}
