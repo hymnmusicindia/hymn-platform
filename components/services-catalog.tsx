@@ -21,7 +21,7 @@ function serviceOptions(singleReleasePrice: number) {
       price: `₹${singleReleasePrice}`, priceLabel: 'Single releases from', priceNote: 'Base fee per single. Optional extras separate.',
       href: '/distribution/start', cta: 'Start my release',
       details: 'Upload your audio, artwork and credits, review the final bill and submit for quality checks. Active subscription coverage and any eligible first-release offer are checked at submission. Plans are also available for artists releasing regularly.',
-      note: 'Rights, QC and store acceptance apply. HYMN adds zero royalty commission; the distribution partner’s share still applies. Store approval and release timing are not guaranteed.',
+      note: 'Rights, QC and store acceptance apply. HYMN’s lifetime royalty share is 10% one-time, 5% Half-Yearly, or 0% Yearly / Yearly+; the distribution partner’s share still applies. Store approval and release timing are not guaranteed.',
     },
     {
       id: 'mixing', name: 'Mixing & mastering', Icon: Headphones, goals: ['create'],

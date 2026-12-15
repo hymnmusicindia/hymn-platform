@@ -29,6 +29,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState, useTransition } from "
 import { ReleaseCorrectionNotice, ReleaseRightsEvidence } from "./release-rights-evidence";
 import { ReleaseSubmissionHistory } from "@/components/release-submission-history";
 import { adminReleaseStatusLabel, effectiveReleaseStatus, releaseUpcLabel } from "@/lib/release-status-presentation";
+import { getReleaseRoyaltyCommissionPercent } from "@/lib/distribution-plans";
 import { CheckCircle2, Clock3, CreditCard, RotateCcw, Search, X, XCircle } from "lucide-react";
 import { AdminContentManager } from "@/components/admin-content-manager";
 import { AdminReviewManager } from "@/components/admin-review-manager";
@@ -253,8 +254,6 @@ function AdminEarningsEntry({ users, releases }: { users: User[]; releases: Rele
   const [selectedReleaseId, setSelectedReleaseId] = useState("");
   const [grossEarning, setGrossEarning] = useState("");
   const [distributorDeduction, setDistributorDeduction] = useState("");
-  const [hymnCommission, setHymnCommission] = useState("");
-  const [artistNetPayable, setArtistNetPayable] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [statementFile, setStatementFile] = useState<File | null>(null);
   const [importPreview, setImportPreview] = useState<{ matched: unknown[]; unmatched: unknown[] } | null>(null);
@@ -266,7 +265,10 @@ function AdminEarningsEntry({ users, releases }: { users: User[]; releases: Rele
   }, [releases, selectedUserId]);
 
   const selectedRelease = filteredReleases.find((release) => String(release.id) === selectedReleaseId) ?? null;
-  const suggestedNet = Math.max(0, (Number(grossEarning) || 0) - (Number(distributorDeduction) || 0) - (Number(hymnCommission) || 0));
+  const royaltyCommissionPercent = selectedRelease ? getReleaseRoyaltyCommissionPercent(selectedRelease.metadata, selectedRelease.distributionPlan) : 0;
+  const royaltyBase = Math.max(0, (Number(grossEarning) || 0) - (Number(distributorDeduction) || 0));
+  const hymnCommission = Math.round(royaltyBase * royaltyCommissionPercent) / 100;
+  const artistNetPayable = Math.max(0, royaltyBase - hymnCommission);
   const years = Array.from({ length: 8 }, (_, index) => new Date().getFullYear() - index);
 
   function handleUserChange(value: string) {
@@ -310,8 +312,6 @@ function AdminEarningsEntry({ users, releases }: { users: User[]; releases: Rele
       form.reset();
       setGrossEarning("");
       setDistributorDeduction("");
-      setHymnCommission("");
-      setArtistNetPayable("");
     });
   }
 
@@ -360,7 +360,7 @@ function AdminEarningsEntry({ users, releases }: { users: User[]; releases: Rele
           <form onSubmit={submit} className="rounded-[1.5rem] border p-5" style={{ borderColor: "var(--border)", background: "var(--bg-soft)" }}>
             <div className="mb-5 rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
               <p className="font-semibold" style={{ color: "var(--text)" }}>{adminReleaseTitle(selectedRelease)}</p>
-              <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>Release earning data will be connected to User #{selectedRelease.userId} and Release #{selectedRelease.id}.</p>
+              <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>Release #{selectedRelease.id} uses a {royaltyCommissionPercent}% HYMN lifetime royalty share based on its saved distribution plan.</p>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-3">
@@ -370,8 +370,8 @@ function AdminEarningsEntry({ users, releases }: { users: User[]; releases: Rele
               <label className="grid gap-2 text-sm" style={{ color: "var(--text-muted)" }}>Territory<input name="territory" className="field" placeholder="India, Worldwide, US" /></label>
               <label className="grid gap-2 text-sm" style={{ color: "var(--text-muted)" }}>Gross earning<input type="number" min="0" step="0.01" required className="field" value={grossEarning} onChange={(event) => setGrossEarning(event.target.value)} /></label>
               <label className="grid gap-2 text-sm" style={{ color: "var(--text-muted)" }}>Distributor deduction<input type="number" min="0" step="0.01" className="field" value={distributorDeduction} onChange={(event) => setDistributorDeduction(event.target.value)} /></label>
-              <label className="grid gap-2 text-sm" style={{ color: "var(--text-muted)" }}>HYMN commission<input type="number" min="0" step="0.01" className="field" value={hymnCommission} onChange={(event) => setHymnCommission(event.target.value)} /></label>
-              <label className="grid gap-2 text-sm" style={{ color: "var(--text-muted)" }}>Artist net payable<input type="number" min="0" step="0.01" required className="field" value={artistNetPayable} onChange={(event) => setArtistNetPayable(event.target.value)} placeholder={String(suggestedNet || "")} /></label>
+              <label className="grid gap-2 text-sm" style={{ color: "var(--text-muted)" }}>HYMN royalty share ({royaltyCommissionPercent}%)<input type="number" min="0" step="0.01" readOnly className="field" value={hymnCommission.toFixed(2)} /></label>
+              <label className="grid gap-2 text-sm" style={{ color: "var(--text-muted)" }}>Artist net payable<input type="number" min="0" step="0.01" required readOnly className="field" value={artistNetPayable.toFixed(2)} /></label>
               <label className="grid gap-2 text-sm" style={{ color: "var(--text-muted)" }}>Streams / downloads<input name="streamsDownloads" type="number" min="0" step="1" className="field" placeholder="Optional" /></label>
             </div>
 
@@ -382,8 +382,8 @@ function AdminEarningsEntry({ users, releases }: { users: User[]; releases: Rele
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
               <div>
-                <p className="text-sm" style={{ color: "var(--text-muted)" }}>Suggested net after deductions</p>
-                <p className="mt-1 text-2xl font-semibold" style={{ color: "var(--text)" }}>{formatMoney(suggestedNet)}</p>
+                <p className="text-sm" style={{ color: "var(--text-muted)" }}>Artist payable after partner deductions and HYMN share</p>
+                <p className="mt-1 text-2xl font-semibold" style={{ color: "var(--text)" }}>{formatMoney(artistNetPayable)}</p>
               </div>
               <button type="submit" disabled={isPending} className="btn-primary pressable">{isPending ? "Saving..." : "Save earnings entry"}</button>
             </div>

@@ -15,6 +15,7 @@ import { INCOME_MINIMUM_INR, WALLET_SOURCES, walletIncomeBalances } from "@/lib/
 import { assertStudioPayoutClear } from "@/lib/studio-payout-guard";
 import { assertBeatPayoutClear } from "@/lib/beat-payout-guard";
 import { getIncomeSummary } from "@/lib/income-summary";
+import { calculateRoyaltyCommission, royaltyCommissionPercentFromReleaseMetadata } from "@/lib/royalty-commission";
 
 const PAYOUT_SERVICE_FEE_RATE = PAYOUT_CONFIG.payoutServiceFeePercent / 100;
 
@@ -36,7 +37,7 @@ export type PayoutSummary = {
   currentQuarterPending: number;
   carryForwardBalance: number;
   quarter: { quarter: number; year: number; status: string; startDate: string; endDate: string; payoutRequestsOpen: boolean };
-  monthlyBreakdown: Array<{ id: number; month: string; release: string; track: string; platform: string; upc: string; isrc: string; grossRevenue: number; artistPool: number; sharePercent: number; myEarnings: number; heldAmount: number; paidAmount: number; status: string }>;
+  monthlyBreakdown: Array<{ id: number; month: string; release: string; track: string; platform: string; upc: string; isrc: string; grossRevenue: number; artistPool: number; sharePercent: number; hymnCommissionAmount: number; myEarnings: number; heldAmount: number; paidAmount: number; status: string }>;
   reports: Array<{ id: number; type: string; month: number | null; quarter: number | null; year: number; fileName: string; status: string; generatedAt: string }>;
   nextPayoutStatus: string;
   minimumPayoutAmount: number;
@@ -221,18 +222,17 @@ export async function getPayoutSummary(userId: number): Promise<PayoutSummary> {
   if (!usesPostgresPrisma()) return emptySummary();
 
   const currentQuarter = getCurrentQuarter();
-  const [lineItems, requests, splitEarnings, carryForward, period, reports, credential] = await Promise.all([
-    (prisma as any).royaltyLineItem.findMany({
-      where: { userId },
-      include: { release: true, track: true },
-      orderBy: { statementMonth: "asc" }
+  const [royaltyAllocations, requests, carryForward, period, reports, credential] = await Promise.all([
+    (prisma as any).royaltyAllocation.findMany({
+      where: { userId, lineItem: { OR: [{ statement: null }, { statement: { rolledBackAt: null } }] } },
+      include: { lineItem: { include: { release: true, track: true } } },
+      orderBy: { createdAt: "asc" }
     }),
     (prisma as any).payoutRequest.findMany({
       where: { userId },
       include: { events: { orderBy: { createdAt: "asc" } } },
       orderBy: { requestedAt: "desc" }
     }),
-    (prisma as any).splitEarningLineItem.findMany({ where: { recipientUserId: userId }, include: { release: true, track: true, royaltyLineItem: true }, orderBy: { createdAt: "desc" } }),
     (prisma as any).quarterCarryForward.findFirst({ where: { userId, toYear: currentQuarter.year, toQuarter: currentQuarter.quarter }, orderBy: { createdAt: "desc" } }),
     (prisma as any).payoutPeriod.findFirst({ where: { type: "quarterly", year: currentQuarter.year, quarter: currentQuarter.quarter } }),
     (prisma as any).payoutReport.findMany({ where: { userId }, orderBy: { generatedAt: "desc" }, take: 30 }),
@@ -249,80 +249,79 @@ export async function getPayoutSummary(userId: number): Promise<PayoutSummary> {
   const totalEarnings = distributionIncome.earned;
   const paidTillDate = paidRequests.filter((request: PayoutSummary["payoutHistory"][number]) => requests.find((row:any) => row.id === request.id)?.sourceType === "artist_royalty").reduce((sum:number,request:PayoutSummary["payoutHistory"][number])=>sum+request.netPayout,0);
   const currentKey = monthKey(new Date());
-  const currentMonthEarnings = money(lineItems
-    .filter((item: any) => monthKey(item.statementMonth) === currentKey)
-    .reduce((sum: number, item: any) => sum + toNumber(item.netRevenue), 0));
-  const currentMonthSplitRows = splitEarnings.filter((item: any) => monthKey(item.royaltyLineItem.statementMonth) === currentKey);
-  const currentMonthSplitEarnings = money(currentMonthSplitRows.reduce((sum: number, item: any) => sum + toNumber(item.netShareAmount), 0));
-  const currentMonthHeldAmount = money(currentMonthSplitRows.filter((item: any) => ["held", "pending_payout_details"].includes(item.status)).reduce((sum: number, item: any) => sum + toNumber(item.netShareAmount), 0));
+  const currentMonthRows = royaltyAllocations.filter((item: any) => monthKey(item.lineItem.statementMonth) === currentKey);
+  const allocationEarnings = (item: any) => toNumber(item.allocatedAmount) + toNumber(item.heldAmount);
+  const currentMonthEarnings = money(currentMonthRows.reduce((sum: number, item: any) => sum + allocationEarnings(item), 0));
+  const currentMonthSplitEarnings = currentMonthEarnings;
+  const currentMonthHeldAmount = money(currentMonthRows.reduce((sum: number, item: any) => sum + toNumber(item.heldAmount), 0));
   const distributionRequests = requests.filter((item: any) => item.sourceType === "artist_royalty");
   const currentMonthPaidAmount = money(distributionRequests.filter((item: any) => item.status === "PAID" && item.paidAt && monthKey(item.paidAt) === currentKey).reduce((sum: number, item: any) => sum + toNumber(item.netAmount), 0));
-  const quarterRows = splitEarnings.filter((item: any) => item.royaltyLineItem.statementMonth >= currentQuarter.start && item.royaltyLineItem.statementMonth <= currentQuarter.end);
-  const currentQuarterEarnings = money(quarterRows.reduce((sum: number, item: any) => sum + toNumber(item.netShareAmount), 0));
-  const currentQuarterHeld = money(quarterRows.filter((item: any) => ["held", "pending_payout_details"].includes(item.status)).reduce((sum: number, item: any) => sum + toNumber(item.netShareAmount), 0));
+  const quarterRows = royaltyAllocations.filter((item: any) => item.lineItem.statementMonth >= currentQuarter.start && item.lineItem.statementMonth <= currentQuarter.end);
+  const currentQuarterEarnings = money(quarterRows.reduce((sum: number, item: any) => sum + allocationEarnings(item), 0));
+  const currentQuarterHeld = money(quarterRows.reduce((sum: number, item: any) => sum + toNumber(item.heldAmount), 0));
   const currentQuarterRequests = distributionRequests.filter((item: any) => item.requestedAt >= currentQuarter.start && item.requestedAt <= currentQuarter.end);
   const currentQuarterPaid = money(currentQuarterRequests.filter((item: any) => item.status === "PAID").reduce((sum: number, item: any) => sum + toNumber(item.netAmount), 0));
   const currentQuarterPending = money(currentQuarterRequests.filter((item: any) => ["REQUESTED", "UNDER_REVIEW", "APPROVED", "PROCESSING"].includes(item.status)).reduce((sum: number, item: any) => sum + toNumber(item.amount), 0));
   const payoutRequestsOpen = process.env.ALLOW_PAYOUT_REQUESTS_DURING_OPEN_QUARTER === "true" || Boolean(carryForward);
-  const monthlyBreakdown = splitEarnings.map((item: any) => ({ id: item.id, month: monthLabel(item.royaltyLineItem.statementMonth), release: item.release?.title ?? "Release", track: item.track?.title ?? "Release level", platform: item.royaltyLineItem.platform, upc: item.royaltyLineItem.upc ?? "-", isrc: item.royaltyLineItem.isrc ?? "-", grossRevenue: toNumber(item.royaltyLineItem.grossRevenue), artistPool: toNumber(item.royaltyLineItem.netRevenue), sharePercent: toNumber(item.sharePercent), myEarnings: toNumber(item.netShareAmount), heldAmount: ["held", "pending_payout_details"].includes(item.status) ? toNumber(item.netShareAmount) : 0, paidAmount: 0, status: item.status }));
+  const monthlyBreakdown = royaltyAllocations.map((item: any) => ({ id: item.id, month: monthLabel(item.lineItem.statementMonth), release: item.lineItem.release?.title ?? "Release", track: item.lineItem.track?.title ?? "Release level", platform: item.lineItem.platform, upc: item.lineItem.upc ?? "-", isrc: item.lineItem.isrc ?? "-", grossRevenue: toNumber(item.grossAmount), artistPool: toNumber(item.lineItem.netRevenue), sharePercent: Number(item.lineItem.netRevenue) ? money(toNumber(item.grossAmount) / toNumber(item.lineItem.netRevenue) * 100) : 0, hymnCommissionAmount: toNumber(item.commissionAmount), myEarnings: allocationEarnings(item), heldAmount: toNumber(item.heldAmount), paidAmount: 0, status: toNumber(item.heldAmount) ? "held" : "available" }));
 
   const monthlyEarnings = aggregate(
-    lineItems,
-    (item: any) => monthKey(item.statementMonth),
+    royaltyAllocations,
+    (item: any) => monthKey(item.lineItem.statementMonth),
     (_key, item: any) => ({
-      month: monthLabel(item.statementMonth),
+      month: monthLabel(item.lineItem.statementMonth),
       grossEarnings: 0,
       hymnServiceFee: 0,
       netPayable: 0,
       payoutStatus: "Cleared"
     }),
     (target, item: any) => {
-      target.grossEarnings = money(toNumber(target.grossEarnings) + toNumber(item.grossRevenue));
-      target.hymnServiceFee = money(toNumber(target.hymnServiceFee) + toNumber(item.hymnServiceFee));
-      target.netPayable = money(toNumber(target.netPayable) + toNumber(item.netRevenue));
+      target.grossEarnings = money(toNumber(target.grossEarnings) + toNumber(item.grossAmount));
+      target.hymnServiceFee = money(toNumber(target.hymnServiceFee) + toNumber(item.commissionAmount));
+      target.netPayable = money(toNumber(target.netPayable) + allocationEarnings(item));
     }
   ) as PayoutSummary["monthlyEarnings"];
 
   const releaseBreakdown = aggregate(
-    lineItems,
-    (item: any) => String(item.releaseId ?? item.upc ?? "unassigned"),
+    royaltyAllocations,
+    (item: any) => String(item.lineItem.releaseId ?? item.lineItem.upc ?? "unassigned"),
     (_key, item: any) => ({
-      releaseTitle: item.release?.title ?? "Unassigned release",
-      upc: item.upc ?? item.release?.upc ?? "-",
+      releaseTitle: item.lineItem.release?.title ?? "Unassigned release",
+      upc: item.lineItem.upc ?? item.lineItem.release?.upc ?? "-",
       grossEarnings: 0,
       hymnFee: 0,
       netEarnings: 0,
       payoutStatus: "Cleared"
     }),
     (target, item: any) => {
-      target.grossEarnings = money(toNumber(target.grossEarnings) + toNumber(item.grossRevenue));
-      target.hymnFee = money(toNumber(target.hymnFee) + toNumber(item.hymnServiceFee));
-      target.netEarnings = money(toNumber(target.netEarnings) + toNumber(item.netRevenue));
+      target.grossEarnings = money(toNumber(target.grossEarnings) + toNumber(item.grossAmount));
+      target.hymnFee = money(toNumber(target.hymnFee) + toNumber(item.commissionAmount));
+      target.netEarnings = money(toNumber(target.netEarnings) + allocationEarnings(item));
     }
   ) as PayoutSummary["releaseBreakdown"];
 
   const trackBreakdown = aggregate(
-    lineItems,
-    (item: any) => String(item.trackId ?? item.isrc ?? "unassigned"),
+    royaltyAllocations,
+    (item: any) => String(item.lineItem.trackId ?? item.lineItem.isrc ?? "unassigned"),
     (_key, item: any) => ({
-      trackTitle: item.track?.title ?? "Unassigned track",
-      isrc: item.isrc ?? item.track?.isrc ?? "-",
+      trackTitle: item.lineItem.track?.title ?? "Unassigned track",
+      isrc: item.lineItem.isrc ?? item.lineItem.track?.isrc ?? "-",
       streamsDownloads: 0,
       netEarnings: 0
     }),
     (target, item: any) => {
-      const activity = (item.streams ?? 0) + (item.downloads ?? 0);
+      const activity = (item.lineItem.streams ?? 0) + (item.lineItem.downloads ?? 0);
       target.streamsDownloads = toNumber(target.streamsDownloads) + activity;
-      target.netEarnings = money(toNumber(target.netEarnings) + toNumber(item.netRevenue));
+      target.netEarnings = money(toNumber(target.netEarnings) + allocationEarnings(item));
     }
   ) as PayoutSummary["trackBreakdown"];
 
   const platformBreakdown = aggregate(
-    lineItems,
-    (item: any) => item.platform || "Other platforms",
+    royaltyAllocations,
+    (item: any) => item.lineItem.platform || "Other platforms",
     (key) => ({ platform: key, earnings: 0 }),
     (target, item: any) => {
-      target.earnings = money(toNumber(target.earnings) + toNumber(item.netRevenue));
+      target.earnings = money(toNumber(target.earnings) + allocationEarnings(item));
     }
   ) as PayoutSummary["platformBreakdown"];
 
@@ -366,8 +365,8 @@ export async function createAdminEarningsEntry(input: AdminEarningsEntryInput) {
   const platform = input.platform.trim();
   const grossEarning = money(Number(input.grossEarning));
   const distributorDeduction = money(Number(input.distributorDeduction) || 0);
-  const hymnCommission = money(Number(input.hymnCommission) || 0);
-  const artistNetPayable = money(Number(input.artistNetPayable));
+  let hymnCommission = 0;
+  let artistNetPayable = 0;
   const streamsDownloads = input.streamsDownloads === null || input.streamsDownloads === undefined || Number.isNaN(Number(input.streamsDownloads))
     ? null
     : Math.max(0, Math.floor(Number(input.streamsDownloads)));
@@ -378,14 +377,19 @@ export async function createAdminEarningsEntry(input: AdminEarningsEntryInput) {
   if (!Number.isInteger(statementYear) || statementYear < 2020 || statementYear > 2100) throw new Error("Select a valid statement year.");
   if (!platform) throw new Error("Platform/DSP is required.");
   if (!Number.isFinite(grossEarning) || grossEarning < 0) throw new Error("Gross earning must be 0 or higher.");
-  if (!Number.isFinite(artistNetPayable) || artistNetPayable < 0) throw new Error("Artist net payable must be 0 or higher.");
-  if (artistNetPayable > grossEarning) throw new Error("Artist net payable cannot exceed gross earning.");
+  if (!Number.isFinite(distributorDeduction) || distributorDeduction < 0 || distributorDeduction > grossEarning) throw new Error("Distributor deduction must be within the reported gross amount.");
 
   const release = await (prisma as any).release.findFirst({
     where: { id: releaseId, userId },
     include: { tracks: true, user: true }
   });
   if (!release) throw new Error("The selected release does not belong to the selected user.");
+
+  const royaltyBase = money(grossEarning - distributorDeduction);
+  const commissionPercent = royaltyCommissionPercentFromReleaseMetadata({ ...(release.metadata ?? {}), distributionPlan: release.distributionPlan });
+  const commission = calculateRoyaltyCommission(new Prisma.Decimal(royaltyBase), commissionPercent);
+  hymnCommission = money(commission.commissionAmount.toNumber());
+  artistNetPayable = money(commission.artistAmount.toNumber());
 
   const statementDate = new Date(Date.UTC(statementYear, statementMonth - 1, 1));
   const sourceKey = input.sourceReference?.trim() ? createHash("sha256").update(JSON.stringify({ source: input.sourceReference.trim(), releaseId, statementMonth, statementYear, platform, territory: input.territory?.trim() || null, grossEarning, distributorDeduction, hymnCommission, artistNetPayable })).digest("hex") : null;
@@ -404,8 +408,8 @@ export async function createAdminEarningsEntry(input: AdminEarningsEntryInput) {
         platform,
         territory: input.territory?.trim() || null,
         grossRevenue: grossEarning,
-        hymnServiceFee: hymnCommission,
-        netRevenue: artistNetPayable,
+        hymnServiceFee: 0,
+        netRevenue: royaltyBase,
         streams: streamsDownloads,
         downloads: null,
         statementMonth: statementDate,
@@ -415,6 +419,8 @@ export async function createAdminEarningsEntry(input: AdminEarningsEntryInput) {
         originalValues: input.originalValues as any,
         rawMetadata: {
           distributorDeduction,
+          hymnCommission,
+          hymnCommissionPercent: commissionPercent,
           sourceReference: input.sourceReference?.trim() || null,
           adminNote: input.adminNote?.trim() || null,
           enteredVia: "admin_earnings_entry"
@@ -423,30 +429,23 @@ export async function createAdminEarningsEntry(input: AdminEarningsEntryInput) {
     });
 
     const splitResult = await allocateSplitInTransaction(tx, lineItem.id);
-    if (!splitResult.applied) await tx.artistPayoutBalance.upsert({
-      where: { userId },
-      create: {
-        userId,
-        availableBalance: artistNetPayable,
-        pendingBalance: 0,
-        lifetimeEarnings: artistNetPayable,
-        lifetimePaid: 0,
-        lastUpdatedAt: new Date()
-      },
-      update: {
-        availableBalance: { increment: artistNetPayable },
-        lifetimeEarnings: { increment: artistNetPayable },
-        lastUpdatedAt: new Date()
-      }
-    });
+    if (!splitResult.applied) {
+      const allocation = await tx.royaltyAllocation.create({ data: { royaltyLineItemId: lineItem.id, userId, grossAmount: royaltyBase, commissionAmount: commission.commissionAmount, allocatedAmount: artistNetPayable, heldAmount: 0, currency: "INR", idempotencyKey: `manual-earnings:${lineItem.id}:allocation:${userId}` } });
+      const balance = await tx.artistPayoutBalance.upsert({
+        where: { userId },
+        create: { userId, availableBalance: artistNetPayable, pendingBalance: 0, lifetimeEarnings: artistNetPayable, lifetimePaid: 0, lastUpdatedAt: new Date() },
+        update: { availableBalance: { increment: artistNetPayable }, lifetimeEarnings: { increment: artistNetPayable }, lastUpdatedAt: new Date() }
+      });
+      await tx.walletTransaction.create({ data: { userId, type: "royalty_credit", amount: artistNetPayable, direction: "credit", idempotencyKey: `manual-earnings:${lineItem.id}:wallet:${userId}`, referenceType: "royalty_allocation", referenceId: String(allocation.id), balanceAfter: balance.availableBalance, availabilityStatus: "available", auditMetadata: { royaltyLineItemId: lineItem.id, hymnCommissionAmount: commission.commissionAmount.toString(), hymnCommissionPercent: commissionPercent } } });
+    }
 
     return { lineItem, splitResult };
   }, { timeout: 60000 });
   const monthlyPeriod = await ensurePayoutPeriod("monthly", statementYear, statementMonth);
   const splitRows = splitResult.applied && "earnings" in splitResult ? splitResult.earnings as any[] : [];
   await (prisma as any).payoutPeriod.update({ where: { id: monthlyPeriod.id }, data: {
-    totalGrossRevenue: { increment: grossEarning }, totalArtistPool: { increment: artistNetPayable },
-    totalSplitEarnings: { increment: splitRows.reduce((sum, row) => sum + toNumber(row.netShareAmount), 0) },
+    totalGrossRevenue: { increment: grossEarning }, totalArtistPool: { increment: royaltyBase },
+    totalSplitEarnings: { increment: splitResult.applied ? splitRows.reduce((sum, row) => sum + toNumber(row.netShareAmount), 0) : artistNetPayable },
     totalHeldAmount: { increment: splitRows.filter((row) => ["held", "pending_payout_details"].includes(row.status)).reduce((sum, row) => sum + toNumber(row.netShareAmount), 0) }
   } });
   await syncRoyaltyLineItemToSheet(created);

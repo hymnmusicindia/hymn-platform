@@ -1,6 +1,6 @@
-export const POLICY_VERSION = "2026-12-07";
-export const POLICY_UPDATED_LABEL = "December 7, 2026";
-export const DISTRIBUTION_POLICY_SUMMARY = "Distribution royalties are credited according to the applicable agreement and matched royalty statements, subject to contractual deductions, collaborator splits, adjustments and payout conditions. HYMN charges no additional royalty-percentage commission on distribution royalties.";
+export const POLICY_VERSION = "2026-12-16";
+export const POLICY_UPDATED_LABEL = "December 16, 2026";
+export const DISTRIBUTION_POLICY_SUMMARY = "HYMN's royalty share is fixed per release for its lifetime: 10% for a one-time release, 5% for a release submitted under a Half-Yearly plan, and 0% for Yearly or Yearly+ releases. The share is calculated on reported Net Royalty Revenue after the distribution partner's share and applicable contractual deductions, before collaborator splits. Each release keeps the rate recorded for its plan even if the account later changes plans. Existing releases use their recorded paid plan for future imported royalty reports; previously allocated or paid ledger entries are not recalculated. Balances remain subject to collaborator splits, adjustments, holds, and payout conditions.";
 
 export type PolicySection = { title: string; paragraphs: string[]; items?: string[] };
 export type PolicyDocument = { slug: string; title: string; summary: string; sections: PolicySection[] };
@@ -85,12 +85,12 @@ export const policyDocuments: PolicyDocument[] = [
   ]},
   { slug: "royalty-payout-policy", title: "Royalty & Payout Policy", summary: "How reported earnings enter the Royalty Ledger and become eligible for payout.", sections: [
     { title: "Reported revenue", paragraphs: ["HYMN reflects revenue only from imported distributor reports that pass validation and matching. Dashboard amounts are ledger records, not real-time estimates of streams that stores have not reported."] },
-    { title: "Balances and requests", paragraphs: ["Matched net revenue and accepted splits determine user balances. Availability can be affected by reporting delays, thresholds, payout verification, active requests, holds, corrections, refunds, disputes, fraud review, or unmatched statement rows."] },
+    { title: "Balances and requests", paragraphs: [DISTRIBUTION_POLICY_SUMMARY, "Matched net revenue after the release's HYMN royalty share and accepted collaborator splits determines user balances. Availability can be affected by reporting delays, thresholds, payout verification, active requests, holds, corrections, refunds, disputes, fraud review, or unmatched statement rows."] },
     { title: "Quarterly processing", paragraphs: ["HYMN can generate monthly and quarterly reports. Before a quarter is locked, unmatched rows are resolved or documented. Closing preserves totals, publishes eligible statements, records paid and held amounts, and carries forward unpaid available balances."] }
   ]},
   { slug: "revenue-split-policy", title: "Revenue Split Policy", summary: "How release owners invite recipients and how accepted percentages affect matched royalties.", sections: [
     { title: "Creating a split", paragraphs: ["A release owner sets explicit percentages and invites recipients through registered email or a time-limited join code. Contributor credits alone do not create financial entitlement."] },
-    { title: "Acceptance and calculation", paragraphs: ["A recipient must accept the invitation before the split is treated as active. HYMN applies the recorded split configuration to eligible matched royalty line items and preserves the resulting split-earning records."] },
+    { title: "Acceptance and calculation", paragraphs: ["A recipient must accept the invitation before the split is treated as active. HYMN applies the release's plan-based royalty share first, then the recorded split configuration to eligible matched royalty line items, and preserves the resulting split-earning records. The release rate remains fixed for its lifetime."] },
     { title: "Disputes and changes", paragraphs: ["Users must resolve ownership and percentage disputes between themselves and provide evidence when requested. HYMN may hold affected amounts during a dispute and does not retroactively invent or infer agreements."] }
   ]},
   { slug: "community-guidelines", title: "Community Guidelines", summary: "Standards for profiles, marketplace participation, support, and collaboration.", sections: [

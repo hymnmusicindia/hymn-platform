@@ -51,8 +51,9 @@ Integer basis points conserve 100% for equal thirds and other rounding cases.
 Existing earnings are never recalculated. If statements already exist, new Hub
 proposals must start in a future month. Pending proposals retain the existing owner
 payout path. Unverified recipients' allocated earnings stay held. The distribution
-partner's share and applicable adjustments are preserved; HYMN takes zero
-additional royalty commission.
+partner's share and applicable adjustments are preserved; HYMN's lifetime
+royalty share is fixed per release at 10% for one-time, 5% for Half-Yearly,
+and 0% for Yearly or Yearly+ plans, before the accepted collaborator split.
 
 ## Inbuilt KYC
 

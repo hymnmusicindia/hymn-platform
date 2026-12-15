@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { calculateRoyaltyCommission, royaltyCommissionPercentFromReleaseMetadata } from "@/lib/royalty-commission";
 
 export type MatchedRoyaltyImportRow = {
   releaseId: number; trackId?: number | null; userId: number; isrc?: string | null; upc?: string | null;
@@ -16,6 +17,8 @@ const six = (value: Prisma.Decimal) => value.toDecimalPlaces(6, Prisma.Decimal.R
 
 async function allocateLine(tx: Prisma.TransactionClient, input: { lineId: number; row: MatchedRoyaltyImportRow; currency: string; sourceKey: string }) {
   const net = decimal(input.row.netRevenue);
+  const release = input.row.releaseId ? await tx.release.findUnique({ where: { id: input.row.releaseId }, select: { metadata: true } }) : null;
+  const commissionPercent = royaltyCommissionPercentFromReleaseMetadata(release?.metadata);
   const split = net.isNegative() ? null : await tx.splitRecord.findFirst({ where: { releaseId: input.row.releaseId, trackId: input.row.trackId ?? null, status: { in: ["active", "pending_acceptance", "locked"] }, OR: [{ effectiveFromYear: null }, { effectiveFromYear: { lt: input.row.statementMonth.getUTCFullYear() } }, { effectiveFromYear: input.row.statementMonth.getUTCFullYear(), effectiveFromMonth: { lte: input.row.statementMonth.getUTCMonth() + 1 } }] }, include: { recipients: true }, orderBy: { createdAt: "desc" } });
   const recipients = split?.recipients.filter(row => row.payoutEligible && !["declined", "revoked"].includes(row.inviteStatus)) ?? [];
   if (split) {
@@ -27,14 +30,15 @@ async function allocateLine(tx: Prisma.TransactionClient, input: { lineId: numbe
   for (const [index, target] of targets.entries()) {
     const amount = index === targets.length - 1 ? net.sub(allocated) : six(net.mul(target.sharePercent).div(100));
     allocated = allocated.add(amount);
+    const { commissionAmount, artistAmount } = calculateRoyaltyCommission(amount, commissionPercent);
     const userId = target.recipientUserId ?? input.row.userId;
     const held = Boolean(split && (target.inviteStatus !== "accepted" || !target.recipientUserId));
     const existingBalance = await tx.artistPayoutBalance.findUnique({ where: { userId }, select: { currency: true } });
     if (existingBalance && existingBalance.currency !== input.currency) throw new Error(`Royalty currency ${input.currency} does not match the recipient balance currency ${existingBalance.currency}. Reconcile currency before importing.`);
-    const allocation = await tx.royaltyAllocation.create({ data: { royaltyLineItemId: input.lineId, userId, grossAmount: amount, commissionAmount: 0, allocatedAmount: held ? 0 : amount, heldAmount: held ? amount : 0, currency: input.currency, idempotencyKey: `${input.sourceKey}:allocation:${target.id}` } });
-    if (split) await tx.splitEarningLineItem.create({ data: { royaltyLineItemId: input.lineId, splitRecordId: split.id, recipientUserId: target.recipientUserId, recipientEmail: "recipientEmail" in target ? target.recipientEmail : null, recipientName: target.recipientName, recipientRole: "role" in target ? target.role : "owner", releaseId: input.row.releaseId, trackId: input.row.trackId ?? null, sharePercent: target.sharePercent, grossShareAmount: amount, netShareAmount: amount, currency: input.currency, status: held ? "held" : "available" } });
-    const balance = await tx.artistPayoutBalance.upsert({ where: { userId }, create: { userId, availableBalance: held ? 0 : amount, pendingBalance: held ? amount : 0, lifetimeEarnings: amount, currency: input.currency }, update: { ...(held ? { pendingBalance: { increment: amount } } : { availableBalance: { increment: amount } }), lifetimeEarnings: { increment: amount }, lastUpdatedAt: new Date() } });
-    await tx.walletTransaction.create({ data: { userId, type: amount.isNegative() ? "royalty_adjustment" : "royalty_credit", amount, currency: input.currency, direction: amount.isNegative() ? "debit" : "credit", referenceType: "royalty_allocation", referenceId: String(allocation.id), idempotencyKey: `${input.sourceKey}:wallet:${target.id}`, balanceAfter: held ? balance.pendingBalance : balance.availableBalance, availabilityStatus: held ? "held" : "available", auditMetadata: { royaltyLineItemId: input.lineId, splitRecordId: split?.id ?? null } } });
+    const allocation = await tx.royaltyAllocation.create({ data: { royaltyLineItemId: input.lineId, userId, grossAmount: amount, commissionAmount, allocatedAmount: held ? 0 : artistAmount, heldAmount: held ? artistAmount : 0, currency: input.currency, idempotencyKey: `${input.sourceKey}:allocation:${target.id}` } });
+    if (split) await tx.splitEarningLineItem.create({ data: { royaltyLineItemId: input.lineId, splitRecordId: split.id, recipientUserId: target.recipientUserId, recipientEmail: "recipientEmail" in target ? target.recipientEmail : null, recipientName: target.recipientName, recipientRole: "role" in target ? target.role : "owner", releaseId: input.row.releaseId, trackId: input.row.trackId ?? null, sharePercent: target.sharePercent, grossShareAmount: amount, netShareAmount: artistAmount, currency: input.currency, status: held ? "held" : "available" } });
+    const balance = await tx.artistPayoutBalance.upsert({ where: { userId }, create: { userId, availableBalance: held ? 0 : artistAmount, pendingBalance: held ? artistAmount : 0, lifetimeEarnings: artistAmount, currency: input.currency }, update: { ...(held ? { pendingBalance: { increment: artistAmount } } : { availableBalance: { increment: artistAmount } }), lifetimeEarnings: { increment: artistAmount }, lastUpdatedAt: new Date() } });
+    await tx.walletTransaction.create({ data: { userId, type: artistAmount.isNegative() ? "royalty_adjustment" : "royalty_credit", amount: artistAmount, currency: input.currency, direction: artistAmount.isNegative() ? "debit" : "credit", referenceType: "royalty_allocation", referenceId: String(allocation.id), idempotencyKey: `${input.sourceKey}:wallet:${target.id}`, balanceAfter: held ? balance.pendingBalance : balance.availableBalance, availabilityStatus: held ? "held" : "available", auditMetadata: { royaltyLineItemId: input.lineId, splitRecordId: split?.id ?? null, grossShareAmount: amount.toString(), hymnCommissionAmount: commissionAmount.toString(), hymnCommissionPercent: commissionPercent } } });
   }
   if (!allocated.equals(net)) throw new Error(`Royalty line ${input.lineId} was not fully allocated.`);
   if (split) await tx.splitRecord.update({ where: { id: split.id }, data: { status: "locked", lockedAt: split.lockedAt ?? new Date() } });

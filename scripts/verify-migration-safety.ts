@@ -91,6 +91,17 @@ assert.match(contentIdMigration, /ADD COLUMN IF NOT EXISTS "youtube_content_id_c
 assert.match(contentIdMigration, /CREATE TABLE IF NOT EXISTS "content_id_access"/);
 assert.match(contentIdMigration, /jsonb_typeof\("metadata"->'youtubeContentIdEnabled'\)/);
 assert.doesNotMatch(contentIdMigration, /^\s*(DROP|DELETE|TRUNCATE)\b/im, "Content ID migration must preserve existing schema objects and data.");
+const royaltyCommissionMigration = readFileSync(path.join(migrationDirectory, "20261216100000_distribution_royalty_commission", "migration.sql"), "utf8");
+assert.match(royaltyCommissionMigration, /distribution_orders/);
+assert.match(royaltyCommissionMigration, /subscription_release_usages/);
+assert.match(royaltyCommissionMigration, /subscription_payments/);
+assert.match(royaltyCommissionMigration, /quote_snapshot/);
+assert.match(royaltyCommissionMigration, /royaltyPlanSnapshot/);
+assert.match(royaltyCommissionMigration, /plan_snapshot/);
+assert.match(royaltyCommissionMigration, /royaltyCommissionPercent/);
+assert.match(royaltyCommissionMigration, /THEN 10/);
+assert.match(royaltyCommissionMigration, /THEN 5/);
+assert.doesNotMatch(royaltyCommissionMigration, /^\s*(DROP|DELETE|TRUNCATE)\b/im, "Royalty policy backfill must preserve existing release and ledger rows.");
 
 const deploymentGuide = readFileSync(path.join(root, "docs", "database-deployment.md"), "utf8");
 for (const requirement of ["backup", "migrate deploy", "rollback", "brand-new empty database", "restore"]) {

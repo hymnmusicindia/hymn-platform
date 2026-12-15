@@ -11,7 +11,8 @@ import { canonicalReleaseArtworkUrl } from "@/lib/release-media";
 import { resolvePrivateReleaseArtworkUrl } from '@/lib/release-asset-resolution';
 import type { Prisma } from "@prisma/client";
 import { redactDireNoteDiagnostic } from "@/lib/direnote";
-import { findDistributionPlan } from "@/lib/distribution-plans";
+import { findDistributionPlan, getDistributionRoyaltyCommissionPercent, normalizeDistributionPlan } from "@/lib/distribution-plans";
+import { royaltyCommissionPercentFromReleaseMetadata } from "@/lib/royalty-commission";
 import { saveReleaseTracks } from "@/lib/release-track-save";
 import { syncReleaseContributions, releaseSaveTransactionOptions } from "@/lib/release-contributor-sync";
 import { amendmentChanges } from './release-amendment-presentation';
@@ -1348,7 +1349,7 @@ export async function submitPaidDistributionRelease(input: {
           audioUrl: input.metadata.tracks[0]?.audioUrl || null,
           paymentStatus: "paid",
           releaseDate: input.metadata.releaseDate ? new Date(input.metadata.releaseDate) : new Date(),
-          metadata: { ...rest, paymentStatus: "paid", submittedAt: new Date().toISOString() } as any
+          metadata: { ...rest, paymentStatus: "paid", submittedAt: new Date().toISOString(), royaltyCommissionPercent: getDistributionRoyaltyCommissionPercent(input.metadata.distributionPlan), royaltyPlanSnapshot: normalizeDistributionPlan(input.metadata.distributionPlan), royaltyPaymentTypeSnapshot: input.metadata.paymentModel || "one_time" } as any
         },
         select: { id: true }
       });
@@ -1567,7 +1568,7 @@ export async function updatePaidDistributionRelease(input: {
             audioUrl: input.metadata.tracks[0]?.audioUrl || existingRelease.audioUrl || null,
             releaseDate: input.metadata.releaseDate ? new Date(input.metadata.releaseDate) : new Date(existingRelease.releaseDate),
             paymentStatus: "paid",
-            metadata: { ...(typeof saved.metadata === "object" && saved.metadata ? saved.metadata : {}), ...rest, ...(input.submissionKey ? { correctionSubmissionKey: input.submissionKey } : {}), ...(firstReleaseRedemption ? { promotionCode: "FIRST_RELEASE_FREE" } : {}), upcCode: saved.upc, submittedAt: new Date().toISOString() } as any,
+            metadata: { ...(typeof saved.metadata === "object" && saved.metadata ? saved.metadata : {}), ...rest, ...(input.submissionKey ? { correctionSubmissionKey: input.submissionKey } : {}), ...(firstReleaseRedemption ? { promotionCode: "FIRST_RELEASE_FREE" } : {}), upcCode: saved.upc, submittedAt: new Date().toISOString(), royaltyCommissionPercent: royaltyCommissionPercentFromReleaseMetadata(saved.metadata) } as any,
             lastEditedAt: new Date()
           },
           select: { id: true }
@@ -1628,6 +1629,7 @@ export async function updatePaidDistributionRelease(input: {
     release.paymentModel = input.metadata.paymentModel;
     release.paymentStatus = "paid";
     release.distributionPlan = input.metadata.distributionPlan;
+    release.metadata = { ...(release.metadata ?? {}), royaltyCommissionPercent: royaltyCommissionPercentFromReleaseMetadata({ ...(release.metadata ?? {}), distributionPlan: release.distributionPlan }), royaltyPlanSnapshot: normalizeDistributionPlan((release.metadata ?? {}).royaltyPlanSnapshot ?? release.distributionPlan), royaltyPaymentTypeSnapshot: (release.metadata ?? {}).royaltyPaymentTypeSnapshot ?? release.paymentModel };
     release.ownershipConfirmed = input.metadata.ownershipConfirmed;
     release.noUnauthorizedSamples = input.metadata.noUnauthorizedSamples;
     release.collaboratorsCredited = input.metadata.collaboratorsCredited;

@@ -16,6 +16,7 @@ import { prisma } from "@/lib/prisma";
 import { calculateFirstReleasePrice, FIRST_RELEASE_PROMOTION_CODE, redeemFirstRelease, releaseFirstReleaseReservation, reserveFirstRelease, trackFirstReleaseEvent } from "@/lib/first-release-promotion";
 import { recordGrowthEvent } from "@/lib/growth";
 import { attachReservedSubscriptionRelease, releaseReservedSubscriptionSlot, reserveSubscriptionReleaseSlot, subscriptionHasEntitlement, subscriptionHasReleaseAllowance } from "@/lib/subscription-billing";
+import { getDistributionRoyaltyCommissionPercent, normalizeDistributionPlan } from "@/lib/distribution-plans";
 import { distributionOrderPriceMatches } from "@/lib/distribution-order-price";
 import { resolvePrivateReleaseArtworkUrl } from "@/lib/release-asset-resolution";
 import { checkoutPlan } from "@/lib/distribution-checkout-plan";
@@ -362,6 +363,9 @@ export async function POST(request: Request) {
         paymentStatus: "paid" as const,
         autoQc: { status: "pending" },
         distributionPlan: parsed.metadata.plan,
+        royaltyPlanSnapshot: normalizeDistributionPlan(checkoutPlan(persistedOrder, parsed.metadata.plan)),
+        royaltyPaymentTypeSnapshot: parsed.metadata.paymentModel || "one_time",
+        royaltyCommissionPercent: getDistributionRoyaltyCommissionPercent(checkoutPlan(persistedOrder, parsed.metadata.plan)),
         ...(isFirstReleaseOffer ? { promotionCode: FIRST_RELEASE_PROMOTION_CODE, campaignAttribution: parsed.attribution ?? {} } : {}),
         tracks
       };

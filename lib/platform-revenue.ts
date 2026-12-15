@@ -15,11 +15,12 @@ export async function listPlatformRevenue(distribution: DistributionOrder[], ord
     for (const row of orders.filter(row => row.paymentStatus === "paid")) add({ id: `commerce:${row.id}`, channel: "Beat Store", date: row.createdAt, receipt: row.amount, hymn: null, currency: "INR", reference: row.razorpayPaymentId || row.razorpayOrderId, customer: row.buyerEmail || `User #${row.userId}`, evidence: "gateway" }, row.razorpayPaymentId);
     return entries;
   }
-  const [sales, studioPayments, studioEarnings, royalties, payoutFees] = await Promise.all([
+  const [sales, studioPayments, studioEarnings, royalties, royaltyCommissions, payoutFees] = await Promise.all([
     prisma.beatSale.findMany({ where: { status: "paid" }, select: { orderId: true, hymnCommissionAmount: true, refundedAmount: true, currency: true } }),
     prisma.studioPayment.findMany({ where: { capturedAt: { not: null } }, select: { id: true, orderId: true, amount: true, refundedAmount: true, currency: true, capturedAt: true, createdAt: true, razorpayPaymentId: true, razorpayOrderId: true } }),
     prisma.studioEarning.findMany({ where: { status: { notIn: ["REVERSED", "REFUNDED", "CANCELLED"] } }, select: { id: true, orderId: true, commissionAmount: true, reversedCommissionAmount: true, currency: true, createdAt: true } }),
     prisma.royaltyLineItem.findMany({ where: { hymnServiceFee: { not: 0 }, OR: [{ statementId: null }, { statement: { rolledBackAt: null } }] }, select: { id: true, hymnServiceFee: true, statementMonth: true, userId: true, statement: { select: { currency: true } }, allocations: { select: { currency: true }, take: 1 } } }),
+    prisma.royaltyAllocation.findMany({ where: { commissionAmount: { not: 0 }, lineItem: { OR: [{ statementId: null }, { statement: { rolledBackAt: null } }] } }, select: { id: true, commissionAmount: true, currency: true, userId: true, lineItem: { select: { statementMonth: true, statement: { select: { currency: true } } } } } }),
     prisma.payoutRequest.findMany({ where: { status: "PAID", serviceFee: { gt: 0 } }, select: { id: true, serviceFee: true, currency: true, paidAt: true, requestedAt: true, userId: true } })
   ]);
   for (const row of orders.filter(row => row.paymentStatus === "paid")) {
@@ -31,6 +32,7 @@ export async function listPlatformRevenue(distribution: DistributionOrder[], ord
   for (const row of studioPayments) add({ id: `studio-payment:${row.id}`, channel: "Studio", date: (row.capturedAt || row.createdAt).toISOString(), receipt: Number(row.amount.sub(row.refundedAmount)), hymn: studioEarnings.some(earning => earning.orderId === row.orderId && earning.currency === row.currency) ? 0 : null, currency: row.currency, reference: row.razorpayPaymentId || row.razorpayOrderId, customer: `Studio order #${row.orderId}`, evidence: "gateway" }, row.razorpayPaymentId);
   for (const row of studioEarnings) entries.push({ id: `studio-earning:${row.id}`, channel: "Studio", date: row.createdAt.toISOString(), receipt: 0, hymn: Number(row.commissionAmount.sub(row.reversedCommissionAmount)), currency: row.currency, reference: `Studio earning #${row.id}`, customer: `Studio order #${row.orderId}`, evidence: "ledger" });
   for (const row of royalties) entries.push({ id: `royalty-fee:${row.id}`, channel: "Royalty fees", date: row.statementMonth.toISOString(), receipt: 0, hymn: Number(row.hymnServiceFee), currency: row.statement?.currency || row.allocations[0]?.currency || "UNKNOWN", reference: `Royalty line #${row.id}`, customer: `User #${row.userId}`, evidence: "ledger" });
+  for (const row of royaltyCommissions) entries.push({ id: `royalty-plan-share:${row.id}`, channel: "Royalty fees", date: row.lineItem.statementMonth.toISOString(), receipt: 0, hymn: Number(row.commissionAmount), currency: row.lineItem.statement?.currency || row.currency || "UNKNOWN", reference: `Royalty allocation #${row.id}`, customer: `User #${row.userId}`, evidence: "ledger" });
   for (const row of payoutFees) entries.push({ id: `payout-fee:${row.id}`, channel: "Payout fees", date: (row.paidAt || row.requestedAt).toISOString(), receipt: 0, hymn: Number(row.serviceFee), currency: row.currency, reference: `Payout #${row.id}`, customer: `User #${row.userId}`, evidence: "ledger" });
   return entries.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }

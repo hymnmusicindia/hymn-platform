@@ -2,9 +2,9 @@ import { publicBusiness, publicServices } from "./public-business";
 import { distributionPlanCards } from "./distribution-plans";
 import { getTrackPricingQuote, UGC_ADDON_PRICE } from "./distribution-pricing";
 import { CONTENT_ID_REQUEST_FEE } from "./content-id-access";
-const publicRoyaltyTermsNotice = "HYMN adds zero royalty commission. Review the Distribution Terms and Royalty & Payout Policy for royalty calculations, contractual deductions and payout conditions. Applicable terms are presented for approval before submission.";
+const publicRoyaltyTermsNotice = "HYMN's lifetime royalty share is 10% on one-time releases, 5% on releases submitted with a Half-Yearly plan, and 0% on releases submitted with Yearly or Yearly+. The rate is fixed to each release; the distribution partner's share and contractual deductions remain separate. Review the Distribution Terms and Royalty & Payout Policy for the revenue base and payout conditions.";
 
-export const publicPricingNotes = `One-time distribution is priced per track, with bulk discounts. UGC platforms cost INR ${UGC_ADDON_PRICE} extra on one-time purchases when selected. YouTube Content ID access requests cost INR ${CONTENT_ID_REQUEST_FEE} when applicable and require eligibility and approval. Optional add-ons and extra Yearly+ artist slots may increase the total. Eligible first releases can receive the base-track discount; review the eligibility rules. Checkout confirms the final payable amount and terms before payment.`;
+export const publicPricingNotes = `One-time distribution is priced per track, with bulk discounts. HYMN's lifetime royalty share is 10% for one-time releases, 5% for Half-Yearly releases and 0% for Yearly and Yearly+ releases. UGC platforms cost INR ${UGC_ADDON_PRICE} extra on one-time purchases when selected. YouTube Content ID access requests cost INR ${CONTENT_ID_REQUEST_FEE} when applicable and require eligibility and approval. Optional add-ons and extra Yearly+ artist slots may increase the total. Eligible first releases can receive the base-track discount; review the eligibility rules. Checkout confirms the final payable amount and terms before payment.`;
 export const publicFaqs = [
   { question: "How can HYMN help me release my music?", answer: "HYMN helps independent artists license beats, work with mixing and mastering engineers, and submit finished music for distribution to streaming platforms. Choose the service your track needs." },
   { question: "How much does music distribution cost?", answer: `One-time distribution starts at INR ${getTrackPricingQuote(1).finalPrice} for one track. Subscription prices are listed on the public pricing page. Optional add-ons cost extra.` },
@@ -14,7 +14,7 @@ export const publicFaqs = [
 export const publicHomeFaqs = publicFaqs.filter(faq => faq.question !== "What should I know about royalties and payouts?");
 
 export function distributionPricing(trackCount = 1) {
-  return { currency: "INR", oneTime: getTrackPricingQuote(trackCount), plans: distributionPlanCards.map(plan => ({ key: plan.key, name: plan.title, price: plan.price, cadence: plan.cadence, artistLimit: plan.artistLimit })), notes: publicPricingNotes, royaltyTerms: publicRoyaltyTermsNotice };
+  return { currency: "INR", oneTime: getTrackPricingQuote(trackCount), plans: distributionPlanCards.map(plan => ({ key: plan.key, name: plan.title, price: plan.price, cadence: plan.cadence, artistLimit: plan.artistLimit, royaltyCommissionPercent: plan.royaltyCommissionPercent })), notes: publicPricingNotes, royaltyTerms: publicRoyaltyTermsNotice };
 }
 
 export function publicOffers(origin: string) {

@@ -28,7 +28,7 @@ export async function reconcileFinancialLedger(): Promise<{ ok: boolean; issues:
 
   const statementTotals = await prisma.$queryRaw<Array<{ statementId: number; lineTotal: Prisma.Decimal; allocationTotal: Prisma.Decimal }>>(Prisma.sql`
     SELECT s.id AS "statementId", COALESCE(SUM(l.net_revenue), 0) AS "lineTotal",
-           COALESCE((SELECT SUM(a.allocated_amount + a.held_amount) FROM royalty_allocations a JOIN royalty_line_items al ON al.id = a.royalty_line_item_id WHERE al.statement_id = s.id), 0) AS "allocationTotal"
+           COALESCE((SELECT SUM(a.allocated_amount + a.held_amount + a.commission_amount) FROM royalty_allocations a JOIN royalty_line_items al ON al.id = a.royalty_line_item_id WHERE al.statement_id = s.id), 0) AS "allocationTotal"
       FROM royalty_statements s LEFT JOIN royalty_line_items l ON l.statement_id = s.id
      WHERE s.status = 'imported' GROUP BY s.id`);
   statementTotals.filter(row => !new Prisma.Decimal(row.lineTotal).equals(row.allocationTotal)).forEach(row => issues.push({ code: "ALLOCATION_MISMATCH", severity: "blocking", entityType: "royalty_statement", entityId: String(row.statementId), message: `Line total ${row.lineTotal.toString()} does not equal allocated/held total ${row.allocationTotal.toString()}.` }));

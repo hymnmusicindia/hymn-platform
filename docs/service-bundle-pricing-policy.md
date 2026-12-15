@@ -14,7 +14,7 @@ These are contribution safeguards, not a guarantee of net profit or verified all
 
 ## Distribution and adjacent services
 
-The explicit beat-linked package costs INR 120 for one single with one track. It requires an owned, active licensed purchase linked to the draft, and is not described as a discount from the standard INR 99 standalone single. Existing linked drafts keep their existing selection. Subscription coverage and eligible first-release base-fee offers retain precedence. Optional UGC and Content ID fees, rights checks, metadata, audio, review, QC and store acceptance remain applicable. No royalty commission is added by HYMN.
+The explicit beat-linked package costs INR 120 for one single with one track. It requires an owned, active licensed purchase linked to the draft, and is not described as a discount from the standard INR 99 standalone single. Existing linked drafts keep their existing selection. Subscription coverage and eligible first-release base-fee offers retain precedence. Optional UGC and Content ID fees, rights checks, metadata, audio, review, QC and store acceptance remain applicable. HYMN's release-level lifetime royalty share is based on the selected plan and shown before submission.
 
 Protected package metadata is carried by the server, not accepted from draft autosave. Checkout and final submission revalidate the licence, ownership, track count and frozen payment quote. Payment capture, amount, currency and signature must verify before fulfilment. Credits and recovered orders use the canonical quote amount.
 

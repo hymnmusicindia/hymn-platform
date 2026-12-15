@@ -175,7 +175,7 @@ export function PayoutDashboard({ initialSummary }: { initialSummary: PayoutSumm
       <section id="distribution-payouts" aria-label="Distribution payouts" className={styles.distributionIntro}>
         <div><span className={styles.kicker}>DISTRIBUTION PAYOUT WORKSPACE</span><h2>Royalties have their own rhythm.</h2><p>Track verified reports, your share and each payout through HYMN. Distribution partner reporting and settlement are handled separately from your other income.</p></div>
         <div className={styles.distributionFlow} aria-label="Distribution payout journey"><span>Partner reports</span><ChevronRight size={14}/><span>Verified royalties</span><ChevronRight size={14}/><span>Quarterly payout</span></div>
-        <p>HYMN takes zero additional royalty commission. Your eligible balance follows the applicable agreement and royalty statements; the withdrawal fee is shown before you request payment.</p>
+        <p>Each release keeps the HYMN lifetime royalty share set by its plan: 10% for one-time, 5% for Half-Yearly, and 0% for Yearly or Yearly+. This is applied to reported Net Royalty Revenue after partner and contractual deductions. Your eligible balance follows the applicable agreement and royalty statements; the withdrawal fee is shown before you request payment.</p>
       </section>
       <EarningsBalance summary={summary} onSection={selectTab} onWithdraw={()=>setModalOpen(true)}/>
       <nav className={styles.tabs} aria-label="Earnings and payout sections">

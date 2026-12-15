@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { distributionPlanCards, findDistributionPlan } from "../lib/distribution-plans";
+import { Prisma } from "@prisma/client";
+import { distributionPlanCards, findDistributionPlan, getReleaseRoyaltyCommissionPercent } from "../lib/distribution-plans";
+import { getDistributionRoyaltyCommissionPercent } from "../lib/distribution-plans";
+import { calculateRoyaltyCommission, royaltyCommissionPercentFromReleaseMetadata } from "../lib/royalty-commission";
 import { SUBSCRIPTION_POLICIES } from "../lib/subscription-billing";
 import { createDistributionCheckoutQuote, getTrackPricingQuote, getUgcAddonPrice, getYoutubeContentIdAddonPrice } from "../lib/distribution-pricing";
 import { calculateFirstReleasePrice } from "../lib/first-release-promotion";
@@ -12,6 +15,29 @@ for (const [plan, price] of Object.entries(expected)) {
   assert.equal(findDistributionPlan(plan as keyof typeof expected).price, price, `${plan} must use the published INR price.`);
 }
 assert.equal(distributionPlanCards.length, 4);
+const royaltyRates = { one_time: 10, half_yearly: 5, yearly: 0, yearly_plus: 0 } as const;
+for (const [plan, rate] of Object.entries(royaltyRates)) {
+  assert.equal(findDistributionPlan(plan as keyof typeof royaltyRates).royaltyCommissionPercent, rate, `${plan} must display its lifetime royalty share.`);
+  assert.equal(getDistributionRoyaltyCommissionPercent(plan), rate, `${plan} backend commission must match the displayed plan rate.`);
+  assert.equal(royaltyCommissionPercentFromReleaseMetadata({ distributionPlan: plan }), rate, `${plan} metadata must map to its plan rate.`);
+}
+assert.equal(getDistributionRoyaltyCommissionPercent("basic"), 5, "Legacy Half-Yearly alias must retain the matching rate.");
+assert.equal(getDistributionRoyaltyCommissionPercent("pro"), 0, "Legacy Yearly alias must retain the matching rate.");
+assert.equal(getDistributionRoyaltyCommissionPercent("elite"), 0, "Legacy Yearly+ alias must retain the matching rate.");
+assert.equal(royaltyCommissionPercentFromReleaseMetadata({ distributionPlan: "one_time", royaltyCommissionPercent: 0 }), 0, "A saved release rate must remain authoritative if its account plan changes.");
+assert.equal(getReleaseRoyaltyCommissionPercent({ royaltyCommissionPercent: null, distributionPlan: "half_yearly" }), 5, "Missing snapshots must fall back to the saved plan.");
+const oneTimeRoyalty = calculateRoyaltyCommission(new Prisma.Decimal("100.000000"), 10);
+assert.equal(oneTimeRoyalty.commissionAmount.toFixed(6), "10.000000");
+assert.equal(oneTimeRoyalty.artistAmount.toFixed(6), "90.000000");
+const halfYearlyRoyalty = calculateRoyaltyCommission(new Prisma.Decimal("100.000000"), 5);
+assert.equal(halfYearlyRoyalty.commissionAmount.toFixed(6), "5.000000");
+assert.equal(halfYearlyRoyalty.artistAmount.toFixed(6), "95.000000");
+const yearlyRoyalty = calculateRoyaltyCommission(new Prisma.Decimal("100.000000"), 0);
+assert.equal(yearlyRoyalty.commissionAmount.toFixed(6), "0.000000");
+assert.equal(yearlyRoyalty.artistAmount.toFixed(6), "100.000000");
+const reversedRoyalty = calculateRoyaltyCommission(new Prisma.Decimal("-100.000000"), 10);
+assert.equal(reversedRoyalty.commissionAmount.toFixed(6), "-10.000000", "Negative distributor adjustments reverse HYMN's proportional share too.");
+assert.equal(reversedRoyalty.artistAmount.toFixed(6), "-90.000000");
 assert.equal(SUBSCRIPTION_POLICIES.half_yearly.amount, expected.half_yearly * 100);
 assert.equal(SUBSCRIPTION_POLICIES.yearly.amount, expected.yearly * 100);
 assert.equal(SUBSCRIPTION_POLICIES.yearly_plus.amount, expected.yearly_plus * 100);

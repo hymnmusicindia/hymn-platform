@@ -253,6 +253,9 @@ export interface Release {
   paymentModel?: "one_time" | "subscription";
   paymentStatus?: "pending" | "paid";
   distributionPlan?: SubscriptionPlan;
+  royaltyPlanSnapshot?: string | null;
+  royaltyPaymentTypeSnapshot?: "one_time" | "subscription" | string | null;
+  royaltyCommissionPercent?: number | null;
   contentType?: "original_exclusive_licensed" | "ai_generated" | "non_exclusive_licensed" | string;
   presaveSpotify?: string | null;
   presaveApple?: string | null;

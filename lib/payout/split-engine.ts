@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent } from "@/lib/audit-log";
+import { Prisma } from "@prisma/client";
+import { calculateRoyaltyCommission, royaltyCommissionPercentFromReleaseMetadata } from "@/lib/royalty-commission";
 
 const money = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const number = (value: any) => typeof value?.toNumber === "function" ? value.toNumber() : Number(value ?? 0);
@@ -45,6 +47,7 @@ export async function allocateSplitInTransaction(tx: any, royaltyLineItemId: num
   const current = await tx.splitRecord.findUniqueOrThrow({ where: { id: split.id }, include: { recipients: true } });
   if (!["active", "locked"].includes(current.status)) throw new Error("Split agreement changed during allocation. Retry the import.");
   const calculated = calculateSplitEarnings(royalty, current);
+  const commissionPercent = royaltyCommissionPercentFromReleaseMetadata(royalty.release?.metadata);
   const rows = [];
   for (const item of [...calculated].sort((a: any, b: any) => a.recipient.recipientUserId - b.recipient.recipientUserId)) {
     if (!item.recipient.recipientUserId) throw new Error("Accepted recipients must have a registered account.");
@@ -52,12 +55,13 @@ export async function allocateSplitInTransaction(tx: any, royaltyLineItemId: num
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${item.recipient.recipientUserId} FOR UPDATE`;
     const credential = await tx.payoutCredential.findUnique({ where: { userId: item.recipient.recipientUserId } });
     const creditable = credential?.status === "verified";
-    const earning = await tx.splitEarningLineItem.create({ data: { royaltyLineItemId: royalty.id, splitRecordId: current.id, recipientUserId: item.recipient.recipientUserId, recipientEmail: item.recipient.recipientEmail, recipientName: item.recipient.recipientName, recipientRole: item.recipient.role, releaseId: royalty.releaseId, trackId: royalty.trackId, sharePercent: item.sharePercent, grossShareAmount: item.amount, netShareAmount: item.amount, currency: "INR", status: creditable ? "credited" : "pending_payout_details" } });
-    if (creditable) {
-      const userId = item.recipient.recipientUserId;
-      const balance = await tx.artistPayoutBalance.upsert({ where: { userId }, create: { userId, availableBalance: item.amount, lifetimeEarnings: item.amount }, update: { availableBalance: { increment: item.amount }, lifetimeEarnings: { increment: item.amount }, lastUpdatedAt: new Date() } });
-      await tx.walletTransaction.create({ data: { userId, type: "earning_credit", amount: item.amount, direction: "credit", idempotencyKey: `split-earning:${earning.id}:credit`, referenceType: "split_earning", referenceId: String(earning.id), balanceAfter: balance.availableBalance, note: `Split earnings for ${royalty.release.title}` } });
-    }
+    const { commissionAmount, artistAmount } = calculateRoyaltyCommission(new Prisma.Decimal(item.amount), commissionPercent);
+    const userId = item.recipient.recipientUserId;
+    const held = !creditable;
+    const allocation = await tx.royaltyAllocation.create({ data: { royaltyLineItemId: royalty.id, userId, grossAmount: item.amount, commissionAmount, allocatedAmount: held ? 0 : artistAmount, heldAmount: held ? artistAmount : 0, currency: "INR", idempotencyKey: `manual-earnings:${royalty.id}:allocation:${userId}` } });
+    const earning = await tx.splitEarningLineItem.create({ data: { royaltyLineItemId: royalty.id, splitRecordId: current.id, recipientUserId: userId, recipientEmail: item.recipient.recipientEmail, recipientName: item.recipient.recipientName, recipientRole: item.recipient.role, releaseId: royalty.releaseId, trackId: royalty.trackId, sharePercent: item.sharePercent, grossShareAmount: item.amount, netShareAmount: artistAmount, currency: "INR", status: creditable ? "credited" : "pending_payout_details" } });
+    const balance = await tx.artistPayoutBalance.upsert({ where: { userId }, create: { userId, availableBalance: held ? 0 : artistAmount, pendingBalance: held ? artistAmount : 0, lifetimeEarnings: artistAmount }, update: { ...(held ? { pendingBalance: { increment: artistAmount } } : { availableBalance: { increment: artistAmount } }), lifetimeEarnings: { increment: artistAmount }, lastUpdatedAt: new Date() } });
+    await tx.walletTransaction.create({ data: { userId, type: artistAmount.isNegative() ? "royalty_adjustment" : "royalty_credit", amount: artistAmount, direction: artistAmount.isNegative() ? "debit" : "credit", idempotencyKey: `manual-earnings:${royalty.id}:wallet:${userId}`, referenceType: "royalty_allocation", referenceId: String(allocation.id), balanceAfter: held ? balance.pendingBalance : balance.availableBalance, availabilityStatus: held ? "held" : "available", auditMetadata: { royaltyLineItemId: royalty.id, splitRecordId: current.id, hymnCommissionAmount: commissionAmount.toString(), hymnCommissionPercent: commissionPercent } } });
     await tx.notification.createMany({ data: [{ userId: item.recipient.recipientUserId, eventKey: `split-earnings:${item.recipient.recipientUserId}:${royalty.releaseId}:${statement.getUTCFullYear()}:${statement.getUTCMonth() + 1}`, title: "Split earnings updated", body: `Your royalty share for "${royalty.release.title}" has been allocated.`, type: "payout", href: "/dashboard?tab=collaborators&splitView=earnings" }], skipDuplicates: true });
     rows.push(earning);
   }
