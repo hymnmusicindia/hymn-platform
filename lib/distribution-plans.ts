@@ -37,7 +37,7 @@ export function getReleaseRoyaltyCommissionPercent(metadata: unknown, planFallba
     ? Number(savedValue)
     : Number.NaN;
   if (Number.isInteger(saved) && saved >= 0 && saved <= 100) return saved;
-  return getDistributionRoyaltyCommissionPercent(values.distributionPlan ?? values.plan ?? values.paymentModel ?? planFallback);
+  return getDistributionRoyaltyCommissionPercent(values.royaltyPlanSnapshot ?? values.distributionPlan ?? values.plan ?? values.paymentModel ?? planFallback);
 }
 
 export const distributionPlanCards = [

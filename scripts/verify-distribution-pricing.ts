@@ -25,6 +25,9 @@ assert.equal(getDistributionRoyaltyCommissionPercent("basic"), 5, "Legacy Half-Y
 assert.equal(getDistributionRoyaltyCommissionPercent("pro"), 0, "Legacy Yearly alias must retain the matching rate.");
 assert.equal(getDistributionRoyaltyCommissionPercent("elite"), 0, "Legacy Yearly+ alias must retain the matching rate.");
 assert.equal(royaltyCommissionPercentFromReleaseMetadata({ distributionPlan: "one_time", royaltyCommissionPercent: 0 }), 0, "A saved release rate must remain authoritative if its account plan changes.");
+assert.equal(royaltyCommissionPercentFromReleaseMetadata({ royaltyPlanSnapshot: "one_time", distributionPlan: "yearly" }), 10, "A one-time release keeps its original rate after the account switches to yearly.");
+assert.equal(royaltyCommissionPercentFromReleaseMetadata({ royaltyPlanSnapshot: "half_yearly", distributionPlan: "yearly" }), 5, "A half-yearly release keeps its original rate after the account switches to yearly.");
+assert.equal(royaltyCommissionPercentFromReleaseMetadata({ royaltyPlanSnapshot: "yearly", distributionPlan: "one_time" }), 0, "A yearly release keeps its original rate if the mutable plan field changes.");
 assert.equal(getReleaseRoyaltyCommissionPercent({ royaltyCommissionPercent: null, distributionPlan: "half_yearly" }), 5, "Missing snapshots must fall back to the saved plan.");
 const oneTimeRoyalty = calculateRoyaltyCommission(new Prisma.Decimal("100.000000"), 10);
 assert.equal(oneTimeRoyalty.commissionAmount.toFixed(6), "10.000000");
