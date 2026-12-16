@@ -1522,8 +1522,8 @@ html[data-theme="light"] .notification-bell-icon.has-unread {
 
 .notification-unread-alert {
   position: absolute;
-  top: -9px;
-  right: -12px;
+  top: -5px;
+  right: -5px;
   display: grid;
   place-items: center;
   min-width: 16px;
@@ -1531,8 +1531,8 @@ html[data-theme="light"] .notification-bell-icon.has-unread {
   border: 1px solid var(--card);
   border-radius: 999px;
   padding: 0 3px;
-  background: var(--text);
-  color: var(--bg);
+  background: #dc2626;
+  color: #fff;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow) 26%, transparent);
   font-size: 9px;
   font-weight: 800;
