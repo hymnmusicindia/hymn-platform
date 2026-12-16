@@ -6,6 +6,7 @@ import { getDireNoteTrackRevenue } from "@/lib/direnote-service";
 import { isDireNoteRateLimit } from "@/lib/direnote-rate-limit";
 
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
 async function resolveAutomationActorId() {
   const configured = Number(process.env.DIRENOTE_REVENUE_SYNC_ACTOR_ID);

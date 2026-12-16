@@ -55,8 +55,18 @@ export async function importRoyaltyStatementAtomic(input: { provider: string; cu
     ]);
     for (const row of [...lines, ...unmatched]) if (row.sourceKey) existing.add(row.sourceKey);
   }
-  const matched = input.matched.filter(row => !existing.has(keyForMatched(row)));
-  const unmatched = input.unmatched.filter(row => !existing.has(row.sourceKey));
+  const seen = new Set(existing);
+  const matched = input.matched.filter(row => {
+    const key = keyForMatched(row);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const unmatched = input.unmatched.filter(row => {
+    if (seen.has(row.sourceKey)) return false;
+    seen.add(row.sourceKey);
+    return true;
+  });
   const ignoredCount = input.matched.length + input.unmatched.length - matched.length - unmatched.length;
   return prisma.$transaction(async tx => {
     const statement = await tx.royaltyStatement.create({ data: { provider: input.provider, currency: input.currency, periodStart: input.periodStart, periodEnd: input.periodEnd, fileChecksum: input.checksum, originalFileName: input.originalFileName, storedAssetId: input.storedAssetId, importedByUserId: input.actorId, status: "importing" } });
@@ -73,7 +83,7 @@ export async function importRoyaltyStatementAtomic(input: { provider: string; cu
     await tx.royaltyImportJob.update({ where: { id: job.id }, data: { state: "completed", phase: "completed", progress: 100, completedAt: new Date() } });
     await tx.auditLog.create({ data: { actorId: input.actorId, action: "ROYALTY_STATEMENT_IMPORTED", entity: "royalty_statement", entityId: String(statement.id), metadata: { checksum: input.checksum, matched: matched.length, unmatched: unmatched.length, ignored: ignoredCount } } });
     return { statementId: statement.id, jobId: job.id, imported: matched.length, unmatched: unmatched.length, duplicatesIgnored: ignoredCount };
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 10000, timeout: 300000 });
 }
 
 export async function resolveUnmatchedRoyaltyRow(input: { unmatchedRowId: number; releaseId: number; trackId?: number | null; actorId: number; note: string }) {

@@ -36,8 +36,11 @@ async function main() {
   response = { ...report, revenue_by_month: [{ ...report.revenue_by_month[0], reporting_month: "2026-13" }] };
   await assert.rejects(getDireNoteTrackRevenue(isrc, actor.id, true), /month/);
   assert.equal(await prisma.direNoteLog.count({ where: { action: "revenue_report", success: true } }), 0, "Import failure must remain retryable");
-  response = report;
-  assert.equal((await getDireNoteTrackRevenue(isrc, actor.id, true)).ingestion?.imported, 1);
+  const duplicateReport = { ...report, revenue_by_month: [{ ...report.revenue_by_month[0], breakdown: [...report.revenue_by_month[0].breakdown, ...report.revenue_by_month[0].breakdown] }] };
+  response = duplicateReport;
+  const firstImport = (await getDireNoteTrackRevenue(isrc, actor.id, true)).ingestion;
+  assert.equal(firstImport?.imported, 1);
+  assert.equal(firstImport?.duplicatesIgnored, 1, "Repeated economic rows in a single report must not collide or double-credit");
   await getDireNoteTrackRevenue(isrc, actor.id, true);
   response = currentReport;
   await getDireNoteTrackRevenue(isrc, actor.id, true);
