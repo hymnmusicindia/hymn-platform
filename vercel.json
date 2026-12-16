@@ -24,7 +24,7 @@
     { "path": "/api/cron/engineer-reminders", "schedule": "0 */6 * * *" },
     { "path": "/api/cron/storage-cleanup", "schedule": "0 * * * *" },
     { "path": "/api/cron/spotify-artist-photos", "schedule": "0 2 * * *" },
-    { "path": "/api/cron/exchange-rate-refresh", "schedule": "0 2 * * *" },
+    { "path": "/api/cron/exchange-rate-refresh", "schedule": "0 10 */3 * *" },
     { "path": "/api/cron/payment-reconciliation", "schedule": "0 1 * * *" },
     { "path": "/api/cron/gateway-finance", "schedule": "0 1 * * *" },
     { "path": "/api/cron/draft-nudges", "schedule": "0 8 * * *" },

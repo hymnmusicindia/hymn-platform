@@ -140,8 +140,8 @@
   {
     "id": "exchange-rate-refresh",
     "method": "POST",
-    "seconds": 86400,
-    "purpose": "Refresh due payout exchange-rate snapshots"
+    "seconds": 259200,
+    "purpose": "Refresh the RBI-primary USD/INR reference rate every three days"
   },
   {
     "id": "quarterly-payout-reset",

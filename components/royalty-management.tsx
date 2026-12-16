@@ -85,6 +85,8 @@ export function RoyaltyManagement() {
   const [records, setRecords] = useState<TrackRecord[]>([]);
   const [selectedCurrency, setSelectedCurrency] = useState("");
   const [showInr, setShowInr] = useState(false);
+  const [usdToInrRate, setUsdToInrRate] = useState<number | null>(null);
+  const [exchangeRateInfo, setExchangeRateInfo] = useState<{ provider: string; fetchedAt: string; stale: boolean } | null>(null);
   const [loadingRecords, setLoadingRecords] = useState(false);
   const [error, setError] = useState("");
 
@@ -102,6 +104,19 @@ export function RoyaltyManagement() {
     }, query ? 180 : 0);
     return () => { active = false; window.clearTimeout(timer); };
   }, [query]);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/admin/royalties/exchange-rate", { cache: "no-store" }).then(async response => {
+      if (!response.ok) return;
+      const data = await response.json() as { rate?: number | null; provider?: string | null; fetchedAt?: string | null; stale?: boolean };
+      if (active) {
+        setUsdToInrRate(typeof data.rate === "number" && Number.isFinite(data.rate) && data.rate >= 1 ? data.rate : null);
+        setExchangeRateInfo(data.provider && data.fetchedAt ? { provider: data.provider, fetchedAt: data.fetchedAt, stale: Boolean(data.stale) } : null);
+      }
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   async function openArtist(artist: Artist) {
     setSelectedArtist(artist); setSelectedTrack(null); setRecords([]); setError(""); setLoadingCatalogue(true);
@@ -131,8 +146,9 @@ export function RoyaltyManagement() {
   const recordCurrencies = [...new Set(records.map(record => record.currency))];
   const activeCurrency = recordCurrencies.includes(selectedCurrency) ? selectedCurrency : recordCurrencies[0] ?? "INR";
   const activeRecords = records.filter(record => record.currency === activeCurrency);
-  const displayCurrency = showInr ? "INR" : activeCurrency;
-  const displayRate = activeCurrency === "USD" && showInr ? 91.9857 : 1;
+  const displayInr = showInr && activeCurrency === "USD";
+  const displayCurrency = displayInr ? "INR" : activeCurrency;
+  const displayRate = displayInr ? usdToInrRate ?? 1 : 1;
   const displayMoney = (amount: number) => money(amount * displayRate, displayCurrency);
   const activeReportedNet = activeRecords.reduce((sum, record) => sum + Number(record.reportedNet), 0);
   const activeArtistEarnings = activeRecords.reduce((sum, record) => sum + Number(record.artistEarnings), 0);
@@ -188,16 +204,16 @@ export function RoyaltyManagement() {
         {selectedTrack ? <section className="mt-9 overflow-hidden rounded-3xl border" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
           <div className="flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6" style={{ borderColor: "var(--border)" }}>
             <div className="flex min-w-0 items-center gap-4"><div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl" style={{ background: "var(--bg-soft)" }}>{selectedTrack.release.artworkUrl ? <img src={selectedTrack.release.artworkUrl} alt="" className="h-full w-full object-cover" /> : <Disc3 size={21} />}</div><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em]" style={{ color: "var(--text-muted)" }}>Track revenue detail</p><h4 className="mt-1 truncate text-lg font-semibold">{selectedTrack.title}</h4><p className="truncate text-xs" style={{ color: "var(--text-muted)" }}>{selectedTrack.release.title}{selectedTrack.isrc ? ` · ISRC ${selectedTrack.isrc}` : ""}</p></div></div>
-            <div className="flex flex-wrap items-center gap-3">{activeCurrency === "USD" ? <button type="button" onClick={() => setShowInr(value => !value)} title={showInr ? "Show source currency (USD)" : "Convert display to INR using RBI reference rate"} aria-label={showInr ? "Switch revenue display to US dollars" : "Convert revenue display to Indian rupees"} className="rounded-lg border px-3 py-1.5 text-sm font-semibold" style={{ borderColor: "var(--border)" }}>{showInr ? "$" : String.fromCodePoint(0x20B9)}</button> : null}{recordCurrencies.length > 1 ? <label className="text-xs" style={{ color: "var(--text-muted)" }}>Currency <select className="field ml-2 rounded-lg px-2 py-1.5" value={activeCurrency} onChange={event => setSelectedCurrency(event.target.value)}>{recordCurrencies.map(code => <option key={code}>{code}</option>)}</select></label> : null}<span className="inline-flex items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}><Disc3 size={15} /> {records.length} report rows</span></div>
+            <div className="flex flex-wrap items-center gap-3">{activeCurrency === "USD" && usdToInrRate !== null ? <button type="button" onClick={() => setShowInr(value => !value)} title={showInr ? "Show source currency (USD)" : `Convert display to INR at ${usdToInrRate.toFixed(4)} per USD`} aria-label={showInr ? "Switch revenue display to US dollars" : "Convert revenue display to Indian rupees"} className="rounded-lg border px-3 py-1.5 text-sm font-semibold" style={{ borderColor: "var(--border)" }}>{showInr ? "$" : String.fromCodePoint(0x20B9)}</button> : null}{recordCurrencies.length > 1 ? <label className="text-xs" style={{ color: "var(--text-muted)" }}>Currency <select className="field ml-2 rounded-lg px-2 py-1.5" value={activeCurrency} onChange={event => setSelectedCurrency(event.target.value)}>{recordCurrencies.map(code => <option key={code}>{code}</option>)}</select></label> : null}<span className="inline-flex items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}><Disc3 size={15} /> {records.length} report rows</span></div>
           </div>
           {loadingRecords ? <p className="p-8 text-sm" style={{ color: "var(--text-muted)" }}>Loading track report…</p> : records.length ? <div className="p-4 sm:p-6">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[{ label: "Artist earnings", value: displayMoney(activeArtistEarnings), icon: Wallet }, { label: "Reported net", value: displayMoney(activeReportedNet), icon: CircleDollarSign }, { label: "Units reported", value: activeQuantity.toLocaleString("en-IN"), icon: BarChart3 }, { label: "Platforms", value: activePlatforms.toLocaleString("en-IN"), icon: Disc3 }].map(metric => <div key={metric.label} className="rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--bg-soft)" }}><div className="flex items-center justify-between text-xs" style={{ color: "var(--text-muted)" }}><span>{metric.label}</span><metric.icon size={15} /></div><strong className="mt-3 block break-words text-lg">{metric.value}</strong></div>)}
             </div>
             <RevenueVisuals records={activeRecords.map(record => ({ ...record, currency: displayCurrency, reportedNet: String(Number(record.reportedNet) * displayRate), artistEarnings: String(Number(record.artistEarnings) * displayRate), grossRevenue: String(Number(record.grossRevenue) * displayRate) }))} currency={displayCurrency} />
-            {showInr ? <p className="mt-3 text-xs" style={{ color: "var(--text-muted)" }}>Converted from USD at {String.fromCodePoint(0x20B9)}91.9857 per $1 (RBI reference rate, Dec 16, 2026). Display estimate only; source report amounts remain in USD.</p> : null}
+            {displayInr ? <p className="mt-3 text-xs" style={{ color: "var(--text-muted)" }}>Converted from USD at {String.fromCodePoint(0x20B9)}{usdToInrRate?.toFixed(4)} per $1{exchangeRateInfo ? ` · ${exchangeRateInfo.provider} · updated ${new Date(exchangeRateInfo.fetchedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}${exchangeRateInfo.stale ? " · rate is older than 3 days" : ""}` : ""}. Display estimate only; source report amounts remain in USD.</p> : null}
             <details className="mt-5 overflow-hidden rounded-2xl border" style={{ borderColor: "var(--border)" }}>
-              <summary className="cursor-pointer list-none px-4 py-4 text-sm font-semibold [&::-webkit-details-marker]:hidden"><span className="inline-flex items-center gap-2"><BarChart3 size={16} /> Open detailed report rows ? {displayCurrency} display<span className="text-xs font-normal" style={{ color: "var(--text-muted)" }}>({records.length})</span></span></summary>
+              <summary className="cursor-pointer list-none px-4 py-4 text-sm font-semibold [&::-webkit-details-marker]:hidden"><span className="inline-flex items-center gap-2"><BarChart3 size={16} /> Open detailed report rows {String.fromCodePoint(0x00B7)} {displayCurrency} display<span className="text-xs font-normal" style={{ color: "var(--text-muted)" }}>({records.length})</span></span></summary>
               <div className="overflow-x-auto border-t" style={{ borderColor: "var(--border)" }}><table className="w-full min-w-[760px] text-left text-sm"><thead style={{ background: "var(--bg-soft)", color: "var(--text-muted)" }}><tr>{["Report month", "Sales month", "Platform / territory", "Quantity", "Reported net", "Artist earnings"].map(label => <th key={label} className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider">{label}</th>)}</tr></thead><tbody>{activeRecords.map(record => <tr key={record.id} className="border-t" style={{ borderColor: "var(--border)" }}><td className="px-4 py-3 font-medium">{new Date(record.statementMonth).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}</td><td className="px-4 py-3">{record.salesMonth ? new Date(record.salesMonth).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }) : "—"}</td><td className="px-4 py-3"><span className="font-medium">{record.platform}</span><span className="block text-xs" style={{ color: "var(--text-muted)" }}>{[record.territory, record.salesType].filter(Boolean).join(" · ") || "—"}</span></td><td className="px-4 py-3">{record.quantity.toLocaleString("en-IN")}</td><td className="px-4 py-3">{displayMoney(Number(record.reportedNet))}</td><td className="px-4 py-3 font-semibold">{displayMoney(Number(record.artistEarnings))}</td></tr>)}</tbody></table></div>
             </details>
           </div> : <p className="p-8 text-sm" style={{ color: "var(--text-muted)" }}>No matched revenue rows are recorded for this track yet.</p>}

@@ -1,5 +1,5 @@
 const DEFAULT_MINIMUM_PAYOUT_USD = 105;
-const DEFAULT_REFRESH_HOURS = 24;
+const DEFAULT_REFRESH_HOURS = 72;
 
 function positiveNumber(name: string, fallback: number) {
   const raw = process.env[name];
@@ -11,7 +11,7 @@ function positiveNumber(name: string, fallback: number) {
 
 export const PAYOUT_CONFIG = Object.freeze({
   minimumPayoutUsd: positiveNumber("MINIMUM_PAYOUT_USD", DEFAULT_MINIMUM_PAYOUT_USD),
-  exchangeRateRefreshHours: positiveNumber("FX_RATE_REFRESH_HOURS", DEFAULT_REFRESH_HOURS),
+  exchangeRateRefreshHours: DEFAULT_REFRESH_HOURS,
   payoutServiceFeePercent: 2
 });
 
