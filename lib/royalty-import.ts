@@ -51,7 +51,7 @@ export async function importRoyaltyStatementAtomic(input: { provider: string; cu
   if (incomingKeys.length) {
     const [lines, unmatched] = await Promise.all([
       prisma.royaltyLineItem.findMany({ where: { sourceKey: { in: incomingKeys } }, select: { sourceKey: true } }),
-      prisma.unmatchedRoyaltyRow.findMany({ where: { sourceKey: { in: incomingKeys } }, select: { sourceKey: true } })
+      prisma.unmatchedRoyaltyRow.findMany({ where: { sourceKey: { in: incomingKeys }, status: "unmatched" }, select: { sourceKey: true } })
     ]);
     for (const row of [...lines, ...unmatched]) if (row.sourceKey) existing.add(row.sourceKey);
   }
@@ -91,7 +91,9 @@ export async function resolveUnmatchedRoyaltyRow(input: { unmatchedRowId: number
     if (![grossRevenue, serviceFee, netRevenue].every(Number.isFinite)) throw new Error("Unmatched row contains invalid financial amounts.");
     const statementMonth = unmatched.statementMonth ?? new Date(Date.UTC(statement.periodStart.getUTCFullYear(), statement.periodStart.getUTCMonth(), 1));
     const row: MatchedRoyaltyImportRow = { releaseId: release.id, trackId: track?.id ?? null, userId: release.userId, isrc: unmatched.isrc, upc: unmatched.upc, sourceLineNumber: unmatched.sourceLineNumber, statementMonth, platform: String(raw.platform || "Unknown"), territory: String(raw.territory || "") || null, grossRevenue, serviceFee, netRevenue, streams: raw.streams == null ? null : Number(raw.streams), downloads: raw.downloads == null ? null : Number(raw.downloads), originalValues: unmatched.rawData as Prisma.InputJsonValue };
-    const sourceKey = `royalty:${statement.fileChecksum}:${unmatched.sourceLineNumber}`;
+    // Preserve the report's economic fingerprint so a future automatic sync
+    // recognizes this resolved row instead of crediting the same revenue again.
+    const sourceKey = unmatched.sourceKey;
     const line = await tx.royaltyLineItem.create({ data: { userId: row.userId, releaseId: row.releaseId, trackId: row.trackId, upc: row.upc, isrc: row.isrc, platform: row.platform, territory: row.territory, grossRevenue, hymnServiceFee: serviceFee, netRevenue, streams: row.streams, downloads: row.downloads, statementMonth, sourceKey, statementId: statement.id, sourceLineNumber: row.sourceLineNumber, originalValues: row.originalValues, rawMetadata: { enteredVia: "manual_reconciliation", unmatchedRowId: unmatched.id, resolutionNote: input.note.trim() } } });
     await allocateLine(tx, { lineId: line.id, row, currency: statement.currency, sourceKey });
     if (decimal(netRevenue).isNegative()) await tx.royaltyAdjustment.create({ data: { statementId: statement.id, royaltyLineItemId: line.id, amount: netRevenue, currency: statement.currency, reason: input.note.trim(), idempotencyKey: `${sourceKey}:adjustment`, createdByUserId: input.actorId } });

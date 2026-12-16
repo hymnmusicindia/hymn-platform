@@ -39,18 +39,30 @@ async function runJob(request: Request) {
   // Exclude checked ISRCs BEFORE limiting. The previous first-100 window starved
   // later catalogue rows even though their reports had never been requested.
   const candidates = await prisma.$queryRaw<Array<{ id: number; isrc: string; releaseId: number }>>`
-    SELECT t.id, t.isrc, t.release_id AS "releaseId" FROM tracks t JOIN releases r ON r.id=t.release_id
-    LEFT JOIN LATERAL (
-      SELECT MAX(l.created_at) AS checked_at FROM direnote_logs l
-      WHERE l.action='revenue_report' AND l.request_payload_redacted->>'isrc'=t.isrc
-    ) observed ON TRUE
-    WHERE t.isrc IS NOT NULL AND r.archived_at IS NULL
-    AND r.status::text IN ('SENT_TO_DISTRIBUTOR','PROCESSING','DISTRIBUTOR_PROCESSING','SCHEDULED','AWAITING_LIVE_CONFIRMATION','PARTIALLY_LIVE','DELIVERED','LIVE')
-    AND NOT EXISTS (
-      SELECT 1 FROM direnote_logs l WHERE l.action='revenue_report' AND l.request_payload_redacted->>'isrc'=t.isrc
-      AND ((l.success=TRUE AND l.created_at >= ${periodStart}) OR l.created_at >= ${new Date(Date.now() - 30 * 60000)})
+    WITH eligible AS (
+      SELECT t.id, t.isrc, t.release_id AS "releaseId", observed.checked_at,
+        regexp_replace(upper(t.isrc), '[[:space:]-]+', '', 'g') AS normalized_isrc
+      FROM tracks t JOIN releases r ON r.id=t.release_id
+      LEFT JOIN LATERAL (
+        SELECT MAX(l.created_at) AS checked_at FROM direnote_logs l
+        WHERE l.action='revenue_report'
+          AND regexp_replace(upper(COALESCE(l.request_payload_redacted->>'isrc', '')), '[[:space:]-]+', '', 'g')
+            = regexp_replace(upper(t.isrc), '[[:space:]-]+', '', 'g')
+      ) observed ON TRUE
+      WHERE t.isrc IS NOT NULL AND r.archived_at IS NULL
+        AND r.status::text IN ('SENT_TO_DISTRIBUTOR','PROCESSING','DISTRIBUTOR_PROCESSING','SCHEDULED','AWAITING_LIVE_CONFIRMATION','PARTIALLY_LIVE','DELIVERED','LIVE','SENT','DISTRIBUTED','TAKEDOWN_REQUESTED','TAKEDOWN_PROCESSING','TAKEN_DOWN')
+        AND NOT EXISTS (
+          SELECT 1 FROM direnote_logs l WHERE l.action='revenue_report'
+            AND regexp_replace(upper(COALESCE(l.request_payload_redacted->>'isrc', '')), '[[:space:]-]+', '', 'g')
+              = regexp_replace(upper(t.isrc), '[[:space:]-]+', '', 'g')
+            AND ((l.success=TRUE AND l.created_at >= ${periodStart}) OR l.created_at >= ${new Date(Date.now() - 30 * 60000)})
+        )
+    ), ranked AS (
+      SELECT eligible.*, ROW_NUMBER() OVER (PARTITION BY normalized_isrc ORDER BY checked_at ASC NULLS FIRST, id ASC) AS isrc_rank
+      FROM eligible
     )
-    ORDER BY observed.checked_at ASC NULLS FIRST, t.id LIMIT 10`;
+    SELECT id, isrc, "releaseId" FROM ranked WHERE isrc_rank=1
+    ORDER BY checked_at ASC NULLS FIRST, id ASC LIMIT 10`;
   const tracks = candidates.filter(track => !checkedIsrcs.has(track.isrc.replace(/[\s-]/g, "").toUpperCase()));
   const deadline = Date.now() + 40000;
   let retryAfterSeconds = 0;

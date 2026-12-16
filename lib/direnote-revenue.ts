@@ -42,7 +42,23 @@ export async function importDireNoteRevenueReport(report: unknown, actorId: numb
   const rows = normalizeDireNoteRevenueReport(report);
   if (!rows.length) return { imported: 0, unmatched: 0, duplicatesIgnored: 0, recordsRetrieved: 0 };
   const isrcs = [...new Set(rows.map(row => row.isrc))];
-  const tracks = await prisma.track.findMany({ where: { isrc: { in: isrcs } }, include: { release: true } });
+  const upcs = [...new Set(rows.map(row => row.upc).filter((upc): upc is string => Boolean(upc)))];
+  const trackIds = await prisma.$queryRaw<Array<{ id: number }>>`
+    SELECT id FROM tracks
+    WHERE regexp_replace(upper(COALESCE(isrc, '')), '[[:space:]-]+', '', 'g') IN (${Prisma.join(isrcs)})
+  `;
+  const [tracks, mappings] = await Promise.all([
+    prisma.track.findMany({ where: { id: { in: trackIds.map(track => track.id) } }, include: { release: true } }),
+    prisma.royaltyManualMapping.findMany({ where: { OR: [{ isrc: { in: isrcs } }, ...(upcs.length ? [{ upc: { in: upcs } }] : [])] } })
+  ]);
+  const mappedTrackIds = mappings.flatMap(mapping => mapping.trackId ? [mapping.trackId] : []);
+  const mappedReleaseIds = [...new Set(mappings.map(mapping => mapping.releaseId))];
+  const [mappedTracks, mappedReleases] = await Promise.all([
+    mappedTrackIds.length ? prisma.track.findMany({ where: { id: { in: mappedTrackIds } }, include: { release: true } }) : Promise.resolve([]),
+    mappedReleaseIds.length ? prisma.release.findMany({ where: { id: { in: mappedReleaseIds } }, include: { tracks: true } }) : Promise.resolve([])
+  ]);
+  const trackById = new Map([...tracks, ...mappedTracks].map(track => [track.id, track]));
+  const releaseById = new Map(mappedReleases.map(release => [release.id, release]));
   const grouped = new Map<string, DireNoteNormalizedRevenue[]>();
   for (const row of rows) { const key = `${row.reportingMonth.toISOString()}:${row.currency}`; grouped.set(key, [...(grouped.get(key) ?? []), row]); }
   const results = [];
@@ -50,8 +66,14 @@ export async function importDireNoteRevenueReport(report: unknown, actorId: numb
     const matched: MatchedRoyaltyImportRow[] = []; const unmatched: UnmatchedRoyaltyImportRow[] = [];
     for (const [index, row] of group.entries()) {
       const sourceKey = royaltyEconomicFingerprint(row);
+      const mapping = mappings.find(item => Boolean(item.isrc && identifier(item.isrc) === row.isrc))
+        ?? (row.upc ? mappings.find(item => Boolean(item.upc && identifier(item.upc) === row.upc)) : undefined);
+      const mappedTrack = mapping?.trackId ? trackById.get(mapping.trackId) ?? null : mapping ? (() => {
+        const candidates = releaseById.get(mapping.releaseId)?.tracks.filter(candidate => !row.isrc || identifier(candidate.isrc) === row.isrc) ?? [];
+        return candidates.length === 1 ? { ...candidates[0], release: releaseById.get(mapping.releaseId)! } : null;
+      })() : null;
       const candidates = tracks.filter(track => identifier(track.isrc) === row.isrc && (!row.upc || identifier(track.release.upc) === row.upc));
-      const track = candidates.length === 1 ? candidates[0] : null;
+      const track = mappedTrack ?? (candidates.length === 1 ? candidates[0] : null);
       if (!track) { unmatched.push({ sourceKey, sourceLineNumber: index + 1, statementMonth: row.reportingMonth, isrc: row.isrc, upc: row.upc, rawData: json({ ...object(row.originalValues), platform: row.platform, territory: row.country, gross_revenue: row.netRevenue, service_fee: 0, net_revenue: row.netRevenue, streams: /stream/i.test(row.salesType ?? "") ? row.quantity : null, downloads: /download/i.test(row.salesType ?? "") ? row.quantity : null }) }); continue; }
       matched.push({ sourceKey, releaseId: track.releaseId, trackId: track.id, userId: track.release.userId, isrc: row.isrc, upc: row.upc, sourceLineNumber: index + 1, statementMonth: row.reportingMonth, salesMonth: row.salesMonth, salesType: row.salesType, platform: row.platform, territory: row.country, grossRevenue: row.netRevenue, serviceFee: 0, netRevenue: row.netRevenue, quantity: row.quantity, streams: /stream/i.test(row.salesType ?? "") ? row.quantity : null, downloads: /download/i.test(row.salesType ?? "") ? row.quantity : null, originalValues: row.originalValues });
     }
