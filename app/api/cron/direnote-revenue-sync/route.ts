@@ -26,9 +26,8 @@ async function runJob(request: Request) {
   let actorId: number;
   try { actorId = await resolveAutomationActorId(); }
   catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Revenue automation audit attribution failed." }, { status: 503 }); }
-  // Recheck daily because providers can revise the current accounting period
-  // after an earlier successful lookup. Import fingerprints remain idempotent.
-  const periodStart = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  // Recheck monthly after provider reports can be revised; imports are idempotent.
+  const periodStart = new Date(Date.now() - 32 * 24 * 60 * 60 * 1000);
   const recent = await prisma.direNoteLog.findMany({
     where: { action: "revenue_report", createdAt: { gte: periodStart } },
     select: { requestPayloadRedacted: true, success: true, createdAt: true }
@@ -63,15 +62,15 @@ async function runJob(request: Request) {
       FROM eligible
     )
     SELECT id, isrc, "releaseId" FROM ranked WHERE isrc_rank=1
-    ORDER BY checked_at ASC NULLS FIRST, id ASC LIMIT 10`;
+    ORDER BY checked_at ASC NULLS FIRST, id ASC LIMIT 100`
   const tracks = candidates.filter(track => !checkedIsrcs.has(track.isrc.replace(/[\s-]/g, "").toUpperCase()));
-  const deadline = Date.now() + 40000;
+  const deadline = Date.now() + 240000;
   let retryAfterSeconds = 0;
   const results: Array<{ trackId: number; success: boolean; imported?: number; unmatched?: number; duplicatesIgnored?: number; error?: string }> = [];
   for (const track of tracks) {
     if (Date.now() >= deadline) break;
     try {
-      const imported = await getDireNoteTrackRevenue(track.isrc!, actorId, true, { automatic: true, timeoutMs: Math.max(1000, Math.min(12000, deadline - Date.now())) });
+      const imported = await getDireNoteTrackRevenue(track.isrc!, actorId, true, { automatic: true, timeoutMs: Math.max(1000, Math.min(20000, deadline - Date.now())) });
       results.push({ trackId: track.id, success: true, imported: imported.ingestion?.imported ?? 0, unmatched: imported.ingestion?.unmatched ?? 0, duplicatesIgnored: imported.ingestion?.duplicatesIgnored ?? 0 });
     } catch (error) {
       if (isDireNoteRateLimit(error)) { retryAfterSeconds = error.retryAfterSeconds; break; }

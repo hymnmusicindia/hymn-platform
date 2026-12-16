@@ -18,7 +18,7 @@
     { "path": "/api/cron/birthday-notifications", "schedule": "0 * * * *" },
     { "path": "/api/cron/release-status-sync", "schedule": "0 * * * *" },
     { "path": "/api/cron/direnote-release-sync", "schedule": "*/15 * * * *" },
-    { "path": "/api/cron/direnote-revenue-sync", "schedule": "0 * * * *" },
+    { "path": "/api/cron/direnote-revenue-sync", "schedule": "0 3 15 * *" },
     { "path": "/api/cron/team-os", "schedule": "*/15 * * * *" },
     { "path": "/api/cron/draft-reminders", "schedule": "0 */6 * * *" },
     { "path": "/api/cron/engineer-reminders", "schedule": "0 */6 * * *" },

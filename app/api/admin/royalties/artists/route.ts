@@ -12,6 +12,7 @@ type ArtistRow = {
   songCount: number;
   lifetimeEarnings: string;
   currency: string;
+  earningsByCurrency: Array<{ currency: string; amount: string }>;
 };
 
 async function requireRoyaltyAdmin() {
@@ -71,6 +72,7 @@ export async function GET(request: NextRequest) {
     const tracks = await prisma.$queryRaw<Array<{
       releaseId: number; releaseTitle: string; artistName: string; artworkUrl: string | null; releaseDate: Date | null; releaseStatus: string;
       trackId: number; trackTitle: string; trackNumber: number | null; isrc: string | null; earnings: string; reportRows: number; currency: string;
+      earningsByCurrency: Array<{ currency: string; amount: string }>;
     }>>`
       WITH artist_rows AS (
         SELECT li.id, li.track_id, COALESCE(MAX(a.currency), rs.currency) AS currency,
@@ -80,14 +82,19 @@ export async function GET(request: NextRequest) {
         LEFT JOIN royalty_allocations a ON a.royalty_line_item_id = li.id AND a.user_id = ${artistId}
         WHERE a.id IS NOT NULL OR (li.user_id = ${artistId} AND NOT EXISTS (SELECT 1 FROM royalty_allocations any_a WHERE any_a.royalty_line_item_id = li.id))
         GROUP BY li.id, rs.currency
+      ), track_currency_earnings AS (
+        SELECT track_id, currency, SUM(artist_earnings) AS earnings, COUNT(*)::int AS report_rows
+        FROM artist_rows GROUP BY track_id, currency
       ), track_earnings AS (
-        SELECT track_id, SUM(artist_earnings) AS earnings, COUNT(*)::int AS report_rows, MAX(currency) AS currency
-        FROM artist_rows GROUP BY track_id
+        SELECT track_id, jsonb_agg(jsonb_build_object('currency', currency, 'amount', earnings::text) ORDER BY currency) AS earnings_by_currency,
+          SUM(report_rows)::int AS report_rows
+        FROM track_currency_earnings GROUP BY track_id
       )
       SELECT r.id AS "releaseId", r.title AS "releaseTitle", r.artist_name AS "artistName", r.artwork_url AS "artworkUrl",
         r.release_date AS "releaseDate", r.status::text AS "releaseStatus", t.id AS "trackId", t.title AS "trackTitle",
-        t.track_number AS "trackNumber", t.isrc, COALESCE(te.earnings, 0)::text AS earnings,
-        COALESCE(te.report_rows, 0)::int AS "reportRows", COALESCE(te.currency, 'INR') AS currency
+        t.track_number AS "trackNumber", t.isrc, '0'::text AS earnings,
+        COALESCE(te.report_rows, 0)::int AS "reportRows", 'INR'::text AS currency,
+        COALESCE(te.earnings_by_currency, '[]'::jsonb) AS "earningsByCurrency"
       FROM releases r
       JOIN tracks t ON t.release_id = r.id
       LEFT JOIN track_earnings te ON te.track_id = t.id
@@ -117,16 +124,22 @@ export async function GET(request: NextRequest) {
       WHERE rs.provider ILIKE 'DireNote%' AND rs.status = 'imported' AND rs.rolled_back_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM royalty_allocations a WHERE a.royalty_line_item_id = li.id)
       GROUP BY li.user_id, rs.currency
-    ), earnings AS (
+    ), currency_earnings AS (
       SELECT user_id, currency, SUM(amount) AS lifetime_earnings FROM artist_rows GROUP BY user_id, currency
+    ), earnings AS (
+      SELECT user_id,
+        jsonb_agg(jsonb_build_object('currency', currency, 'amount', lifetime_earnings::text) ORDER BY currency) AS balances,
+        CASE WHEN COUNT(*) = 1 THEN MAX(lifetime_earnings)::text ELSE '0' END AS lifetime_earnings,
+        CASE WHEN COUNT(*) = 1 THEN MAX(currency) ELSE 'MULTI' END AS currency
+      FROM currency_earnings GROUP BY user_id
     )
     SELECT u.id, u.name, u.avatar, COALESCE(c.release_count, 0)::int AS "releaseCount",
       COALESCE(c.song_count, 0)::int AS "songCount", COALESCE(e.lifetime_earnings, 0)::text AS "lifetimeEarnings",
-      COALESCE(e.currency, 'INR') AS currency
+      COALESCE(e.currency, 'INR') AS currency, COALESCE(e.balances, '[]'::jsonb) AS "earningsByCurrency"
     FROM users u LEFT JOIN catalogue c ON c.user_id = u.id LEFT JOIN earnings e ON e.user_id = u.id
     WHERE (COALESCE(c.song_count, 0) > 0 OR e.user_id IS NOT NULL)
       AND (${q} = '' OR u.name ILIKE '%' || ${q} || '%' OR u.id::text = ${q})
-    ORDER BY COALESCE(e.lifetime_earnings, 0) DESC, u.name ASC LIMIT 250
+    ORDER BY COALESCE(e.lifetime_earnings::numeric, 0) DESC, u.name ASC LIMIT 250
   `;
   return NextResponse.json({ artists });
 }
