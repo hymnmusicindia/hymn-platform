@@ -134,7 +134,7 @@ export async function GET(request: NextRequest) {
       FROM currency_earnings GROUP BY user_id
     )
     SELECT u.id, u.name, u.avatar, COALESCE(c.release_count, 0)::int AS "releaseCount",
-      COALESCE(c.song_count, 0)::int AS "songCount", COALESCE(e.lifetime_earnings, 0)::text AS "lifetimeEarnings",
+      COALESCE(c.song_count, 0)::int AS "songCount", COALESCE(e.lifetime_earnings, '0')::text AS "lifetimeEarnings",
       COALESCE(e.currency, 'INR') AS currency, COALESCE(e.balances, '[]'::jsonb) AS "earningsByCurrency"
     FROM users u LEFT JOIN catalogue c ON c.user_id = u.id LEFT JOIN earnings e ON e.user_id = u.id
     WHERE (COALESCE(c.song_count, 0) > 0 OR e.user_id IS NOT NULL)
