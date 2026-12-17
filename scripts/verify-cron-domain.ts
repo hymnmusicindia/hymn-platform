@@ -12,12 +12,13 @@ async function main() {
   const vercel = JSON.parse(readFileSync("vercel.json", "utf8"));
   const registeredIds = new Set(CRON_JOBS.map(job => job.id));
   for (const job of CRON_JOBS) {
-    assert(job.seconds >= 60 && job.seconds <= 86400);
+    assert(job.seconds >= 60 && job.seconds <= 259200);
     assert(workflows.includes(job.id), `${job.id} needs an independent fallback`);
     assert(vercel.crons.some((row: { path: string }) => row.path === `/api/cron/${job.id}`));
     const source = readFileSync(`app/api/cron/${job.id}/route.ts`, "utf8");
     assert(new RegExp(`cronHandler\\(\\s*["']${job.id}["']`).test(source), `${job.id} must use durable run guards`);
   }
+  assert.equal(CRON_JOBS.find(job => job.id === "exchange-rate-refresh")?.seconds, 259200, "USD/INR checks must use the three-day cadence.");
   for (const entry of readdirSync("app/api/cron", { withFileTypes: true }).filter(entry => entry.isDirectory())) {
     const source = readFileSync(`app/api/cron/${entry.name}/route.ts`, "utf8");
     if (source.includes("cronHandler(")) assert(registeredIds.has(entry.name as typeof CRON_JOBS[number]["id"]), `${entry.name} uses cronHandler but is missing from the scheduled-job registry`);
@@ -82,6 +83,20 @@ async function main() {
   assert.equal(recoveredWatchdog.healthy, true, "The watchdog must replay unhealthy jobs and recheck health.");
   assert.equal(healthCalls, 2);
   assert.equal(recoveryCalls, 1, "Only unhealthy registered jobs should be replayed.");
+  let transientHealthCalls = 0;
+  const transientHealth = await recoverFailedCronJobs({ secret: "fixture", delay: async () => {}, log: () => {}, fetcher: async () => {
+    transientHealthCalls++;
+    if (transientHealthCalls === 1) throw new TypeError("fetch failed", { cause: Object.assign(new Error("socket reset"), { code: "ECONNRESET" }) });
+    return Response.json({ healthy: true, jobs: [{ id: "team-os", status: "healthy" }] });
+  } });
+  assert.equal(transientHealth.healthy, true, "A transient health probe network error must recover on retry.");
+  assert.equal(transientHealthCalls, 3, "The watchdog checks health before and after recovery, retrying only the first transient failure.");
+  let failedHealthCalls = 0;
+  await assert.rejects(() => recoverFailedCronJobs({ secret: "fixture", delay: async () => {}, log: () => {}, healthAttempts: 2, fetcher: async () => {
+    failedHealthCalls++;
+    throw new TypeError("fetch failed", { cause: Object.assign(new Error("socket reset"), { code: "ECONNRESET" }) });
+  } }), /failed after 2 attempts \(ECONNRESET\)/);
+  assert.equal(failedHealthCalls, 2, "A persistent health outage is bounded and reports the transport cause.");
   // A job that ran and flagged something for a person must not be replayed every
   // watchdog cycle, and an open review item must not fail scheduler health.
   let reviewReplays = 0;

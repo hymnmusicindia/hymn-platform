@@ -7,16 +7,27 @@ const healthPath = "/api/cron/health";
 // every 15 minutes cannot resolve that and repeats its side effects.
 const repairable = new Set(["interrupted", "never_observed", "stale"]);
 
-export async function recoverFailedCronJobs({ baseUrl, secret, fetcher = fetch, log = console.log } = {}) {
+export async function recoverFailedCronJobs({ baseUrl, secret, fetcher = fetch, delay = wait, log = console.log, healthAttempts = 3 } = {}) {
   if (!secret?.trim()) throw new Error("CRON_SECRET is missing; no recovery jobs were invoked.");
   const origin = new URL(baseUrl || "https://hymnmusic.fun");
   if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/") throw new Error("An HTTPS origin without credentials or a path is required.");
   const headers = { authorization: `Bearer ${secret.trim()}`, "x-hymn-cron-source": "github-watchdog" };
   const health = async () => {
-    const response = await fetcher(new URL(healthPath, origin), { method: "GET", redirect: "error", headers, signal: AbortSignal.timeout(65000) });
-    const body = await response.json();
-    if (!Array.isArray(body.jobs)) throw new Error(`Cron health returned HTTP ${response.status} without a job list.`);
-    return { response, body };
+    let lastError;
+    const maxAttempts = Math.max(1, Math.min(5, Number.isInteger(healthAttempts) ? healthAttempts : 3));
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const response = await fetcher(new URL(healthPath, origin), { method: "GET", redirect: "error", headers, signal: AbortSignal.timeout(65000) });
+        const body = await response.json();
+        if (!Array.isArray(body.jobs)) throw new Error(`Cron health returned HTTP ${response.status} without a job list.`);
+        return { response, body };
+      } catch (error) {
+        lastError = error;
+        if (attempt < maxAttempts) await delay(Math.min(30_000, 1000 * 2 ** (attempt - 1)));
+      }
+    }
+    const cause = lastError?.cause?.code ?? lastError?.cause?.message ?? lastError?.message ?? "unknown network error";
+    throw new Error(`Cron health request failed after ${maxAttempts} attempts (${String(cause).slice(0, 120)}).`);
   };
 
   const before = await health();
