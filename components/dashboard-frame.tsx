@@ -127,7 +127,8 @@ export function DashboardFrame<T extends string>({
     navigation.scrollBy({ top: direction * step, behavior: "smooth" });
   }
 
-  const libraryVisible = showsStudioLibrary(usePathname());
+  const pathname = usePathname();
+  const libraryVisible = showsStudioLibrary(pathname);
   const groups = useMemo<DashboardNavGroup<T>[]>(() => {
     if (navGroups?.length) return navGroups.map(group=>({...group,items:group.items.filter(item=>libraryVisible || item.href!=='/library')})).filter(group=>group.items.length);
     const byGroup = new Map<string, DashboardNavItem<T>[]>();
@@ -251,7 +252,8 @@ export function DashboardFrame<T extends string>({
             const Icon = workspaceNavigation.find(item => item.group === group.label)?.icon || LayoutGrid;
             const content = <><Icon className="portal-nav-icon"/><span className={clsx(collapsed ? "lg:hidden" : "")}>{group.label}</span></>;
             const className = clsx("dashboard-os-nav-item pressable", selected ? "is-active" : "is-idle");
-            return entry.href ? <Link key={group.label} href={entry.href} className={className} data-nav-section={group.label} title={group.label} aria-current={selected ? "page" : undefined} onClick={() => setMobileOpen(false)}>{content}</Link> : <button type="button" key={group.label} className={className} data-nav-section={group.label} title={group.label} aria-current={selected ? "page" : undefined} onClick={() => handleSelect(entry.key)}>{content}</button>;
+            const sectionLinks = group.items.filter(item => item.href && item.label !== destination?.label && item.key !== "overview");
+            return <div key={group.label} className="dashboard-sidebar-section" data-nav-section={group.label}><div className="dashboard-sidebar-section-heading">{entry.href ? <Link href={entry.href} className={className} title={group.label} aria-current={selected ? "page" : undefined} onClick={() => setMobileOpen(false)}>{content}</Link> : <button type="button" className={className} title={group.label} aria-current={selected ? "page" : undefined} onClick={() => handleSelect(entry.key)}>{content}</button>}</div>{selected && !collapsed && sectionLinks.length ? <nav className="dashboard-sidebar-subnav" aria-label={`${group.label} subsections`}>{sectionLinks.map(item=>{const ItemIcon=workspaceNavigation.find(link=>link.key===item.key)?.icon||LayoutGrid;const active=item.href===pathname;return <Link key={item.key} href={item.href!} className="dashboard-sidebar-subnav-link" aria-current={active?"page":undefined} onClick={()=>setMobileOpen(false)}><ItemIcon size={15}/><span>{item.label}</span></Link>;})}</nav>:null}</div>;
           })}
         </div>
         <div className={clsx("dashboard-nav-controls mt-2 shrink-0 justify-end gap-1", collapsed ? "hidden" : "flex")} aria-label="Navigation scroll controls">

@@ -189,3 +189,7 @@
 .playlist-marketplace-nav .playlist-add-curator{border:1px solid var(--text-soft);color:var(--text);background:var(--bg-soft)}
 .playlist-marketplace-nav .playlist-add-curator:hover{border-color:var(--text);background:var(--hover)}
 .playlist-curator-application-anchor{scroll-margin-top:24px;min-width:0}
+
+/* Keep the playlist catalogue close to the top of the page. */
+.playlist-marketplace{gap:18px}.playlist-marketplace-hero{grid-template-columns:1.7fr .8fr;gap:22px;padding:clamp(20px,2vw,28px);border-radius:18px}.playlist-marketplace-hero h2{font-size:clamp(28px,3.2vw,42px);margin:12px 0}.playlist-trust{margin-top:16px;gap:12px}.playlist-marketplace-hero aside{padding:12px}.playlist-orbit{width:72px;height:72px}.playlist-marketplace-hero aside strong{margin:12px 0 6px}
+@media(max-width:640px){.playlist-marketplace{gap:16px}.playlist-marketplace-hero{padding:18px;gap:12px}.playlist-marketplace-hero h2{font-size:30px;margin:10px 0}.playlist-trust{margin-top:12px;gap:8px 12px;font-size:10px}.playlist-marketplace-nav{padding-bottom:10px}}

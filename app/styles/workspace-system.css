@@ -55,3 +55,5 @@ html[data-theme="dark"] .workspace-v2 .dashboard-os-sidebar img{filter:none!impo
 
 /* Keep primary workspace actions comfortable on phones and touch screens. */
 @media(max-width:640px),(pointer:coarse){.workspace-v2 :is(.btn-primary,.btn-outline,.btn-secondary){min-height:44px!important;}}
+
+.workspace-v2 .dashboard-sidebar-section{min-width:0}.workspace-v2 .dashboard-sidebar-section-heading{min-width:0}.workspace-v2 .dashboard-sidebar-subnav{display:grid;gap:3px;margin:3px 0 8px 15px;padding-left:12px;border-left:1px solid var(--border)}.workspace-v2 .dashboard-sidebar-subnav-link{display:flex;align-items:center;gap:9px;min-height:34px;padding:6px 10px;border-radius:8px;color:var(--text-muted);font-size:12px;line-height:1.35;text-decoration:none}.workspace-v2 .dashboard-sidebar-subnav-link:hover,.workspace-v2 .dashboard-sidebar-subnav-link[aria-current=page]{background:var(--bg-soft);color:var(--text)}.workspace-v2 .dashboard-sidebar-subnav-link svg{flex:none;opacity:.75}@media(max-width:1023px){.workspace-v2 .dashboard-sidebar-subnav-link{min-height:40px}}.workspace-v2[data-collapsed=true] .dashboard-sidebar-subnav{display:none}

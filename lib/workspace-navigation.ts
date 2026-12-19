@@ -1,9 +1,11 @@
-import { Disc3, Folder, Headphones, LayoutGrid, Megaphone, Music2, Plus, ShieldCheck, Store, TrendingUp, Users } from "lucide-react";
+import { Disc3, Folder, Headphones, LayoutGrid, Megaphone, Music2, Plus, ShieldCheck, Store, TrendingUp, Users, ListMusic, Youtube } from "lucide-react";
 
 // Shared by the home rail and every artist/producer workspace frame.
 export const workspaceNavigation = [
   { key:"creator-tools", label:"Explore creator tools", group:"Creator tools", href:"/creator-tools", icon:LayoutGrid },
   { key:"agreements", label:"Agreement Studio", group:"Creator tools", href:"/agreements", icon:ShieldCheck },
+  { key:"playlist-curation", label:"Playlist curation", group:"Creator tools", href:"/dashboard/playlists", icon:ListMusic },
+  { key:"youtube-oac", label:"Official Artist Channel", group:"Creator tools", href:"/promotion/youtube-oac", icon:Youtube },
   { key:"overview", label:"Dashboard", group:"Home", href:"/dashboard", icon:LayoutGrid },
   { key:"library", label:"My library", group:"Library", href:"/library", icon:Folder },
   { key:"upload", label:"Add release", group:"Distribution", href:"/distribution/start", icon:Plus },
