@@ -490,6 +490,7 @@ export async function notifyReleaseStatusChange(release: Release, status: Releas
       metadata: baseMetadata
     });
     await sendStatusEmail("release_live");
+    await (await import("./youtube-oac-access")).notifyFirstOacEligibility(release.userId).catch(() => undefined);
     return;
   }
 

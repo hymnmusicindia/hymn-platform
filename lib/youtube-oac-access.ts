@@ -6,6 +6,9 @@ import {object} from './distribution-services-contract';
 import {getSubscriptionStatus} from './subscription-helpers';
 import {OAC_ACCESS_PLAN, oacAccessPrice} from './youtube-oac-contract';
 import {oacArtistLiveSongCount} from './oac-artist-releases';
+import {emailAppUrl} from './email/email-events';
+import {oacEligibilityEmail} from './email/templates/oac-eligibility-email';
+import {sendTransactionalEmail} from './email/send-transactional-email';
 
 export async function oacAccessState(userId:number, artistId:number) {
   const [subscription, order, pending] = await Promise.all([getSubscriptionStatus(userId), prisma.distributionOrder.findFirst({where:{userId,plan:OAC_ACCESS_PLAN,paymentStatus:'paid',fulfilledAt:{not:null},quoteSnapshot:{path:['artistId'],equals:artistId}},orderBy:{id:'asc'}}), prisma.distributionOrder.findFirst({where:{userId,plan:OAC_ACCESS_PLAN,paymentStatus:'created',quoteSnapshot:{path:['artistId'],equals:artistId}},orderBy:{id:'desc'},select:{amount:true}})]);
@@ -49,6 +52,25 @@ export async function notifyOacEligibility(userId:number,artistId:number) {
   if(await prisma.releaseChangeRequest.count({where:{requestedByUserId:userId,requestType:'distribution_service',requestedChanges:{path:['resource'],equals:`artist:${artistId}`}}}))return;
   await prisma.notification.createMany({skipDuplicates:true,data:{userId,eventKey,type:'oac_eligible',title:`${artist.artistName} is ready for YouTube OAC`,body:'Your artist has five live songs distributed by HYMN. Your OAC access is already paid for or included in your plan. You can submit your application now.',href:`/promotion/youtube-oac?artistId=${artistId}`,actionLabel:'Submit application',metadata:{artistId}}});
 }
+
+/** Email artists once when their first qualifying profile reaches five live songs. */
+export async function notifyFirstOacEligibility(userId:number) {
+  const artists=await prisma.artistCard.findMany({where:{userId,archivedAt:null,user:{status:'ACTIVE'},direNoteArtistId:{not:null}},select:{id:true,artistName:true,direNoteArtistId:true,user:{select:{name:true,email:true}}}});
+  for(const artist of artists){
+    if(!/^[1-9]\d*$/.test(artist.direNoteArtistId||'')||!Number.isSafeInteger(Number(artist.direNoteArtistId)))continue;
+    if(await oacArtistLiveSongCount(userId,artist.id)<5)continue;
+    // This is an introductory eligibility message; do not send it after any paid OAC access purchase or application.
+    if(await prisma.distributionOrder.count({where:{userId,plan:OAC_ACCESS_PLAN,paymentStatus:'paid',amount:{gt:0}}}))continue;
+    if(await prisma.releaseChangeRequest.count({where:{requestedByUserId:userId,requestType:'distribution_service',requestedChanges:{path:['resource'],equals:`artist:${artist.id}`}}}))continue;
+    const state=await oacAccessState(userId,artist.id);
+    if(state.owned)continue;
+    const priceLabel=state.amount===0?'Artist access is included with your active Yearly+ / Elite plan; there is no separate access fee.':state.amount===150?'₹150 one-time artist access with an active Yearly / Pro plan.':'₹200 one-time artist access.';
+    const url=emailAppUrl(`/promotion/youtube-oac?artistId=${artist.id}`);
+    const template=oacEligibilityEmail({userName:artist.user.name,artistName:artist.artistName,priceLabel,url,imageUrl:emailAppUrl('/assets/promotion/youtube-oac-guide.webp')});
+    await sendTransactionalEmail({to:artist.user.email,userId,subject:template.subject,template:'oac_first_eligibility',html:template.html,text:template.text,preserveNames:template.preserveNames,eventKey:`oac-first-eligibility:${userId}:${artist.id}:five-live-songs`,entityType:'artist',entityId:artist.id});
+  }
+}
+
 export async function refreshOacEligibility(userId?:number) {
   let cursor=0;
   do {
