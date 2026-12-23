@@ -11,6 +11,8 @@ const mocks: Record<string, unknown> = {
   '@/lib/access': { requireUser: async () => authenticated ? { session: { sub: 1 } } : { error: Response.json({}, { status: 401 }) } },
   '@/lib/distribution-db': { getDetailedReleaseByUserId: async (userId: number, id: number) => { reads++; assert.equal(userId, 1); assert.equal(id, 12); return { id, status: 'draft' }; } },
   '@/lib/release-track-save': {}, '@/lib/release-contributor-sync': {}, '@/lib/draft-policy': {}, '@/lib/release-asset-resolution': {},
+  // Artist lookups are outside these boundary cases; keep imports isolated from real services.
+  '@/lib/prisma': {}, '@/lib/db': {}, '@/lib/release-artist-validation': {},
   '@/lib/record-id': { recordId }, '@/lib/request-body': { readJsonBody, RequestBodyError }
 };
 const sandbox = { exports: {} as any, require: (name: string) => { assert(name in mocks, name); return mocks[name]; }, console };

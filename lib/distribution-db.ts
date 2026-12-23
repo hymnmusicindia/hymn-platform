@@ -17,6 +17,7 @@ import { saveReleaseTracks } from "@/lib/release-track-save";
 import { syncReleaseContributions, releaseSaveTransactionOptions } from "@/lib/release-contributor-sync";
 import { amendmentChanges } from './release-amendment-presentation';
 import { canNotifyDireNoteHandoff } from './direnote-submission-evidence';
+import { canRemoveLibraryRelease } from './release-gallery';
 
 export async function withAmendmentStatus(releases: Release[]): Promise<Release[]> {
   if (!releases.length || !isPostgresPrisma()) return releases;
@@ -714,7 +715,7 @@ export async function duplicateReleaseForUser(userId: number, releaseId: number)
 export async function deleteDraftReleaseForUser(userId: number, releaseId: number): Promise<"deleted" | "blocked" | "not_found"> {
   const source = await getDetailedReleaseByUserId(userId, releaseId);
   if (!source) return "not_found";
-  if (source.status !== "draft") return "blocked";
+  if (!canRemoveLibraryRelease(source)) return "blocked";
   const pool = getPool();
   if (!pool) {
     if (isPostgresPrisma()) {
@@ -724,7 +725,9 @@ export async function deleteDraftReleaseForUser(userId: number, releaseId: numbe
       const result = await prisma.release.updateMany({
         where: {
           id: releaseId,
-          status: "DRAFT",
+          status: source.status === 'draft' ? 'DRAFT' : 'REJECTED',
+          direNoteStatus: source.direNoteStatus ?? null,
+          ...(Number.isInteger(source.recordVersion) ? { version: source.recordVersion } : {}),
           archivedAt: null,
           OR: [
             { ownerUserId: userId },
@@ -746,7 +749,7 @@ export async function deleteDraftReleaseForUser(userId: number, releaseId: numbe
   try {
     await connection.beginTransaction();
     await connection.query("DELETE FROM tracks WHERE release_id = ?", [releaseId]);
-    const [result] = await connection.query("DELETE FROM releases WHERE id = ? AND user_id = ? AND status = 'draft'", [releaseId, userId]);
+    const [result] = await connection.query("DELETE FROM releases WHERE id = ? AND user_id = ? AND status = ?", [releaseId, userId, source.status]);
     if ((result as { affectedRows?: number }).affectedRows !== 1) { await connection.rollback(); return "not_found"; }
     await connection.commit();
     return "deleted";

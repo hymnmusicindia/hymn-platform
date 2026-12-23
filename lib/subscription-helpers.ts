@@ -8,7 +8,7 @@ import { subscriptionHasEntitlement } from "@/lib/subscription-billing";
 export async function getSubscriptionStatus(userId: number) {
   const subscription = await getSubscriptionByUserId(userId);
   
-  if (!subscription || subscription.plan === "one_time") {
+  if (!subscription || ['one_time', 'pay_per_release'].includes(subscription.plan)) {
     return {
       hasActiveSubscription: false,
       requiresPayment: true,

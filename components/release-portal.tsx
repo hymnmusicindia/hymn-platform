@@ -39,6 +39,7 @@ import { ReleaseSummaryCard } from "@/components/release-summary-card";
 import catalogueStyles from "./release-catalogue.module.css";
 
 import detailStyles from "./release-detail.module.css";
+import { ReleaseGallery, type ReleaseGalleryProps } from './release-gallery';
 
 const PAGE_SIZE = 12;
 const STATUS_OPTIONS = [
@@ -359,7 +360,14 @@ export function ReleaseManage({ release, initialTab }: { release: Release; initi
   </div>;
 }
 
-export function ReleasePortal({ releases, selectedReleaseId = null, initialPanel = null, initialTab = null, initialView = null }: { releases: Release[]; selectedReleaseId?: number | null; initialPanel?: string | null; initialTab?: string | null; initialView?: string | null }) {
+type ReleasePortalProps = ReleaseGalleryProps & { selectedReleaseId?: number | null; initialPanel?: string | null; initialTab?: string | null };
+
+export function ReleasePortal(props: ReleasePortalProps) {
+  if (props.selectedReleaseId || ['library', 'promotion', 'trends', 'earnings'].includes(props.initialView || '')) return <ReleasePortalLegacy {...props}/>;
+  return <ReleaseGallery {...props}/>;
+}
+
+function ReleasePortalLegacy({ releases, selectedReleaseId = null, initialPanel = null, initialTab = null, initialView = null }: ReleasePortalProps) {
   const sortedReleases = useMemo(
     () => [...releases].sort((left, right) => {
       return newestReleaseFirst(left,right);
