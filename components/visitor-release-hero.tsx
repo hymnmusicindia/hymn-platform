@@ -10,7 +10,7 @@ import styles from './visitor-release-hero.module.css';
 type ShowcaseRelease = { id: number; title: string; artistName: string; artworkUrl: string };
 type ShowcaseBeat = { id: number; title: string; coverImage: string; producerName: string };
 const slides = [
-  { name: 'Distribution', title: 'Release your track.', promise: 'Worldwide.', copy: 'Your sound. On the platforms your listeners love.', action: 'Start a release', href: '/distribution/start', secondary: 'View pricing', secondaryHref: '/pricing', Icon: Globe2 },
+  { name: 'Distribution', title: 'Release your track.', promise: 'Worldwide.', copy: '', action: 'Start a release', href: '/distribution/start', secondary: 'View pricing', secondaryHref: '/pricing', Icon: Globe2 },
   { name: 'Your sound', title: 'Find your sound.', promise: 'Make it release-ready.', copy: 'Discover independent beats. Work with a mixing or mastering engineer. Bring your recording together.', action: 'Browse beats', href: '/beat-store', secondary: 'Explore studio services', secondaryHref: '/studio', Icon: AudioLines },
   { name: 'Discovery', title: 'Your music.', promise: 'Its next introduction.', copy: 'Explore playlists, get personal feedback and find a useful next step for your track.', action: 'Explore playlist reviews', href: '/login?next=%2Fdashboard%2Fplaylists', secondary: 'Explore all playlists', secondaryHref: '/playlists', Icon: ListMusic },
   { name: 'Creators', title: 'Work with HYMN.', promise: 'Make room to grow.', copy: 'Sell your beats, deliver your best mixes or discover new artists. Build your presence with tools that take care of the details.', action: 'Explore creator roles', href: '#creator-invitation', secondary: 'Open my beat store', secondaryHref: '/producer-onboarding', Icon: Headphones }
@@ -29,7 +29,7 @@ export function VisitorReleaseHero({ releases, beats = [], liveTrackCount, artis
     <div className={styles.layout} aria-live={paused?'polite':'off'} aria-atomic="true">
       <div className={styles.copy} key={`copy-${active}`}>
         <h1 id="visitor-hero-title">{slide.title}<br/><span className="home-hero-promise">{slide.promise}</span></h1>
-        <p>{slide.copy}</p>
+        {slide.copy && <p>{slide.copy}</p>}
         <div className={styles.actions}><Link href={slide.href} className={styles.primary}>{slide.action}<ArrowRight size={15}/></Link><Link href={slide.secondaryHref} className={styles.secondary}>{slide.secondary}<ArrowRight size={15}/></Link></div>
       </div>
       <div className={styles.visual} key={`visual-${active}`}>

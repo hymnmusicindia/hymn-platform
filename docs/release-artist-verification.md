@@ -41,6 +41,21 @@ the existing release submission lock. Delayed responses cannot rebind a differen
 current identity. Async and synchronous binding check the current submission's
 saved payload, not just the artist name. Status sync also respects frozen mappings.
 
+Normal artist-card edits now prepare an audited `/update_artist` request in the
+same transaction as the edit, then send it after commit. Only changed name and
+profile URL fields are sent. A read of `/check_artist` must confirm those fields
+before the existing provider ID is restored to the current card. This edits the
+existing provider identity and can affect its catalogue; it does not create a new
+identity or move an existing recording between store pages. Archived/recreated
+cards do not inherit or update the old card's provider ID.
+
+IDs shared with another current or historical HYMN card, and unsupported changes
+(such as clearing Instagram), produce a `not_sent` audit for mapping review.
+Uncertain writes remain `unconfirmed` and block another edit to that provider
+identity; use the existing admin reconciliation tool instead of resending. A
+process interruption before dispatch also leaves the audit for review. Historical
+local release snapshots are preserved even when the remote identity is updated.
+
 ## Provider contract and limits
 
 The documented API is <https://distribution.direnotemedia.com/dnm_api>.

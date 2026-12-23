@@ -2684,11 +2684,12 @@ export async function updateArtistProfile(userId: number, id: number, patch: Par
   const next = { ...existing, ...patch, ...(options.profileLinksEdit ? { profileLinksEditedAt: new Date().toISOString() } : {}), updatedAt: new Date().toISOString() };
   if (usesPostgresPrisma()) {
     const { preserveArtistReleaseMappings, artistIdentityFingerprint } = await import('./release-artist-verification');
+    const { prepareArtistProfileUpdate, sendArtistProfileUpdate } = await import('./artist-profile-provider-update');
     const result = await prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422100, 1)`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422030, ${id}::integer)`;
       const card = await tx.artistCard.findFirst({ where: { id, userId, archivedAt: null } });
-      if (!card) return { count: 0 };
+      if (!card) return { count: 0, artistUpdateAuditId: null };
       const cooldownMs = 30 * 24 * 60 * 60 * 1000;
       if (options.profileLinksEdit && card.profileLinksEditedAt && card.profileLinksEditedAt.getTime() + cooldownMs > Date.now()) {
         const error = new Error(`Artist profile links can be changed once every 30 days. You can edit them again on ${new Date(card.profileLinksEditedAt.getTime() + cooldownMs).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long" })}.`);
@@ -2710,9 +2711,12 @@ export async function updateArtistProfile(userId: number, id: number, patch: Par
       const changed = artistIdentityFingerprint(card) !== artistIdentityFingerprint({ ...card, ...data });
       await (await import('./artist-hub')).guardHubCardEdit(tx, card, data, changed);
       if (changed) await preserveArtistReleaseMappings(tx, card);
-      return tx.artistCard.updateMany({ where: { id, userId, archivedAt: null }, data: { ...data, ...(options.profileLinksEdit ? { profileLinksEditedAt: new Date() } : {}), ...(changed ? { direNoteArtistId: null, direNoteLastSyncedAt: null } : {}) } });
+      const artistUpdateAuditId = changed ? await prepareArtistProfileUpdate(tx, card, { ...card, ...data }) : null;
+      const updated = await tx.artistCard.updateMany({ where: { id, userId, archivedAt: null }, data: { ...data, ...(options.profileLinksEdit ? { profileLinksEditedAt: new Date() } : {}), ...(changed ? { direNoteArtistId: null, direNoteLastSyncedAt: null } : {}) } });
+      return { ...updated, artistUpdateAuditId };
     }, { timeout: 30000 });
     if (!result.count) return null;
+    if (result.artistUpdateAuditId) await sendArtistProfileUpdate(result.artistUpdateAuditId);
     const card = await prisma.artistCard.findUnique({ where: { id }, select: portalArtistCardSelect });
     return card ? mapPrismaArtistCard(card) : null;
   }

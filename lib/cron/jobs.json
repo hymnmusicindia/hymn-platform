@@ -44,7 +44,7 @@
     "id": "team-performance",
     "method": "GET",
     "seconds": 900,
-    "purpose": "21:00 IST consolidated next-day plans, weekly performance reports and their email outboxes",
+    "purpose": "Weekly performance reports and their email outbox",
     "flag": "TEAM_AUTOMATION_ENABLED"
   },
   {
