@@ -566,6 +566,7 @@ function ReleasePortalLegacy({ releases, selectedReleaseId = null, initialPanel 
   if (sortedReleases.length === 0) {
     return (
       <div className={`${catalogueStyles.catalogue} release-portal-page grid gap-6`}>
+        <Link href="/dashboard/releases" className="btn-outline inline-flex w-fit items-center gap-2"><Grid2X2 size={16} aria-hidden="true"/>Artwork view</Link>
         <EmptyState
           title="You have no releases yet"
           description="Start your first distribution and keep everything organized from one clean control center."
@@ -578,6 +579,7 @@ function ReleasePortalLegacy({ releases, selectedReleaseId = null, initialPanel 
 
   return (
     <div className={`${catalogueStyles.catalogue} release-portal-page grid gap-6 xl:gap-8`}>
+      <Link href="/dashboard/releases" className="btn-outline inline-flex w-fit items-center gap-2"><Grid2X2 size={16} aria-hidden="true"/>Artwork view</Link>
       <div className={catalogueStyles.collectionBar}><nav aria-label="Your release collections"><button type="button" aria-pressed={collection==="releases"} onClick={()=>{setCollection("releases");setStatusFilter("all");}}>Releases <b>{releases.filter(release=>getReleasePortalStage(release)!=="draft").length}</b></button><button type="button" aria-pressed={collection==="drafts"} onClick={()=>{setCollection("drafts");setStatusFilter("all");}}>Drafts <b>{stats.draft}</b></button></nav><button type="button" disabled={refreshing} onClick={()=>startRefresh(()=>router.refresh())}><RotateCcw size={14}/>{refreshing?"Refreshing...":"Refresh releases"}</button></div>
       {draftRelease ? (
         <section className={catalogueStyles.draft} aria-label="Continue your draft">

@@ -53,7 +53,10 @@ window.refreshes=0;window.pushed='';createRoot(document.getElementById('app')).r
     assert.equal(await artwork.evaluate(el => getComputedStyle(el).filter), 'blur(0px)', 'Focused artwork remains sharp');
     const backgroundArtwork = page.getByRole('button', { name: 'Select After hours by Demo Artist', exact: true });
     assert(await backgroundArtwork.evaluate(el => parseFloat(getComputedStyle(el).filter.replace('blur(', '')) >= 4), 'Neighbouring artwork must be visibly blurred');
-    await stage.hover(); await page.mouse.wheel(0, 120);
+    const initialLeft = await stage.evaluate(el => el.scrollLeft);
+    await backgroundArtwork.dispatchEvent('wheel', { deltaY: 20 });
+    assert.equal(await stage.evaluate(el => el.scrollLeft), initialLeft, 'Wheel over an unfocused card must not move the carousel');
+    await artwork.hover(); await page.mouse.wheel(0, 20);
     await page.getByRole('heading', { name: 'After hours', exact: true }).waitFor();
     await page.waitForFunction(() => { const rail = document.querySelector('[aria-roledescription="carousel"]'); const width = rail.querySelector('[data-slot]').offsetWidth; return Math.abs(rail.scrollLeft / width - Math.round(rail.scrollLeft / width)) < .01; });
     await page.mouse.wheel(0, -120);
@@ -62,6 +65,16 @@ window.refreshes=0;window.pushed='';createRoot(document.getElementById('app')).r
     await stage.hover(); await stage.evaluate(element => element.blur()); await page.keyboard.press('ArrowRight');
     await page.getByRole('heading', { name: 'After hours', exact: true }).waitFor();
     await page.keyboard.press('ArrowLeft'); await page.getByRole('heading', { name: 'A little closer', exact: true }).waitFor();
+    await artwork.scrollIntoViewIfNeeded();
+    const mouseCover = await artwork.boundingBox();
+    await page.mouse.move(mouseCover.x + mouseCover.width / 2, mouseCover.y + mouseCover.height * .7);
+    await page.mouse.down();
+    await page.mouse.move(mouseCover.x + mouseCover.width / 2, mouseCover.y + mouseCover.height * .7 - 110, { steps: 8 });
+    await page.mouse.up();
+    await page.getByRole('dialog').waitFor(); assert.equal(deletes, 0, 'Desktop upward drag requires confirmation');
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await stage.focus(); await page.keyboard.press('ArrowRight');
     await page.getByRole('heading', { name: 'After hours', exact: true }).waitFor();
     await page.waitForFunction(() => window.pulses.includes(8));
@@ -70,6 +83,7 @@ window.refreshes=0;window.pushed='';createRoot(document.getElementById('app')).r
     await page.getByRole('button', { name: /delete draft/i }).click();
     await page.getByRole('dialog').waitFor(); assert.equal(deletes, 0);
     await page.keyboard.press('Escape'); assert.equal(await page.getByRole('dialog').count(), 0);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.getByRole('searchbox').fill('Another Artist'); await page.getByRole('heading', { name: 'Starting over', exact: true }).waitFor();
     await page.keyboard.press('ArrowLeft');
     assert.equal(await page.getByRole('searchbox').evaluate(input => input.selectionStart), 'Another Artist'.length - 1, 'Carousel arrow shortcuts must not intercept search editing');
@@ -119,6 +133,18 @@ window.refreshes=0;window.pushed='';createRoot(document.getElementById('app')).r
     await page.screenshot({ path: path.join(out, 'empty-mobile.png'), fullPage: true });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.goto(url + '?dark=true'); await page.getByRole('heading', { name: 'A little closer', exact: true }).waitFor();
+    await page.locator('#app').evaluate(app => {
+      const theme = getComputedStyle(document.body);
+      for (const key of ['bg','card','bg-soft','text','text-muted','text-soft','border','accent']) app.style.setProperty('--hymn-' + key, theme.getPropertyValue('--' + key));
+      app.style.setProperty('--hymn-font-sans', 'Arial,sans-serif');
+      app.setAttribute('data-dashboard-surface', '');
+    });
+    await page.addStyleTag({ path: path.join(root, 'app/styles/dashboard-design-system.css') });
+    for (const control of [page.getByRole('searchbox'), page.getByRole('combobox')]) {
+      const style = await control.evaluate(el => { const css = getComputedStyle(el); return { background: css.backgroundColor, border: css.borderTopWidth }; });
+      assert.equal(style.background, 'rgba(0, 0, 0, 0)', 'Integrated controls must share their outer frame background under real dashboard CSS');
+      assert.equal(style.border, '0px', 'Integrated controls must not acquire a second dashboard border');
+    }
     await page.screenshot({ path: path.join(out, 'dark-mobile.png'), fullPage: true });
     assert.equal(errors.length, 0, errors.join('\n'));
     try { safari = await webkit.launch({ headless: true }); } catch { console.log('WebKit runtime is not installed; Chromium mobile verification completed.'); }

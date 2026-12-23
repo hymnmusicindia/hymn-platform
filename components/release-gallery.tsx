@@ -104,16 +104,21 @@ export function ReleaseGallery({ releases, hasActiveSubscription = false, subscr
     let lastStep = 0;
     const wheel = (event: WheelEvent) => {
       if (event.ctrlKey || deleteTarget || busy) return;
-      // Leave horizontal trackpad swipes native; translate a desktop mouse wheel into card navigation.
-      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY) || !event.deltaY) return;
+      const focusedCover = event.target instanceof Element && event.target.closest('[data-slot][data-active="true"]');
+      if (!focusedCover) {
+        if (event.deltaX) event.preventDefault();
+        return;
+      }
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (!delta) return;
       const slot = element.querySelector<HTMLElement>('[data-slot]');
       if (!slot) return;
-      const direction = Math.sign(event.deltaY);
+      const direction = Math.sign(delta);
       const index = Math.round(element.scrollLeft / slot.offsetWidth);
       const next = Math.max(0, Math.min(items.length - 1, index + direction));
       if (next === index) return;
       event.preventDefault();
-      if (Date.now() - lastStep < 180) return;
+      if (Date.now() - lastStep < 90) return;
       lastStep = Date.now();
       select(next);
     };
@@ -162,7 +167,7 @@ export function ReleaseGallery({ releases, hasActiveSubscription = false, subscr
     rail.current?.scrollTo({ left: 0, behavior: 'instant' });
   }
   function gestureStart(event: PointerEvent<HTMLButtonElement>, release: Release, active: boolean) {
-    if (!active || !canRemoveLibraryRelease(release) || event.pointerType === 'mouse') return;
+    if (!active || busy || !canRemoveLibraryRelease(release) || (event.pointerType === 'mouse' && event.button !== 0)) return;
     gesture.current = { x: event.clientX, y: event.clientY, id: release.id, warned: false };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -211,7 +216,7 @@ export function ReleaseGallery({ releases, hasActiveSubscription = false, subscr
     {notice && <div className={s.notice} role="status"><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}><X size={16}/></button></div>}
     {empty ? <div className={s.emptyLayout}><section className={s.emptyCopy}><span className={s.brandMark} aria-hidden="true"><Disc3 size={30} strokeWidth={1}/></span><h1>Release your<br/>song with HYMN.</h1><p>A place for your first single.<br/>And everything that follows.</p><Link className={s.primary} href="/distribution/start">{hasActiveSubscription ? 'Start a release' : 'One-time release'}<ArrowRight size={17}/></Link><small>{hasActiveSubscription ? `${subscriptionName || 'Your subscription'} is active.` : `From ${money(singleReleasePrice)} per track. No subscription required.`}</small><p className={s.emptyFoot}>Bring your audio, artwork and credits.<br/>We’ll guide you through the rest.</p></section>{hasActiveSubscription ? <section className={s.subscribedEmpty}><Disc3 size={80} strokeWidth={.6}/><h2>Your next record belongs here.</h2><p>Your subscription is ready. Start with a draft and finish it at your own pace.</p><Link href="/dashboard?tab=subscription">Manage subscription<ArrowRight size={16}/></Link></section> : <PlanCollection singleReleasePrice={singleReleasePrice} empty/>}</div> : <>
       <section className={s.library} aria-label="Your release collection">
-        <div className={s.searchRow}><label className={s.search}><Search size={21} strokeWidth={1.5}/><span className={s.srOnly}>Search songs, artists, UPC or ISRC</span><input type="search" placeholder="Search your music" value={query} onChange={event => resetSearch(event.target.value)}/>{query && <button type="button" aria-label="Clear search" onClick={() => resetSearch('')}><X size={15}/></button>}</label><label className={s.filter}><SlidersHorizontal size={15} aria-hidden="true"/><span className={s.srOnly}>Filter releases by status</span><select value={filter} onChange={event => resetSearch(query, event.target.value)}><option value="all">All releases</option><option value="draft">Drafts</option><option value="released">Live</option><option value="attention">Needs attention</option><option value="review">Under review</option><option value="processing">Processing</option><option value="scheduled">Scheduled</option></select><ChevronDown size={13} aria-hidden="true"/></label></div>
+        <div className={s.searchRow}><label className={s.search}><Search size={21} strokeWidth={1.5}/><span className={s.srOnly}>Search songs, artists, UPC or ISRC</span><input data-gallery-control type="search" placeholder="Search your music" value={query} onChange={event => resetSearch(event.target.value)}/>{query && <button type="button" aria-label="Clear search" onClick={() => resetSearch('')}><X size={15}/></button>}</label><label className={s.filter}><SlidersHorizontal size={15} aria-hidden="true"/><span className={s.srOnly}>Filter releases by status</span><select data-gallery-control value={filter} onChange={event => resetSearch(query, event.target.value)}><option value="all">All releases</option><option value="draft">Drafts</option><option value="released">Live</option><option value="attention">Needs attention</option><option value="review">Under review</option><option value="processing">Processing</option><option value="scheduled">Scheduled</option></select><ChevronDown size={13} aria-hidden="true"/></label></div>
         <h1 className={s.srOnly}>Your music, in focus</h1>
         {items.length ? <>
           <div className={s.carousel}>
@@ -238,7 +243,7 @@ export function ReleaseGallery({ releases, hasActiveSubscription = false, subscr
             {selected && ['changes_requested', 'rejected', 'delivery_issue'].includes(getReleasePortalStage(selected)) && <Link className={s.attention} href={`/dashboard/releases/${selected.id}`}><span>{customerMessage(selected.correctionReason || selected.rejectionReason || 'This release needs your attention. Open it to review the next step.')}</span><ArrowRight size={15}/></Link>}
             <div className={s.mainActions}><Link className={s.primary} href="/distribution/start">{hasActiveSubscription ? 'Start a release' : 'One-time release'}<Plus size={16}/></Link>{selected && <Link className={s.manageLink} href={selected.status === 'draft' ? `/distribution/start?edit=${selected.id}` : `/dashboard/releases/${selected.id}`}>{selected.status === 'draft' ? 'Continue draft' : 'Open release'}<ArrowRight size={15}/></Link>}</div>
             {!hasActiveSubscription ? <><small className={s.oneTimePrice}>From {money(singleReleasePrice)} per track. No subscription required.</small><a href="#release-subscriptions" className={s.subscriptionLink}>Our subscriptions<ArrowDown size={15}/></a></> : <Link href="/dashboard?tab=subscription" className={s.subscriptionLink}>{subscriptionName || 'Subscription'} active<Check size={14}/></Link>}
-            {selected && canRemoveLibraryRelease(selected) && <button type="button" className={s.deleteHint} disabled={Boolean(busy)} onClick={() => { setNotice(''); setDeleteTarget(selected); }}><ArrowUp size={13}/><span>Swipe up to delete, or</span><span className={s.deleteWord}>delete {selected.status === 'draft' ? 'draft' : 'release'}</span></button>}
+            {selected && canRemoveLibraryRelease(selected) && <><button type="button" className={s.deleteHint} disabled={Boolean(busy)} onClick={() => { setNotice(''); setDeleteTarget(selected); }}><Trash2 size={14}/><span className={s.deleteWord}>Delete {selected.status === 'draft' ? 'draft' : 'release'}</span></button><p className={s.swipeHelp}><ArrowUp size={12}/>Or drag / swipe up on the cover</p></>}
           </div>
         </> : <div className={s.noResults}><Search size={30} strokeWidth={1}/><h2>No releases found.</h2><p>Try a different title, artist, identifier or status.</p><button type="button" className={s.primary} onClick={() => resetSearch('', 'all')}>Show all releases</button></div>}
         <footer className={s.libraryFooter}><span>Made by you. Released with HYMN.</span><nav aria-label="Release insights"><Link href="/dashboard/releases?view=promotion">Promotion</Link><Link href="/dashboard/releases?view=trends">Trends</Link><Link href="/dashboard/releases?view=earnings">Earnings</Link></nav></footer>

@@ -151,3 +151,8 @@
 .root .coverTop a>svg,.root .coverTop button>svg{width:13px;height:13px;opacity:.8}
 @media(max-width:600px){.root .searchRow{gap:8px}.root .search{padding-inline:12px;border-radius:14px;gap:8px}.root .search input[type=search]{font-size:16px}.root .filter{padding-inline:10px;border-radius:14px;gap:6px}.root .filter>svg:first-child{display:none}.root .filter select{max-width:122px;font-size:12px}.root .coverTop{padding:10px}.root .coverTop a,.root .coverTop button{min-height:38px;padding:7px 10px;font-size:10px}.root .status{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.artworkButton,.invitation,.root .search,.root .coverTop a,.root .coverTop button{transition:none}}
+.root .deleteHint{gap:8px;min-height:40px;padding:7px 14px;margin-top:14px;border:1px solid var(--border);border-radius:10px;background:var(--card);font-size:11px}
+.root .deleteHint:hover{border-color:var(--danger);color:var(--danger)}
+.root .deleteWord{text-decoration:none}
+.root .filter select option{background:var(--card);color:var(--gallery-ink)}
+.swipeHelp{display:flex;align-items:center;gap:5px;margin:7px 0 0;color:var(--gallery-muted);font-size:10px;line-height:1.5}
