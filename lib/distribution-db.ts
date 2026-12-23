@@ -725,7 +725,7 @@ export async function deleteDraftReleaseForUser(userId: number, releaseId: numbe
       const result = await prisma.release.updateMany({
         where: {
           id: releaseId,
-          status: source.status === 'draft' ? 'DRAFT' : 'REJECTED',
+          status: source.status.toUpperCase() as Prisma.ReleaseWhereInput['status'],
           direNoteStatus: source.direNoteStatus ?? null,
           ...(Number.isInteger(source.recordVersion) ? { version: source.recordVersion } : {}),
           archivedAt: null,

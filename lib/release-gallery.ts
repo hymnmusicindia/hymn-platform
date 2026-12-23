@@ -1,12 +1,17 @@
 import type { Release } from './types';
 import { effectiveReleaseStatus } from './release-status-presentation';
+import { getReleasePortalStage } from './release-portal';
 
 /** Deleting from the library archives the record; it never requests a takedown. */
 export function canRemoveLibraryRelease(release: Pick<Release, 'status' | 'direNoteStatus' | 'metadata' | 'liveAt'>) {
-  return ['draft', 'rejected'].includes(release.status.toLowerCase())
-    && ['draft', 'rejected'].includes(effectiveReleaseStatus(release.status, release.direNoteStatus, release.metadata))
+  return ['draft', 'rejected', 'changes_requested', 'distributor_changes_required'].includes(effectiveReleaseStatus(release.status, release.direNoteStatus, release.metadata))
+    && !['live', 'partially_live', 'scheduled', 'submitting_to_distributor', 'processing', 'distributor_processing'].includes(release.status.toLowerCase())
     && !['live', 'partially_live', 'distributed', 'delivered', 'scheduled', 'processing', 'distributor_processing'].includes(String(release.direNoteStatus || '').trim().toLowerCase())
     && !release.liveAt;
+}
+
+export function showReleaseSuggestions(releases: Release[]) {
+  return releases.filter(release => ['released', 'partially_live'].includes(getReleasePortalStage(release))).length <= 2;
 }
 
 export function recentlyEditedReleaseFirst(a: Release, b: Release) {

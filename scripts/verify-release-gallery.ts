@@ -1,12 +1,22 @@
 import assert from 'node:assert/strict';
 import type { Release } from '../lib/types';
-import { canRemoveLibraryRelease, recentlyEditedReleaseFirst, releaseEncouragement } from '../lib/release-gallery';
+import { canRemoveLibraryRelease, recentlyEditedReleaseFirst, releaseEncouragement, showReleaseSuggestions } from '../lib/release-gallery';
 
 const release = (id: number, status: Release['status'], draftVersion?: string) => ({ id, status, createdAt: '2026-01-01T00:00:00Z', draftVersion } as Release);
 assert.deepEqual([release(1, 'draft', '2026-12-20'), release(3, 'live', '2026-12-18'), release(2, 'rejected', '2026-12-22')].sort(recentlyEditedReleaseFirst).map(item => item.id), [2, 1, 3]);
 assert(recentlyEditedReleaseFirst({ ...release(1, 'draft', '2026-12-24'), lastEditedAt: '2026-12-18' }, { ...release(2, 'draft'), lastEditedAt: '2026-12-22' }) > 0, 'Background updates must not replace the last edit timestamp');
 assert.equal(canRemoveLibraryRelease(release(1, 'draft')), true);
 assert.equal(canRemoveLibraryRelease(release(1, 'rejected')), true);
+assert.equal(canRemoveLibraryRelease(release(1, 'changes_requested')), true);
+assert.equal(canRemoveLibraryRelease(release(1, 'distributor_changes_required')), true);
+assert.equal(canRemoveLibraryRelease({ ...release(1, 'sent_to_distributor'), direNoteStatus: 'changes required', metadata: {} }), true);
+assert.equal(canRemoveLibraryRelease({ ...release(1, 'changes_requested'), liveAt: '2026-12-01' }), false);
+assert.equal(canRemoveLibraryRelease({ ...release(1, 'changes_requested'), direNoteStatus: 'processing' }), false);
+assert.equal(canRemoveLibraryRelease({ ...release(1, 'submitting_to_distributor'), direNoteStatus: 'changes required', metadata: {} }), false);
+assert.equal(canRemoveLibraryRelease({ ...release(1, 'under_review'), direNoteStatus: 'changes required', metadata: { correctionReview: { status: 'pending' } } }), false);
+assert.equal(showReleaseSuggestions([release(1, 'live'), release(2, 'live')]), true);
+assert.equal(showReleaseSuggestions([release(1, 'live'), release(2, 'live'), release(3, 'live')]), false);
+assert.equal(showReleaseSuggestions([release(1, 'live'), release(2, 'live'), release(3, 'partially_live')]), false);
 for (const status of ['live', 'under_review', 'scheduled', 'submitting_to_distributor', 'awaiting_payment'] as const) assert.equal(canRemoveLibraryRelease(release(1, status)), false);
 assert.equal(canRemoveLibraryRelease({ ...release(1, 'rejected'), direNoteStatus: 'live' }), false);
 assert.equal(canRemoveLibraryRelease({ ...release(1, 'draft'), liveAt: '2026-12-01' }), false);

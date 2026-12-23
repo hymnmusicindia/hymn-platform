@@ -4,10 +4,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, Copy, Disc3, Loader2, Plus, Search, Settings2, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Disc3, Loader2, Plus, Search, SlidersHorizontal, Settings2, Trash2, X } from 'lucide-react';
 import type { Release } from '@/lib/types';
 import { artworkPreviewUrl } from '@/lib/artwork-preview';
-import { canRemoveLibraryRelease, recentlyEditedReleaseFirst, releaseEncouragement } from '@/lib/release-gallery';
+import { canRemoveLibraryRelease, recentlyEditedReleaseFirst, releaseEncouragement, showReleaseSuggestions } from '@/lib/release-gallery';
 import { getReleasePortalStage, getReleasePortalStageLabel } from '@/lib/release-portal';
 import { distributionPlanCards } from '@/lib/distribution-plans';
 import { customerMessage } from '@/lib/customer-message';
@@ -52,12 +52,14 @@ export function ReleaseGallery({ releases, hasActiveSubscription = false, subscr
   const [deleteTarget, setDeleteTarget] = useState<Release | null>(null);
   const [drag, setDrag] = useState(0);
   const rail = useRef<HTMLDivElement>(null);
+  const railHovered = useRef(false);
   const gesture = useRef<{ x: number; y: number; id: number; warned: boolean } | null>(null);
   const interactionAt = useRef(0);
   const lastHapticIndex = useRef(0);
   const frame = useRef<number | null>(null);
   const dialogRef = useAccessibleDialog(Boolean(deleteTarget), () => { if (!busy) setDeleteTarget(null); });
   const sorted = useMemo(() => releases.filter(release => !removed.has(release.id)).sort(recentlyEditedReleaseFirst), [releases, removed]);
+  const suggestions = useMemo(() => showReleaseSuggestions(sorted), [sorted]);
   const filtered = useMemo(() => sorted.filter(release => {
     const search = query.trim().toLocaleLowerCase();
     const text = [titleOf(release), release.artistName, release.upcCode, ...(release.tracks || []).map(track => track.isrc)].join(' ').toLocaleLowerCase();
@@ -66,13 +68,13 @@ export function ReleaseGallery({ releases, hasActiveSubscription = false, subscr
   }), [sorted, query, filter]);
   const items = useMemo<ShelfItem[]>(() => {
     const records: ShelfItem[] = filtered.map(release => ({ kind: 'release', key: `release-${release.id}`, release }));
-    if (!query.trim() && filter === 'all' && records.length > 0) {
+    if (suggestions && !query.trim() && filter === 'all' && records.length > 0) {
       records.unshift(...releaseEncouragement.slice(0, 3).map((message, index): ShelfItem => ({ kind: 'invitation', key: `leading-${index}`, message })));
       const extras = Math.max(1, 7 - records.length);
       for (let index = 0; index < Math.max(3, extras); index++) records.push({ kind: 'invitation', key: `invitation-${index}`, message: releaseEncouragement[(index + 3) % releaseEncouragement.length] });
     }
     return records;
-  }, [filtered, query, filter]);
+  }, [filtered, query, filter, suggestions]);
   const selectedIndex = Math.max(0, Math.min(items.length - 1, Math.round(position)));
   const focused = items[selectedIndex];
   const selected = focused?.kind === 'release' ? focused.release : null;
@@ -85,7 +87,7 @@ export function ReleaseGallery({ releases, hasActiveSubscription = false, subscr
     setPosition(index);
     lastHapticIndex.current = index;
     // Keep the current card during background refreshes; reset when the collection changes.
-  }, [query, filter, removed.size, firstReleaseKey]);
+  }, [query, filter, removed.size, firstReleaseKey, suggestions]);
 
   const select = useCallback((index: number) => {
     interactionAt.current = Date.now();
@@ -95,6 +97,41 @@ export function ReleaseGallery({ releases, hasActiveSubscription = false, subscr
     if (!slot) return;
     element.scrollTo({ left: Math.max(0, Math.min(index, items.length - 1)) * slot.offsetWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }, [items.length]);
+
+  useEffect(() => {
+    const element = rail.current;
+    if (!element) return;
+    let lastStep = 0;
+    const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey || deleteTarget || busy) return;
+      // Leave horizontal trackpad swipes native; translate a desktop mouse wheel into card navigation.
+      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY) || !event.deltaY) return;
+      const slot = element.querySelector<HTMLElement>('[data-slot]');
+      if (!slot) return;
+      const direction = Math.sign(event.deltaY);
+      const index = Math.round(element.scrollLeft / slot.offsetWidth);
+      const next = Math.max(0, Math.min(items.length - 1, index + direction));
+      if (next === index) return;
+      event.preventDefault();
+      if (Date.now() - lastStep < 180) return;
+      lastStep = Date.now();
+      select(next);
+    };
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || deleteTarget || busy || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!railHovered.current && !element.contains(document.activeElement)) return;
+      if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const slot = element.querySelector<HTMLElement>('[data-slot]');
+      if (!slot) return;
+      event.preventDefault();
+      const index = Math.round(element.scrollLeft / slot.offsetWidth);
+      select(event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : index + (event.key === 'ArrowRight' ? 1 : -1));
+    };
+    element.addEventListener('wheel', wheel, { passive: false });
+    window.addEventListener('keydown', keyboard);
+    return () => { element.removeEventListener('wheel', wheel); window.removeEventListener('keydown', keyboard); };
+  }, [items.length, select, deleteTarget, busy]);
 
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === 'visible') startRefresh(() => router.refresh()); };
@@ -174,22 +211,22 @@ export function ReleaseGallery({ releases, hasActiveSubscription = false, subscr
     {notice && <div className={s.notice} role="status"><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}><X size={16}/></button></div>}
     {empty ? <div className={s.emptyLayout}><section className={s.emptyCopy}><span className={s.brandMark} aria-hidden="true"><Disc3 size={30} strokeWidth={1}/></span><h1>Release your<br/>song with HYMN.</h1><p>A place for your first single.<br/>And everything that follows.</p><Link className={s.primary} href="/distribution/start">{hasActiveSubscription ? 'Start a release' : 'One-time release'}<ArrowRight size={17}/></Link><small>{hasActiveSubscription ? `${subscriptionName || 'Your subscription'} is active.` : `From ${money(singleReleasePrice)} per track. No subscription required.`}</small><p className={s.emptyFoot}>Bring your audio, artwork and credits.<br/>We’ll guide you through the rest.</p></section>{hasActiveSubscription ? <section className={s.subscribedEmpty}><Disc3 size={80} strokeWidth={.6}/><h2>Your next record belongs here.</h2><p>Your subscription is ready. Start with a draft and finish it at your own pace.</p><Link href="/dashboard?tab=subscription">Manage subscription<ArrowRight size={16}/></Link></section> : <PlanCollection singleReleasePrice={singleReleasePrice} empty/>}</div> : <>
       <section className={s.library} aria-label="Your release collection">
-        <div className={s.searchRow}><label className={s.search}><Search size={21} strokeWidth={1.5}/><span className={s.srOnly}>Search songs, artists, UPC or ISRC</span><input type="search" placeholder="Search your music" value={query} onChange={event => resetSearch(event.target.value)}/>{query && <button type="button" aria-label="Clear search" onClick={() => resetSearch('')}><X size={15}/></button>}</label><label className={s.filter}><span className={s.srOnly}>Filter releases by status</span><select value={filter} onChange={event => resetSearch(query, event.target.value)}><option value="all">All releases</option><option value="draft">Drafts</option><option value="released">Live</option><option value="attention">Needs attention</option><option value="review">Under review</option><option value="processing">Processing</option><option value="scheduled">Scheduled</option></select></label></div>
+        <div className={s.searchRow}><label className={s.search}><Search size={21} strokeWidth={1.5}/><span className={s.srOnly}>Search songs, artists, UPC or ISRC</span><input type="search" placeholder="Search your music" value={query} onChange={event => resetSearch(event.target.value)}/>{query && <button type="button" aria-label="Clear search" onClick={() => resetSearch('')}><X size={15}/></button>}</label><label className={s.filter}><SlidersHorizontal size={15} aria-hidden="true"/><span className={s.srOnly}>Filter releases by status</span><select value={filter} onChange={event => resetSearch(query, event.target.value)}><option value="all">All releases</option><option value="draft">Drafts</option><option value="released">Live</option><option value="attention">Needs attention</option><option value="review">Under review</option><option value="processing">Processing</option><option value="scheduled">Scheduled</option></select><ChevronDown size={13} aria-hidden="true"/></label></div>
         <h1 className={s.srOnly}>Your music, in focus</h1>
         {items.length ? <>
           <div className={s.carousel}>
-            <div ref={rail} className={s.rail} role="region" aria-roledescription="carousel" aria-label="Release artwork; scroll horizontally or use the arrow keys" tabIndex={0} onScroll={updateScroll} onPointerDown={() => { interactionAt.current = Date.now(); }} onWheel={() => { interactionAt.current = Date.now(); }} onKeyDown={event => { if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return; event.preventDefault(); select(event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : selectedIndex + (event.key === 'ArrowRight' ? 1 : -1)); }}>
+            <div ref={rail} className={s.rail} role="region" aria-roledescription="carousel" aria-label="Release artwork; scroll horizontally or use the arrow keys" tabIndex={0} onScroll={updateScroll} onPointerEnter={() => { railHovered.current = true; }} onPointerLeave={() => { railHovered.current = false; }} onPointerDown={() => { interactionAt.current = Date.now(); }} onWheel={() => { interactionAt.current = Date.now(); }}>
               {items.map((item, index) => {
                 const distance = index - position, active = index === selectedIndex;
                 const depth = Math.abs(distance), scale = Math.max(.38, 1 - depth * .16);
-                const style = { '--scale': scale, '--rotate': `${Math.max(-48, Math.min(48, distance * -14))}deg`, '--blur': `${Math.min(3.5, depth * .85)}px`, '--fade': Math.max(.18, 1 - depth * .16), '--lift': `${active ? drag : 0}px`, zIndex: Math.max(0, 100 - Math.round(depth * 10)) } as CSSProperties;
+                const style = { '--gallery-cover-scale': scale, '--gallery-cover-rotate': `${Math.max(-48, Math.min(48, distance * -14))}deg`, '--gallery-cover-blur': `${active ? 0 : Math.min(10, 3 + depth * 1.5)}px`, '--gallery-cover-fade': Math.max(.18, 1 - depth * .16), '--gallery-cover-lift': `${active ? drag : 0}px`, zIndex: Math.max(0, 100 - Math.round(depth * 10)) } as CSSProperties;
                 const release = item.kind === 'release' ? item.release : null;
                 const stage = release ? getReleasePortalStage(release) : null;
                 return <div className={s.slot} key={item.key} data-slot data-active={active} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${items.length}`} style={style}>
                   <div className={s.cover} data-invitation={!release || undefined}>
                     {release ? <><button type="button" className={s.artworkButton} tabIndex={active ? 0 : -1} aria-label={`Select ${titleOf(release)} by ${release.artistName}`} onClick={() => { if (!deleteTarget) select(index); }} onPointerDown={event => gestureStart(event, release, active)} onPointerMove={gestureMove} onPointerUp={event => gestureEnd(event, release)} onPointerCancel={() => { gesture.current = null; setDrag(0); }}>
                       {release.artworkUrl ? <Image src={artworkPreviewUrl(release.artworkUrl, active ? 640 : 320)} alt={`${titleOf(release)} artwork`} fill sizes="(max-width: 600px) 68vw, 320px" className={s.coverImage} unoptimized loading={index < 7 ? 'eager' : 'lazy'}/> : <span className={s.noArtwork}><Disc3 size={68} strokeWidth={.65}/><span>{titleOf(release)}</span></span>}
-                    </button><div className={s.coverTop} data-visible={active}><span className={s.status} data-stage={stage}>{stage === 'released' ? 'Live' : getReleasePortalStageLabel(stage!, release)}</span><div><Link href={`/dashboard/releases/${release.id}`} tabIndex={active ? 0 : -1} aria-label={`Manage ${titleOf(release)}`}><Settings2 size={13}/><span>Manage</span></Link><button type="button" tabIndex={active ? 0 : -1} aria-label={`Duplicate ${titleOf(release)}`} disabled={Boolean(busy)} onClick={() => duplicate(release)}>{busy === 'duplicate' && active ? <Loader2 size={13} className={s.spinner}/> : <Copy size={13}/>}<span>Duplicate</span></button></div></div>{active && canRemoveLibraryRelease(release) && drag < -25 && <span className={s.swipeLabel}><Trash2 size={15}/>Release to review deletion</span>}</> : <button type="button" className={s.invitation} tabIndex={active ? 0 : -1} onClick={() => select(index)} aria-label={`Select encouragement: ${item.kind === 'invitation' ? item.message.title : ''}`}><span className={s.invitationSymbol} aria-hidden="true">✳</span>{item.kind === 'invitation' && <><strong>{item.message.title}</strong><span>{item.message.copy}</span><small>A little room for your next release.</small></>}</button>}
+                    </button><div className={s.coverTop} data-visible={active}><span className={s.status} data-stage={stage}><i aria-hidden="true"/>{stage === 'released' ? 'Live' : getReleasePortalStageLabel(stage!, release)}</span><div><Link href={`/dashboard/releases/${release.id}`} tabIndex={active ? 0 : -1} aria-label={`Manage ${titleOf(release)}`}><Settings2 size={13}/><span>Manage</span></Link><button type="button" tabIndex={active ? 0 : -1} aria-label={`Duplicate ${titleOf(release)}`} disabled={Boolean(busy)} onClick={() => duplicate(release)}>{busy === 'duplicate' && active ? <Loader2 size={13} className={s.spinner}/> : <Copy size={13}/>}<span>Duplicate</span></button></div></div>{active && canRemoveLibraryRelease(release) && drag < -25 && <span className={s.swipeLabel}><Trash2 size={15}/>Release to review deletion</span>}</> : <button type="button" className={s.invitation} tabIndex={active ? 0 : -1} onClick={() => select(index)} aria-label={`Select encouragement: ${item.kind === 'invitation' ? item.message.title : ''}`}><span className={s.invitationSymbol} aria-hidden="true">✳</span>{item.kind === 'invitation' && <><strong>{item.message.title}</strong><span>{item.message.copy}</span><small>A little room for your next release.</small></>}</button>}
                   </div>
                 </div>;
               })}
@@ -208,6 +245,6 @@ export function ReleaseGallery({ releases, hasActiveSubscription = false, subscr
       </section>
       {!hasActiveSubscription && <PlanCollection singleReleasePrice={singleReleasePrice}/>}
     </>}
-    <CustomerDialog open={Boolean(deleteTarget)} titleId="gallery-delete-title" title={`Delete ${deleteTarget?.status === 'draft' ? 'draft' : 'rejected release'}?`} eyebrow="Your release library" description={deleteTarget ? titleOf(deleteTarget) : undefined} busy={busy === 'delete'} dialogRef={dialogRef} compact onClose={() => { if (!busy) setDeleteTarget(null); }} footer={<><button type="button" className={s.cancel} data-autofocus disabled={Boolean(busy)} onClick={() => setDeleteTarget(null)}>Keep release</button><button type="button" className={s.danger} disabled={Boolean(busy)} onClick={remove}>{busy === 'delete' ? 'Deleting…' : 'Delete release'}</button></>}><p className={s.dialogCopy}>This removes the release from your library. Payment and audit records are retained. This does not remove music from streaming stores.</p>{notice && <p role="alert" className={s.dialogError}>{notice}</p>}</CustomerDialog>
+    <CustomerDialog open={Boolean(deleteTarget)} titleId="gallery-delete-title" title={`Delete ${deleteTarget?.status === 'draft' ? 'draft' : 'release'}?`} eyebrow="Your release library" description={deleteTarget ? titleOf(deleteTarget) : undefined} busy={busy === 'delete'} dialogRef={dialogRef} compact onClose={() => { if (!busy) setDeleteTarget(null); }} footer={<><button type="button" className={s.cancel} data-autofocus disabled={Boolean(busy)} onClick={() => setDeleteTarget(null)}>Keep release</button><button type="button" className={s.danger} disabled={Boolean(busy)} onClick={remove}>{busy === 'delete' ? 'Deleting…' : 'Delete release'}</button></>}><p className={s.dialogCopy}>This removes the release from your library. Payment and audit records are retained. This does not remove music from streaming stores.</p>{notice && <p role="alert" className={s.dialogError}>{notice}</p>}</CustomerDialog>
   </div>;
 }
