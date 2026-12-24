@@ -2,6 +2,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const storageKey = "hymn-sidebar-visibility:v1";
+function hasVisibleModal() {
+  return Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"],dialog[open]')).some(dialog => {
+    if(!dialog.getClientRects().length || dialog.closest('[hidden],[inert],[aria-hidden="true"]')) return false;
+    for(let node: HTMLElement | null = dialog; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if(style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse' || Number(style.opacity) === 0) return false;
+    }
+    return true;
+  });
+}
 export function useSidebarVisibility({ breakpoint = 1024, onMobileToggle }: { breakpoint?: number; onMobileToggle?: () => void } = {}) {
   const [collapsed, setCollapsed] = useState(false);
   const [desktop, setDesktop] = useState(false);
@@ -24,10 +34,8 @@ export function useSidebarVisibility({ breakpoint = 1024, onMobileToggle }: { br
   }, [breakpoint]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
-      if(event.defaultPrevented || event.repeat || innerWidth < breakpoint || document.querySelector('[aria-modal="true"],dialog[open]')) return;
-      if(event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "m") {
-        const target = event.target as HTMLElement | null;
-        if(target?.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]')) return;
+      if(event.defaultPrevented || event.repeat || innerWidth < breakpoint || hasVisibleModal()) return;
+      if(event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && (event.code === "KeyM" || event.key.toLowerCase() === "m")) {
         event.preventDefault(); toggle(); return;
       }
       const background = event.target === document.body || event.target === document.documentElement;
@@ -37,8 +45,8 @@ export function useSidebarVisibility({ breakpoint = 1024, onMobileToggle }: { br
       }
     };
     window.addEventListener("hymn-toggle-navigation", toggle);
-    window.addEventListener("keydown", shortcut);
-    return () => { window.removeEventListener("hymn-toggle-navigation", toggle); window.removeEventListener("keydown", shortcut); };
+    window.addEventListener("keydown", shortcut, true);
+    return () => { window.removeEventListener("hymn-toggle-navigation", toggle); window.removeEventListener("keydown", shortcut, true); };
   }, [breakpoint,toggle]);
   useEffect(() => {
     if(!collapsed || !desktop) return;
@@ -47,11 +55,11 @@ export function useSidebarVisibility({ breakpoint = 1024, onMobileToggle }: { br
     if(rail) rail.inert = true;
     const clear = () => { shell?.removeAttribute('data-sidebar-preview'); };
     const reveal = (event: PointerEvent) => {
-      if(event.pointerType !== "mouse" || event.buttons || event.clientX > 56 || event.clientY < 65 || document.querySelector('[aria-modal="true"],dialog[open]')) { clear(); return; }
+      if(event.pointerType !== "mouse" || event.buttons || event.clientX > 104 || hasVisibleModal()) { clear(); return; }
       shell?.setAttribute('data-sidebar-preview','true');
     };
-    document.addEventListener("pointermove", reveal); document.addEventListener("pointerleave", clear);
-    return () => { clear(); if(rail) rail.inert = false; document.removeEventListener("pointermove", reveal); document.removeEventListener("pointerleave", clear); };
+    document.addEventListener("pointermove", reveal, true); document.addEventListener("pointerleave", clear);
+    return () => { clear(); if(rail) rail.inert = false; document.removeEventListener("pointermove", reveal, true); document.removeEventListener("pointerleave", clear); };
   }, [collapsed,desktop]);
   return { collapsed, setCollapsed, desktop, toggle };
 }
