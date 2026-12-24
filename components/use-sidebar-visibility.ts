@@ -53,13 +53,22 @@ export function useSidebarVisibility({ breakpoint = 1024, onMobileToggle }: { br
     const shell = document.querySelector<HTMLElement>('[data-sidebar-shell][data-sidebar-desktop="true"]');
     const rail = shell?.querySelector<HTMLElement>('[data-sidebar-rail]');
     if(rail) rail.inert = true;
-    const clear = () => { shell?.removeAttribute('data-sidebar-preview'); };
-    const reveal = (event: PointerEvent) => {
-      if(event.pointerType !== "mouse" || event.buttons || event.clientX > 104 || hasVisibleModal()) { clear(); return; }
-      shell?.setAttribute('data-sidebar-preview','true');
+    let enterTimer: ReturnType<typeof setTimeout> | undefined;
+    let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+    const clear = () => { clearTimeout(enterTimer); clearTimeout(leaveTimer); enterTimer = leaveTimer = undefined; shell?.removeAttribute('data-sidebar-preview'); };
+    const leave = () => {
+      clearTimeout(enterTimer); enterTimer = undefined;
+      if(!leaveTimer) leaveTimer = setTimeout(clear, 260);
     };
-    document.addEventListener("pointermove", reveal, true); document.addEventListener("pointerleave", clear);
-    return () => { clear(); if(rail) rail.inert = false; document.removeEventListener("pointermove", reveal, true); document.removeEventListener("pointerleave", clear); };
+    const reveal = (event: PointerEvent) => {
+      if(event.pointerType !== "mouse" || event.buttons || hasVisibleModal()) { clear(); return; }
+      const previewing = shell?.hasAttribute('data-sidebar-preview');
+      if(event.clientX > (previewing ? 80 : 24)) { leave(); return; }
+      clearTimeout(leaveTimer); leaveTimer = undefined;
+      if(!previewing && !enterTimer) enterTimer = setTimeout(() => { enterTimer = undefined; shell?.setAttribute('data-sidebar-preview','true'); }, 180);
+    };
+    document.addEventListener("pointermove", reveal, true); document.addEventListener("pointerleave", leave); window.addEventListener('blur', clear);
+    return () => { clear(); if(rail) rail.inert = false; document.removeEventListener("pointermove", reveal, true); document.removeEventListener("pointerleave", leave); window.removeEventListener('blur', clear); };
   }, [collapsed,desktop]);
   return { collapsed, setCollapsed, desktop, toggle };
 }

@@ -1,32 +1,56 @@
-/* These attributes are shared by public, Studio, Admin and Team shells. Native
-   mobile drawers remain responsible for touch navigation at their breakpoints. */
-[data-sidebar-shell][data-sidebar-desktop="true"]{grid-template-columns:var(--hymn-sidebar-width,236px) minmax(0,1fr)!important;transition:grid-template-columns .32s cubic-bezier(.22,.8,.2,1)}
+/* Shared desktop navigation. Mobile drawers retain their native layouts. */
+[data-sidebar-shell][data-sidebar-desktop="true"] {
+  --hymn-sidebar-top:var(--workspace-header-height,58px);
+  --hymn-sidebar-motion:620ms cubic-bezier(.25,.1,.25,1);
+  grid-template-columns:var(--hymn-sidebar-width,236px) minmax(0,1fr)!important;
+  transition:grid-template-columns .4s cubic-bezier(.25,.1,.25,1);
+}
 [data-sidebar-kind="studio"]{--hymn-sidebar-width:228px}
 [data-sidebar-kind="services"]{--hymn-sidebar-width:var(--landing-rail,224px)}
-[data-sidebar-shell][data-sidebar-desktop="true"]>[data-sidebar-rail]{grid-column:1;overflow-x:hidden;transition:opacity .2s,visibility .2s}
+[data-sidebar-shell][data-sidebar-desktop="true"]>[data-sidebar-rail] {
+  position:fixed!important;top:var(--hymn-sidebar-top)!important;bottom:0;left:0;z-index:41;
+  width:var(--hymn-sidebar-width,236px)!important;min-width:0!important;
+  height:calc(100dvh - var(--hymn-sidebar-top))!important;overflow-x:hidden;
+  transform:translateX(0);visibility:visible;
+  transition:transform var(--hymn-sidebar-motion),visibility 0s;
+}
 [data-sidebar-shell][data-sidebar-desktop="true"]>[data-sidebar-main]{grid-column:2;grid-row:1;min-width:0;width:100%}
 [data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"]{grid-template-columns:0 minmax(0,1fr)!important}
-[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"]>[data-sidebar-rail]{visibility:hidden;opacity:0;pointer-events:none;width:0!important;min-width:0!important;padding:0!important;border:0!important;overflow:hidden!important}
-[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"] [data-sidebar-content]{max-width:none!important}
+[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"]>[data-sidebar-rail] {
+  transform:translateX(-100%);visibility:hidden;pointer-events:none;
+  transition:transform var(--hymn-sidebar-motion),visibility 0s 620ms;
+}
+[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"][data-sidebar-preview="true"]>[data-sidebar-rail] {
+  transform:translateX(calc(-100% + 24px));visibility:visible;pointer-events:none;
+  box-shadow:5px 0 18px #0000000d;transition:transform var(--hymn-sidebar-motion),visibility 0s;
+}
 .hymn-sidebar-handle{display:none!important}
-[data-sidebar-shell][data-sidebar-desktop="true"]>.hymn-sidebar-handle{position:fixed!important;display:flex!important;align-items:center;justify-content:center;left:calc(var(--hymn-sidebar-width,236px) - 13px);top:48%;z-index:42;width:26px!important;min-width:26px!important;height:48px!important;min-height:48px!important;padding:0!important;border:1px solid var(--border)!important;border-radius:10px!important;background:color-mix(in srgb,var(--card) 93%,transparent)!important;backdrop-filter:blur(16px);color:var(--text-muted)!important;box-shadow:0 3px 16px #0000000b;cursor:pointer;transition:left .32s cubic-bezier(.22,.8,.2,1),color .2s}
-[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"]>.hymn-sidebar-handle{left:5px}
-.hymn-sidebar-handle:hover,.hymn-sidebar-handle:focus-visible{color:var(--text)!important;outline:2px solid var(--accent);outline-offset:3px}
-.hymn-sidebar-handle>span{position:absolute;left:calc(100% + 10px);padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font-size:11px;white-space:nowrap;pointer-events:none;opacity:0;transform:translateX(-3px);transition:opacity .15s,transform .15s}
-.hymn-sidebar-handle:is(:hover,:focus-visible)>span{opacity:1;transform:translateX(0)}
-@media(prefers-reduced-motion:reduce){[data-sidebar-shell],.hymn-sidebar-handle,.hymn-sidebar-handle>span{transition:none!important}}
-
-/* Let page containers use the actual workspace width, including nested shells. */
+[data-sidebar-shell][data-sidebar-desktop="true"]>.hymn-sidebar-handle {
+  position:fixed!important;display:flex!important;align-items:center;justify-content:center;
+  left:calc(var(--hymn-sidebar-width,236px) - 40px);top:calc(var(--hymn-sidebar-top) + 12px);z-index:42;
+  width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;
+  padding:0!important;border:0!important;border-radius:7px!important;background:transparent!important;
+  color:var(--text-muted)!important;box-shadow:none!important;cursor:pointer;
+  transition:color .2s,background .2s;
+}
+[data-sidebar-shell][data-sidebar-desktop="true"]>.hymn-sidebar-handle:hover{color:var(--text)!important;background:color-mix(in srgb,var(--text) 6%,transparent)!important}
+[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"]>.hymn-sidebar-handle {
+  left:2px;top:48%;width:28px!important;height:40px!important;min-height:40px!important;
+  border-radius:0!important;background:transparent!important;transition:left var(--hymn-sidebar-motion),color .2s;
+}
+[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"][data-sidebar-preview="true"]>.hymn-sidebar-handle{left:26px}
+.hymn-sidebar-handle:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:3px}
+.hymn-sidebar-handle>span {
+  position:absolute;left:calc(100% + 10px);padding:7px 10px;border:1px solid var(--border);border-radius:8px;
+  background:var(--card);color:var(--text);font-size:11px;white-space:nowrap;pointer-events:none;opacity:0;
+  transition:opacity .15s .5s;
+}
+.hymn-sidebar-handle:is(:hover,:focus-visible)>span{opacity:1}
+/* Containers follow available space without inheriting a minimum content width. */
 [data-sidebar-shell] [data-sidebar-main] :is([data-sidebar-content],[data-dashboard-content],.landing-page-content,.shell){min-width:0;box-sizing:border-box}
 [data-sidebar-shell][data-sidebar-desktop="true"] :is([data-sidebar-content],[data-dashboard-content],.landing-page-content,.shell){width:100%;min-width:0;max-width:none!important}
-[data-sidebar-shell][data-sidebar-desktop="true"]>.hymn-sidebar-handle{width:32px!important;min-width:32px!important;left:calc(var(--hymn-sidebar-width,236px) - 16px);border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none;color:var(--text-muted)!important}
-.hymn-sidebar-handle:hover{outline:none;color:var(--text)!important}
-.hymn-sidebar-handle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"][data-sidebar-preview="true"]>[data-sidebar-rail]{position:fixed!important;top:var(--workspace-header-height,76px);bottom:0;left:0;z-index:41;width:var(--hymn-sidebar-width,236px)!important;min-width:0!important;height:auto!important;visibility:visible;opacity:1;transform:translateX(calc(-100% + 72px));background:var(--card);border-right:1px solid var(--border)!important;box-shadow:8px 0 24px #00000012;pointer-events:none;transition:transform .22s cubic-bezier(.22,.8,.2,1),opacity .2s}
-[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"][data-sidebar-preview="true"]>.hymn-sidebar-handle{left:70px}
-
-/* A hidden rail must not reserve outer gutters or a separate footer column. */
 .hymn-landing:has(>[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"]){padding-inline:0}
-@media(min-width:1024px){
-  body:has(.hymn-home-theme):has([data-sidebar-shell][data-sidebar-hidden="true"]) .hymn-home-footer{margin-inline-start:0}
+@media(min-width:1024px){body:has(.hymn-home-theme):has([data-sidebar-shell][data-sidebar-hidden="true"]) .hymn-home-footer{margin-inline-start:0}}
+@media(prefers-reduced-motion:reduce){
+  [data-sidebar-shell],.hymn-sidebar-handle,.hymn-sidebar-handle>span,[data-sidebar-shell][data-sidebar-desktop="true"]>[data-sidebar-rail]{transition:none!important}
 }
