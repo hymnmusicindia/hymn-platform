@@ -1,5 +1,7 @@
 "use client";
 import { ArtworkTextCheck } from "./artwork-text-check";
+import { ReleaseDateCalendar } from "./distribution/release-date-calendar";
+import { earliestAvailableReleaseDate, releaseDateRestriction } from "@/lib/release-holidays";
 import { AdjacentServices } from './adjacent-services';
 import { BEAT_SINGLE_PRICE } from '@/lib/commerce-offers';
 import { TrackMetadataOverview } from "./distribution/track-metadata-overview";
@@ -495,6 +497,7 @@ function createInitialReleaseDraft(
   minimumScheduledDate: string,
   prefillSuggestions: ReleasePrefillSuggestion[] = [],
   audioLibraryPrefill?: AudioLibraryPrefill,
+  preserveReleaseDate = false,
 ): ReleaseDraft {
   if (!initialRelease) {
     const suggested = Object.fromEntries(prefillSuggestions.map((item) => [item.field, item.value]));
@@ -569,7 +572,7 @@ function createInitialReleaseDraft(
         : "quick_release",
     scheduledReleaseDate:
       initialRelease.releaseTiming === "schedule_release" &&
-      existingScheduledDate >= minimumScheduledDate
+      (preserveReleaseDate || existingScheduledDate >= minimumScheduledDate)
         ? existingScheduledDate
         : minimumScheduledDate,
     copyrightOwner: initialRelease.copyrightOwner?.trim() || "",
@@ -1030,11 +1033,11 @@ export function ReleaseForm({
   const [amendmentReceipt, setAmendmentReceipt] = useState<{ id: number; status: string; existing?: boolean } | null>(() => amendmentMode && initialRelease?.amendment && activeAmendmentStatuses.includes(initialRelease.amendment.status) ? { ...initialRelease.amendment, existing: true } : null);
   const today = useMemo(() => new Date(), []);
   const quickReleaseDate = useMemo(
-    () => toDateInputValue(addDays(today, 3)),
+    () => earliestAvailableReleaseDate(3, today),
     [today],
   );
   const minimumScheduledDate = useMemo(
-    () => toDateInputValue(addDays(today, 20)),
+    () => earliestAvailableReleaseDate(20, today),
     [today],
   );
   const correctionTrackMatch = initialRelease?.reviewIssues?.fields.some(issue => issue.field === initialCorrectionField)
@@ -1203,7 +1206,7 @@ export function ReleaseForm({
     () => initialRelease?.youtubeContentIdChannelUrl ?? contentIdChannelUrl ?? "",
   );
   const [release, setRelease] = useState<ReleaseDraft>(() =>
-    createInitialReleaseDraft(initialRelease, minimumScheduledDate, prefillSuggestions, audioLibraryPrefill),
+    createInitialReleaseDraft(initialRelease, minimumScheduledDate, prefillSuggestions, audioLibraryPrefill, amendmentMode),
   );
   const contentIdEligibility = useMemo(
     () => getContentIdEligibility(release.contentType),
@@ -1335,7 +1338,7 @@ export function ReleaseForm({
     return draftCreationPromiseRef.current;
   }, [displayedReleaseTitle, draftReleaseId, initialRelease, firstReleaseOffer, campaignAttribution, formatIntent, router]);
   const selectedReleaseDate =
-    release.releaseTiming === "schedule_release"
+    amendmentMode && release.releaseTiming !== "schedule_release" && initialRelease?.releaseDate ? initialRelease.releaseDate.slice(0,10) : release.releaseTiming === "schedule_release"
       ? release.scheduledReleaseDate
       : quickReleaseDate;
   const releaseDateSummaryTitle = release.releaseTiming === "quick_release" ? "Release timing" : "Release date";
@@ -1343,9 +1346,9 @@ export function ReleaseForm({
     ? "As soon as possible after approval"
     : selectedReleaseDate || "Pending";
   const releaseDateValid =
-    release.releaseTiming === "quick_release" ||
+    amendmentMode && selectedReleaseDate === initialRelease?.releaseDate?.slice(0,10) ? true : release.releaseTiming === "quick_release" ? Boolean(quickReleaseDate) :
     (Boolean(release.scheduledReleaseDate) &&
-      release.scheduledReleaseDate >= minimumScheduledDate);
+      release.scheduledReleaseDate >= minimumScheduledDate && !releaseDateRestriction(release.scheduledReleaseDate));
   const currentPlan = findDistributionPlan(selectedPlan);
   const subscriptionCovered = hasActiveSubscription && selectedPlan !== "one_time";
   const customLabelAllowed = selectedPlan === "yearly_plus";
@@ -2392,7 +2395,7 @@ export function ReleaseForm({
         ? {
             step: 2,
             key: "release-date",
-            message: "Scheduled releases must be at least 20 days from today.",
+            message: releaseDateRestriction(selectedReleaseDate) ?? "Scheduled releases must be at least 20 days from today, outside holiday breaks.",
           }
         : null,
     ].filter((issue): issue is ValidationIssue => Boolean(issue));
@@ -4895,7 +4898,7 @@ export function ReleaseForm({
                       className="mt-2 text-xs leading-5"
                       style={{ color: "var(--text-muted)" }}
                     >
-                      Earliest available<br /><strong style={{ color: "var(--text)" }}>{new Date(`${minimumScheduledDate}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</strong>
+                      Earliest available<br /><strong style={{ color: "var(--text)" }}>{minimumScheduledDate ? new Date(`${minimumScheduledDate}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Awaiting calendar update"}</strong>
                     </p>
                   </button>
                 </div>
@@ -4908,30 +4911,21 @@ export function ReleaseForm({
                     >
                       {correctionLabel("Scheduled release date", "release-date")}
                     </label>
-                    <input
-                      ref={registerField("release-date")}
-                      className={fieldClass(
-                        "release-date",
-                        Boolean(
-                          showErrors &&
-                            releaseInfoIssue()?.key === "release-date",
-                        ),
-                      )}
-                      type="date"
+                    <ReleaseDateCalendar
+                      inputRef={registerField("release-date")}
                       min={minimumScheduledDate}
                       value={release.scheduledReleaseDate}
-                      onChange={(event) => {
+                      preservedDate={amendmentMode ? initialRelease?.releaseDate?.slice(0,10) : undefined}
+                      invalid={Boolean(showErrors && releaseInfoIssue()?.key === "release-date")}
+                      onChange={(value) => {
                         clearCorrectionField("release-date");
-                        setRelease((current) => ({
-                          ...current,
-                          scheduledReleaseDate: event.target.value,
-                        }));
+                        setRelease((current) => ({ ...current, scheduledReleaseDate: value }));
                       }}
                     />
                   </div>
                 ) : null}
                 <p className="mt-4 text-xs leading-5" style={{ color: "var(--text-muted)" }}>
-                  Estimated HYMN review: {queue?.averageApprovalTime && !/not available|n\/a/i.test(queue.averageApprovalTime) ? queue.averageApprovalTime : "24–48 hours"}. Delivery begins after approval.
+                  Estimated HYMN review: {queue?.averageApprovalTime && !/not available|n\/a/i.test(queue.averageApprovalTime) ? queue.averageApprovalTime : "24–48 hours"}. Delivery begins after approval. ASAP release dates also skip holiday breaks.
                 </p>
                 </div>
               </div>

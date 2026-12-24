@@ -5,6 +5,7 @@ import { BEAT_KEYS, normalizeBeatKey, normalizeBeatMoods, splitBeatMoods } from 
 import { getContentIdEligibility } from "@/lib/content-id-eligibility";
 import { normalizeReleaseText, safeReleaseText, parseReleaseDate, validIsrc, validReleaseBarcode } from "@/lib/release-input-rules";
 import { isDistributionChannel } from "@/lib/distribution-capabilities";
+import { releaseDateRestriction } from "@/lib/release-holidays";
 
 const releaseText = z.string().transform(normalizeReleaseText).pipe(z.string().min(1).max(300).refine(safeReleaseText, "Use plain text without control characters or HTML."));
 
@@ -283,11 +284,22 @@ function validateContentIdOwnership(value: z.infer<typeof distributionMetadataBa
   }
 }
 
-export const distributionMetadataSchema = distributionMetadataBaseSchema.superRefine(validateContentIdOwnership);
+function validateReleaseSchedule(value: z.infer<typeof distributionMetadataBaseSchema>, context: z.RefinementCtx) {
+  validateContentIdOwnership(value, context);
+  const reason = releaseDateRestriction(value.releaseDate);
+  if (reason) context.addIssue({code:"custom",path:["releaseDate"],message:reason});
+}
+export const distributionMetadataSchema = distributionMetadataBaseSchema.superRefine(validateReleaseSchedule);
 
 export const distributionEditMetadataSchema = distributionMetadataBaseSchema.extend({
   editReleaseId: z.number().int().positive()
-}).superRefine(validateContentIdOwnership);
+}).superRefine(validateReleaseSchedule);
+
+// Existing release dates may be retained during an amendment. The amendment
+// route applies the holiday policy only when a new date is requested.
+export const distributionAmendmentSchema = z.object({ metadata: distributionMetadataBaseSchema.extend({
+  editReleaseId: z.number().int().positive()
+}).superRefine(validateContentIdOwnership) });
 
 export const distributionOrderCreateSchema = z.object({
   plan: z.enum(["one_time", "half_yearly", "yearly", "yearly_plus"]),

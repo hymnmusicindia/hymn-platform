@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {build}=require('esbuild'),{chromium}=require('@playwright/test');
+async function main(){
+ const root=path.resolve(__dirname,'..'),out=path.join(root,'.tmp','holiday-browser');fs.mkdirSync(out,{recursive:true});
+ const entry=path.join(out,'fixture.tsx');fs.writeFileSync(entry,`import React,{useState} from 'react';import{createRoot}from'react-dom/client';import{ReleaseDateCalendar}from'${path.join(root,'components/distribution/release-date-calendar').replaceAll('\\','/')}';function App(){const[value,setValue]=useState(new URLSearchParams(location.search).get('date')||'2026-12-19');return <ReleaseDateCalendar value={value} min="2026-12-01" onChange={setValue}/>};createRoot(document.getElementById('app')).render(<App/>);`);
+ await build({entryPoints:[entry],outfile:path.join(out,'bundle.js'),bundle:true,jsx:'automatic',platform:'browser',tsconfig:path.join(root,'tsconfig.json')});
+ const server=http.createServer((req,res)=>{const asset=req.url==='/bundle.js'?'bundle.js':req.url==='/bundle.css'?'bundle.css':null;res.setHeader('Content-Type',asset?(asset.endsWith('css')?'text/css':'application/javascript'):'text/html');res.end(asset?fs.readFileSync(path.join(out,asset)):'<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>*{box-sizing:border-box}body{font-family:Arial;margin:0;padding:16px;background:#141414;--bg:#141414;--bg-soft:#19191d;--card:#202026;--text:#eee;--text-muted:#aaa;--border:#35353d;--accent:#aaa1f3;--danger:#ef9b99}button{font:inherit}</style></head><body><div id="app"></div><script src="/bundle.js"></script></body></html>')});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const browser=await chromium.launch({headless:true});try{const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));const url='http://127.0.0.1:'+server.address().port;
+ await page.goto(url);await page.getByRole('button',{name:/20 December 2026:/}).waitFor();assert.equal(await page.getByRole('button',{name:/20 December 2026:/}).isDisabled(),true);assert.equal(await page.getByRole('button',{name:'19 December 2026',exact:true}).isEnabled(),true);
+ await page.getByRole('button',{name:'Next month',exact:true}).click();for(const day of [1,2,3,4])assert.equal(await page.getByRole('button',{name:new RegExp('^'+day+' January 2027:')}).isDisabled(),true);
+ await page.getByRole('button',{name:'5 January 2027',exact:true}).click();assert.equal(await page.getByRole('button',{name:'5 January 2027',exact:true}).getAttribute('aria-pressed'),'true');
+ await page.goto(url+'?date=2027-03-21');for(const day of [22,23,24])assert.equal(await page.getByRole('button',{name:new RegExp('^'+day+' March 2027: Holi')}).isDisabled(),true);assert.equal(await page.getByRole('button',{name:'21 March 2027',exact:true}).isEnabled(),true);
+ await page.goto(url+'?date=2027-10-27');for(const day of [28,29,30])assert.equal(await page.getByRole('button',{name:new RegExp('^'+day+' October 2027: Diwali')}).isDisabled(),true);
+ for(const width of [1280,390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(out,`calendar-${width}.png`)});}
+ assert.deepEqual(errors,[]);console.log('PASS release calendar: blocked New Year/festival cells, selectable boundaries, month navigation, chosen date and responsive layout.');
+ }finally{await browser.close();await new Promise(r=>server.close(r));}
+}
+main().catch(error=>{console.error(error);process.exitCode=1});

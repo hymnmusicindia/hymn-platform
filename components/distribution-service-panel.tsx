@@ -4,6 +4,8 @@ import { useCallback,useEffect,useRef,useState,type FormEvent,type ChangeEvent }
 import { ArrowLeft,ArrowRight,Check,CheckCircle2,ChevronRight,Clock3,FileCheck2,Film,Inbox,ListChecks,LoaderCircle,MessageSquare,Music2,Pencil,RefreshCw,ShieldCheck,Trash2,TriangleAlert,UsersRound,type LucideIcon } from 'lucide-react';
 import { customerMessage } from '@/lib/customer-message';
 import { displayDateTime } from '@/lib/display-date-time';
+import { ReleaseDateCalendar } from './distribution/release-date-calendar';
+import { earliestAvailableReleaseDate } from '@/lib/release-holidays';
 import styles from './distribution-requests.module.css';
 import { videoGenres,videoLanguages } from '@/lib/distribution-video-values';
 import type { Release } from '@/lib/types';
@@ -141,6 +143,7 @@ export function DistributionServicePanel({release,onOpenReleaseTools,additionalR
   function edit(nextStep:number){setEditing(nextStep>0);go(nextStep);}
   const groupFields=action?serviceFormFields[action].filter(field=>!video||(step===1?['video_title','video_version','video_url','thumbnail_url','audio_url'].includes(field.key):!['video_title','video_version','video_url','thumbnail_url','audio_url'].includes(field.key))):[];
   function renderField(field:Field){
+    if (field.key === 'release_date') return <div key={field.key} className={styles.field}><span>{field.label}</span><ReleaseDateCalendar value={draft?.values[field.key]||''} min={earliestAvailableReleaseDate(3)} onChange={value=>fieldValue(field.key,value)} invalid={Boolean(errors[field.key])}/>{errors[field.key]&&<small className={styles.error}>{errors[field.key]}</small>}</div>;
     const options=video&&['genre','subgenre','metadata_language','video_language'].includes(field.key)?field.key==='genre'?Object.keys(videoGenres):field.key==='subgenre'?videoGenres[draft?.values.genre||'Pop']:videoLanguages:null;
     const control={id:`request-field-${field.key}`,name:field.key,className:styles.control,required:!field.optional,value:draft?.values[field.key]||'',onChange:(event:ChangeEvent<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>)=>fieldValue(field.key,event.target.value),'aria-invalid':Boolean(errors[field.key]),'aria-describedby':`request-help-${field.key}`};
     return <label key={field.key} className={styles.field} htmlFor={control.id}>{field.label}{field.optional?' (optional)':''}{options?<select {...control}>{options.map(value=><option key={value}>{value}</option>)}</select>:field.type==='textarea'?<textarea {...control} rows={3} maxLength={5000}/>:<input {...control} readOnly={field.readOnly} type={field.type||'text'} maxLength={2000} min={field.type==='number'?0.01:undefined} max={field.type==='number'?100:undefined} step={field.type==='number'?'0.01':undefined}/>}<small id={`request-help-${field.key}`}>{errors[field.key]?<span className={styles.error}>{errors[field.key]}</span>:(field.key==='confirmation'?`Type REMOVE ${release.upcCode||'followed by the confirmed release UPC'}. Every store is included.`:field.hint)}</small></label>;

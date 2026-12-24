@@ -60,10 +60,9 @@ export async function POST(request: Request) {
     }
 
     if (parsed.metadata.releaseTiming === "schedule_release") {
-      const earliest = new Date();
-      earliest.setHours(0, 0, 0, 0);
-      earliest.setDate(earliest.getDate() + 20);
-      const minimumScheduledDate = `${earliest.getFullYear()}-${String(earliest.getMonth() + 1).padStart(2, "0")}-${String(earliest.getDate()).padStart(2, "0")}`;
+      const { earliestAvailableReleaseDate } = await import("@/lib/release-holidays");
+      const minimumScheduledDate = earliestAvailableReleaseDate(20);
+      if (!minimumScheduledDate) return NextResponse.json({ error: "No release dates are available in the confirmed holiday calendar. Please contact HYMN." }, { status: 400 });
       if (parsed.metadata.releaseDate < minimumScheduledDate) {
         return NextResponse.json({ error: `Scheduled releases must be at least 20 days from today. Choose ${minimumScheduledDate} or later.`, minimumScheduledDate }, { status: 400 });
       }

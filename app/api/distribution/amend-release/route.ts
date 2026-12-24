@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { createHash } from 'node:crypto';
 import { getSession } from '@/lib/session';
 import { requireCurrentPolicyAcceptance } from '@/lib/policy-agreement';
-import { distributionEditSchema } from '@/lib/validation';
+import { distributionAmendmentSchema } from '@/lib/validation';
+import { releaseDateRestriction } from '@/lib/release-holidays';
 import { deserializeRelease, getDetailedReleaseById } from '@/lib/distribution-db';
 import { amendmentSourceRevision, matchesAmendmentSourceRevision } from '@/lib/release-amendment-revision';
 import { assertAmendmentIdentifiers } from '@/lib/release-amendment-identifiers';
@@ -25,9 +26,13 @@ export async function POST(request: Request) {
   const policy = await requireCurrentPolicyAcceptance(user.sub); if (policy) return policy;
   try {
     const form = await request.formData();
-    const { metadata } = distributionEditSchema.parse(JSON.parse(String(form.get('payload') || '{}')));
+    const { metadata } = distributionAmendmentSchema.parse(JSON.parse(String(form.get('payload') || '{}')));
     const release = await getDetailedReleaseById(metadata.editReleaseId);
     if (!release || release.userId !== user.sub) return NextResponse.json({ error: 'Release not found.' }, { status: 404 });
+    if (metadata.releaseDate !== release.releaseDate?.slice(0,10)) {
+      const reason = releaseDateRestriction(metadata.releaseDate);
+      if (reason) return NextResponse.json({error:reason},{status:400});
+    }
     if (!['live', 'partially_live', 'scheduled', 'awaiting_live_confirmation', 'sent_to_distributor', 'distributor_processing'].includes(release.status)) throw Error('This release is not eligible for an amendment.');
     assertAmendmentIdentifiers(release, metadata);
     const ids = selectedReleaseArtistIds(metadata.tracks);
