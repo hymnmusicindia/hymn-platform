@@ -10,6 +10,8 @@ import { showsStudioLibrary, studioDestinations, studioTools } from '@/lib/studi
 import s from './hymn-studio.module.css';
 import { StudioFrameContext, type StudioFrameConfiguration } from './persistent-workspace-context';
 import { SlidingMenu } from './sliding-menu';
+import { useSidebarVisibility } from './use-sidebar-visibility';
+import { SidebarHandle } from './sidebar-handle';
 
 const icons = { home: House, folder: Folder, disc: Disc3, headphones: Headphones, sliders: SlidersHorizontal, chart: ChartNoAxesCombined, megaphone: Megaphone, shield: ShieldCheck, users: Users, wallet: Wallet, credit: CreditCard, gift: Gift, bell: Bell, settings: Settings2, help: CircleHelp, music: Music2, sparkles: Sparkles };
 export function StudioIcon({ name }: { name: string }) { const Icon = icons[name as keyof typeof icons] || Music2; return <Icon size={18} strokeWidth={1.7}/>; }
@@ -21,6 +23,7 @@ export function StudioFrameView<T extends string>({ children, workspaceKind, act
   onNotificationsClick?: () => void; notificationCount?: number; user?: { name: string; role: string };
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const sidebar = useSidebarVisibility({breakpoint:801,onMobileToggle:()=>setMobileOpen(value=>!value)});
   const [finderOpen, setFinderOpen] = useState(false);
   const [finder, setFinder] = useState('');
   const [recordResults,setRecordResults]=useState<CareerRecord[]>([]),[recordStatus,setRecordStatus]=useState('');
@@ -45,11 +48,12 @@ export function StudioFrameView<T extends string>({ children, workspaceKind, act
   const closeFinder = () => { setFinderOpen(false); setFinder(''); trigger.current?.focus(); };
   const toolLinks = [...visibleItems.map(item => ({ title: item.label, href: item.href, key: item.key })), ...studioTools.map(tool => ({ ...tool, key: undefined })), ...recordResults.map(record=>({title:record.title,href:record.href,key:undefined,detail:record.kind+': '+record.detail}))];
   const matchingTools = rankWorkspaceItems(toolLinks, finder, item => item.title+('detail' in item?' '+item.detail:''));
-  return <div className={s.studio} data-hymn-studio="true" data-mode={producer ? 'producer' : 'artist'}>
+  return <div className={s.studio} data-hymn-studio="true" data-mode={producer ? 'producer' : 'artist'} data-sidebar-shell data-sidebar-kind="studio" data-sidebar-hidden={sidebar.collapsed} data-sidebar-desktop={sidebar.desktop}>
+    <SidebarHandle collapsed={sidebar.collapsed} onToggle={sidebar.toggle} controls="studio-side-menu"/>
     <a className={s.skip} href="#hymn-studio-content">Skip to Studio content</a>
     <div className={s.mobileBar}><button type="button" aria-label="Toggle Studio navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(value => !value)}><Menu size={20}/></button><Link prefetch={false} href="/studio" aria-label="HYMN Studio home"><span>Workspace</span></Link><button type="button" aria-label="Find a Studio tool" onClick={() => setFinderOpen(true)}><Search size={19}/></button></div>
     {mobileOpen && <button className={s.scrim} aria-label="Close Studio navigation" onClick={() => setMobileOpen(false)}/>}
-    <aside className={s.rail} data-open={mobileOpen} aria-label="Studio navigation">
+    <aside id="studio-side-menu" data-sidebar-rail className={s.rail} data-open={mobileOpen} aria-label="Studio navigation">
       <button ref={trigger} className={s.finderButton} onClick={() => setFinderOpen(true)}><Search size={16}/>Find a tool<kbd>⌘ K</kbd></button>
       <nav className={s.navigation}><SlidingMenu menuKey={visibleItems.map(item => item.key).join('|')}>{groups.map(group => <div key={group}><p>{group}</p>{visibleItems.filter(item => item.group === group).map(item => {
         const inside = !producer && ['artists','analytics','promotions','content-id','collaborators','subscription','referral','messages','settings','support','account','overview'].includes(item.key);
@@ -58,8 +62,8 @@ export function StudioFrameView<T extends string>({ children, workspaceKind, act
       })}</div>)}</SlidingMenu></nav>
       <div className={s.railBottom}><Link prefetch={false} href="/">Back to HYMN <ArrowUpRight size={14}/></Link>{canProduce?<Link prefetch={false} href={producer ? '/studio' : '/producer/dashboard'}>{producer ? 'Artist workspace' : 'Producer tools'} <ArrowUpRight size={14}/></Link>:null}<span>{user?.name || 'Your creative workspace'}</span></div>
     </aside>
-    <div className={s.body}>
-      <main id="hymn-studio-content" className={s.content} tabIndex={-1}>
+    <div className={s.body} data-sidebar-main>
+      <main id="hymn-studio-content" data-sidebar-content className={s.content} tabIndex={-1}>
         {activeKey !== 'overview' && !['projects','engineers','promotions'].includes(activeKey) && <div className={s.moduleHeader}><div><p className={s.eyebrow}>{producer ? 'Producer tools' : 'HYMN Studio'}</p><h1>{current?.label || 'Your workspace'}</h1></div>{onSearchChange && <label className={s.moduleSearch}><Search size={16}/><input aria-label="Search current Studio section" value={searchValue} onChange={event => onSearchChange(event.target.value)} placeholder="Search this section"/></label>}</div>}
         <div className={s.modules}>{children}</div>
       </main>
