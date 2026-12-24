@@ -17,9 +17,16 @@
 @media(prefers-reduced-motion:reduce){[data-sidebar-shell],.hymn-sidebar-handle,.hymn-sidebar-handle>span{transition:none!important}}
 
 /* Let page containers use the actual workspace width, including nested shells. */
+[data-sidebar-shell] [data-sidebar-main] :is([data-sidebar-content],[data-dashboard-content],.landing-page-content,.shell){min-width:0;box-sizing:border-box}
 [data-sidebar-shell][data-sidebar-desktop="true"] :is([data-sidebar-content],[data-dashboard-content],.landing-page-content,.shell){width:100%;min-width:0;max-width:none!important}
 [data-sidebar-shell][data-sidebar-desktop="true"]>.hymn-sidebar-handle{width:32px!important;min-width:32px!important;left:calc(var(--hymn-sidebar-width,236px) - 16px);border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none;color:var(--text-muted)!important}
 .hymn-sidebar-handle:hover{outline:none;color:var(--text)!important}
 .hymn-sidebar-handle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 [data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"][data-sidebar-preview="true"]>[data-sidebar-rail]{position:fixed!important;top:var(--workspace-header-height,76px);bottom:0;left:0;z-index:41;width:var(--hymn-sidebar-width,236px)!important;min-width:0!important;height:auto!important;visibility:visible;opacity:1;transform:translateX(calc(-100% + 72px));background:var(--card);border-right:1px solid var(--border)!important;box-shadow:8px 0 24px #00000012;pointer-events:none;transition:transform .22s cubic-bezier(.22,.8,.2,1),opacity .2s}
 [data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"][data-sidebar-preview="true"]>.hymn-sidebar-handle{left:70px}
+
+/* A hidden rail must not reserve outer gutters or a separate footer column. */
+.hymn-landing:has(>[data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"]){padding-inline:0}
+@media(min-width:1024px){
+  body:has(.hymn-home-theme):has([data-sidebar-shell][data-sidebar-hidden="true"]) .hymn-home-footer{margin-inline-start:0}
+}
