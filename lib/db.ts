@@ -3079,8 +3079,32 @@ export async function getProducerEarnings(producerId: number) {
 export async function getAnalyticsSummary(user: User): Promise<AnalyticsSummary> {
   const releases = user.role === "admin" ? await listAllReleases() : await listReleasesByUser(user.id);
   if (!usesPostgresPrisma()) return buildAnalyticsSummary([], user.role);
+  const { buildStatementReports } = await import("@/lib/statement-analytics");
+  const statementLines = await prisma.royaltyLineItem.findMany({
+    where: { statement: { status: "imported", rolledBackAt: null },
+      ...(user.role === "admin" ? {} : { release: { OR: [{ ownerUserId: user.id }, { ownerUserId: null, userId: user.id }] } }) },
+    select: { id: true, releaseId: true, isrc: true, upc: true, platform: true, territory: true,
+      statementMonth: true, salesMonth: true, salesType: true, quantity: true,
+      streams: true, downloads: true, netRevenue: true, release: { select: { title: true } }, track: { select: { title: true } },
+      statement: { select: { currency: true, status: true, rolledBackAt: true, importedAt: true } },
+      allocations: { where: { userId: user.id }, select: { grossAmount: true, commissionAmount: true, allocatedAmount: true, heldAmount: true } } }
+  });
+  const statementReports = buildStatementReports(statementLines);
+  if (statementReports.length) {
+    const primary = statementReports[0];
+    const importedAt = statementReports.map(report => report.importedAt).filter((value): value is string => Boolean(value)).sort().at(-1) ?? null;
+    return { ...buildAnalyticsSummary([], user.role), state: "verified", emptyReason: undefined,
+      isVerified: true, dataSource: "HYMN distribution statements", headline: "Your music, in perspective.", statementReports,
+      importedAt, updatedAt: importedAt ?? new Date().toISOString(), statementPeriod: primary.months.map(row => row.month).join(", "),
+      metrics: [
+        { label: "Reported streams", value: statementReports.reduce((n, report) => n + report.streams, 0), format: "number", detail: "Imported statements only" },
+        { label: `Reported revenue (${primary.currency})`, value: primary.revenue, format: "currency", detail: "Currencies are reported separately" },
+        { label: "Reported releases", value: new Set(statementReports.flatMap(report => report.details.map(row => row.releaseId)).filter(Boolean)).size, format: "number", detail: "With imported statements" },
+        { label: `Allocated earnings (${primary.currency})`, value: primary.earnings, format: "currency", detail: "Historical allocations; current balance is separate" }
+      ] };
+  }
   type VerifiedRow = { releaseId: number; platform: string; country: string; streams: number; saves: number; revenueCents: number; periodStart: Date; periodEnd: Date; dataSource: string; statementPeriod: string | null; importedAt: Date };
-  const ownership = user.role === "admin" ? Prisma.empty : Prisma.sql`AND r."user_id" = ${user.id}`;
+  const ownership = user.role === "admin" ? Prisma.empty : Prisma.sql`AND COALESCE(r."owner_user_id", r."user_id") = ${user.id}`;
   const rows = await prisma.$queryRaw<VerifiedRow[]>(Prisma.sql`
     SELECT a."release_id" AS "releaseId", a."platform", a."country", a."streams", a."saves",
            a."revenue_cents" AS "revenueCents", a."period_start" AS "periodStart", a."period_end" AS "periodEnd",

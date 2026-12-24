@@ -767,6 +767,7 @@ export interface ProducerEarning {
 }
 
 export interface AnalyticsSummary {
+  statementReports?: import("./statement-analytics").StatementReport[];
   state: "verified" | "empty" | "error";
   emptyReason?: "no_verified_data" | "period_unavailable";
   errorMessage?: string;

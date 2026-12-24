@@ -8,6 +8,7 @@ import { DataSourceBadge } from "@/components/ui/hymn-ui";
 
 import { AnalyticsEmptyState } from "@/components/analytics-empty-state";
 import stateStyles from "./analytics-empty-state.module.css";
+import { StatementAnalytics } from "./statement-analytics";
 
 const WINDOW_LABELS: Record<AnalyticsWindow, string> = { "7d": "7 days", "30d": "30 days", all: "All time" };
 const PLATFORM_COLORS: Record<string, string> = { Spotify: "#22c55e", "Apple Music": "#e879f9", YouTube: "#60a5fa" };
@@ -103,6 +104,7 @@ export function AnalyticsOverview({ summary }: { summary: AnalyticsSummary }) {
   const currentSeries = data.series[windowKey] ?? data.series["30d"];
   const selectedRelease = data.releaseRows.find((release) => release.id === selectedReleaseId) ?? data.releaseRows[0] ?? null;
   const topCountry = data.countryBreakdown[0];
+  if (data.statementReports?.length) return <StatementAnalytics reports={data.statementReports} />;
 
 
   if (data.state === "error") return <section className={stateStyles.panel} role="alert"><div className={stateStyles.copy}><AlertCircle size={24} aria-hidden="true" /><h2 className={stateStyles.errorTitle}>Analytics unavailable</h2><p>{data.errorMessage ?? "Verified analytics could not be loaded. Please try again."}</p><div className={stateStyles.actions}><button className={stateStyles.primary} type="button" onClick={() => window.location.reload()}><RefreshCw size={15} aria-hidden="true" />Try again</button></div></div></section>;

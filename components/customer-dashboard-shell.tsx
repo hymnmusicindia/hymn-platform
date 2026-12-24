@@ -175,6 +175,7 @@ export function CustomerDashboardShell({ user, releases, orders, subscription, a
   const [smartActions, setSmartActions] = useState<SmartNextAction[]>([]);
   const [payoutSummary, setPayoutSummary] = useState<CustomerPayoutSummary | null>(null);
   const [workspaceAnalytics, setWorkspaceAnalytics] = useState<any[]>(analytics);
+  const [analyticsSummary, setAnalyticsSummary] = useState<import("@/lib/types").AnalyticsSummary | null>(null);
   const [switchingAccount,setSwitchingAccount]=useState(false),[accountSwitchError,setAccountSwitchError]=useState('');
   const [supportFeedback, setSupportFeedback] = useState<string | null>(null);
   const [dataErrors, setDataErrors] = useState<Record<string, string>>({});
@@ -263,14 +264,14 @@ export function CustomerDashboardShell({ user, releases, orders, subscription, a
   }, [activeTab, reloadKey]);
 
   useEffect(() => {
-    if (activeTab !== "analytics" || workspaceAnalytics.length) return;
+    if (activeTab !== "analytics") return;
     let ignore = false;
-    fetch("/api/dashboard/analytics", { cache: "no-store" })
+    fetch("/api/analytics", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
-      .then((data) => { if (ignore) return; if (data) { setWorkspaceAnalytics(Array.isArray(data.analytics) ? data.analytics : []); setDataErrors(current => { const next = { ...current }; delete next.analytics; return next; }); } else setDataErrors(current => ({ ...current, analytics: "Analytics could not be loaded." })); })
+      .then((data) => { if (ignore) return; if (data?.summary) { setAnalyticsSummary(data.summary); setDataErrors(current => { const next = { ...current }; delete next.analytics; return next; }); } else setDataErrors(current => ({ ...current, analytics: "Analytics could not be loaded." })); })
       .catch(() => { if (!ignore) setDataErrors(current => ({ ...current, analytics: "Analytics could not be loaded." })); });
     return () => { ignore = true; };
-  }, [activeTab, reloadKey, workspaceAnalytics.length]);
+  }, [activeTab, reloadKey]);
 
   async function generatePurchaseLicense(purchaseId: number) {
     if (purchaseAction) return; setPurchaseAction({ id: purchaseId, type: "license" }); setSupportFeedback(null);
@@ -583,7 +584,7 @@ export function CustomerDashboardShell({ user, releases, orders, subscription, a
       {activeTab === "analytics" ? (
         <div>
           {dataErrors.analytics ? <div role="alert" className="mb-4 rounded-xl border p-3 text-sm" style={{ borderColor: "var(--danger)", color: "var(--danger)" }}>{dataErrors.analytics} <button type="button" className="ml-2 underline" onClick={() => setReloadKey(value => value + 1)}>Retry</button></div> : null}
-          <AnalyticsDashboard userName={user.name} analytics={workspaceAnalytics} />
+          {analyticsSummary ? <AnalyticsDashboard userName={user.name} analytics={workspaceAnalytics} summary={analyticsSummary} /> : <p className="p-6 text-sm text-[var(--text-muted)]">{dataErrors.analytics ?? "Loading verified analytics…"}</p>}
         </div>
       ) : null}
 

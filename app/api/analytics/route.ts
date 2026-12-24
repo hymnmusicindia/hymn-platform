@@ -7,7 +7,7 @@ export async function GET() {
   if ("error" in result) return result.error;
 
   const summary = await getAnalyticsSummary(result.user);
-  return NextResponse.json({ summary });
+  return NextResponse.json({ summary }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 

@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { BarChart3, Database, Globe, Headphones, Music, type LucideIcon } from "lucide-react";
 import { AnalyticsEmptyState } from "@/components/analytics-empty-state";
+import { AnalyticsOverview } from "@/components/analytics-overview";
+import type { AnalyticsSummary } from "@/lib/types";
 
 type AnalyticsRow = {
   platform?: string | null;
@@ -39,7 +41,8 @@ function formatDate(value?: string | Date | null) {
   return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function AnalyticsDashboard({ analytics = [] }: { userName?: string; analytics?: AnalyticsRow[] }) {
+export function AnalyticsDashboard({ analytics = [], summary }: { userName?: string; analytics?: AnalyticsRow[]; summary?: AnalyticsSummary | null }) {
+  if (summary) return <AnalyticsOverview summary={summary} />;
   const verified = analytics.filter((row) => row.isVerified === true);
   if (verified.length === 0) {
     return <AnalyticsEmptyState compact />;

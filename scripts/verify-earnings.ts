@@ -45,6 +45,14 @@ async function main(){
  await page.emulateMedia({reducedMotion:"reduce"});expect(await page.getByRole("status").last().locator("span[aria-hidden]").first().evaluate(node=>getComputedStyle(node).animationName)).toBe("none");await page.emulateMedia({reducedMotion:"no-preference"});responseSummary=base;
  console.log(`Earnings, withdrawals + loading checks passed at ${width}px`);
  }
+ await openPreview();
+ responseSummary={...base,nativeRoyaltyBalance:{currency:"USD",available:0.003751,pending:0,lifetime:0.003751,paid:0}};
+ await page.getByRole("button",{name:"Refresh balances",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Your earnings & balance",exact:true})).toBeVisible();
+ await expect(page.getByText("$0.003751",{exact:true})).toHaveCount(2);
+ await expect(page.getByRole("link",{name:"View statement & earnings details"})).toHaveAttribute("href","/analytics");
+ await expect(page.getByRole("button",{name:"Request withdrawal",exact:true})).toHaveCount(0);
+ console.log("Native USD payout balance retains six-decimal precision and does not offer an INR withdrawal.");
  }finally{await browser.close();rmSync(fixture,{recursive:true});}
 }
 main().catch(error=>{console.error(error);process.exitCode=1});

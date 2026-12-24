@@ -23,6 +23,7 @@ type PayoutRequestStatus = "requested" | "under_review" | "approved" | "processi
 type PayoutMethod = "UPI" | "BANK";
 
 export type PayoutSummary = {
+  nativeRoyaltyBalance?: { currency: string; available: number; pending: number; lifetime: number; paid: number };
   totalEarnings: number;
   availableBalance: number;
   pendingBalance: number;
@@ -220,6 +221,7 @@ function mapRequest(row: any): PayoutSummary["payoutHistory"][number] {
 
 export async function getPayoutSummary(userId: number): Promise<PayoutSummary> {
   if (!usesPostgresPrisma()) return emptySummary();
+  const nativeBalance = await prisma.artistPayoutBalance.findUnique({ where: { userId } });
 
   const currentQuarter = getCurrentQuarter();
   const [royaltyAllocations, requests, carryForward, period, reports, credential] = await Promise.all([
@@ -328,6 +330,10 @@ export async function getPayoutSummary(userId: number): Promise<PayoutSummary> {
   const exchangeRate = await getPublicPayoutConfig();
   const availableBalanceUsd = exchangeRate.usdToInrRate ? new Prisma.Decimal(availableBalance).div(exchangeRate.usdToInrRate).toNumber() : null;
   return {
+    ...(nativeBalance && nativeBalance.currency !== "INR" ? { nativeRoyaltyBalance: {
+      currency: nativeBalance.currency, available: Number(nativeBalance.availableBalance), pending: Number(nativeBalance.pendingBalance),
+      lifetime: Number(nativeBalance.lifetimeEarnings), paid: Number(nativeBalance.lifetimePaid)
+    } } : {}),
     totalEarnings: money(totalEarnings),
     availableBalance: money(availableBalance),
     pendingBalance: money(pendingBalance),
@@ -515,6 +521,7 @@ export async function createPayoutRequest(userId: number, input: {
     if (active) throw new Error("You already have a payout request in progress.");
     await tx.$queryRaw`SELECT id FROM artist_payout_balances WHERE user_id = ${userId} FOR UPDATE`;
     const current = await tx.artistPayoutBalance.findUnique({ where: { userId } });
+    if (current && current.currency !== "INR") throw new Error("Your royalties are held in " + current.currency + ". A reconciled INR conversion is required before requesting an INR payout.");
     await assertStudioPayoutClear(tx, userId);
     await assertBeatPayoutClear(tx, userId);
     if (await tx.studioServiceOrder.count({ where: { engineerParty: { claimedByUserId: userId }, OR: [{ status: "DISPUTED" }, { earning: { heldNetAmount: { gt: 0 } } }] } })) throw new Error("Studio financial review must be resolved before requesting a payout.");
