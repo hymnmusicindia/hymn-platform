@@ -1,5 +1,6 @@
 "use client";
 import { ArtworkTextCheck } from "./artwork-text-check";
+import { openSubscriptions } from "./subscription-options";
 import { ReleaseDateCalendar } from "./distribution/release-date-calendar";
 import { earliestAvailableReleaseDate, releaseDateRestriction } from "@/lib/release-holidays";
 import { AdjacentServices } from './adjacent-services';
@@ -4741,8 +4742,12 @@ export function ReleaseForm({
                 >
                   {correctionLabel("Label", "record-label")}
                   {!customLabelAllowed ? (
-                    <span
+                    <button
+                      type="button"
                       className="group relative inline-flex"
+                      onClick={openSubscriptions}
+                      aria-label="View subscription plans to unlock custom label names"
+                      aria-haspopup="dialog"
                       title="Only available for Yearly+ Plan. Upgrade to use a custom label name."
                     >
                       <Crown className="h-4 w-4" style={{ color: "var(--warning)" }} />
@@ -4757,12 +4762,14 @@ export function ReleaseForm({
                         Only available for Yearly+ Plan. Upgrade to use a custom
                         label name.
                       </span>
-                    </span>
+                    </button>
                   ) : null}
                 </label>
                 <input
                   ref={registerField("record-label")}
                   disabled={!customLabelAllowed}
+                  aria-describedby={!customLabelAllowed ? "record-label-plan-note" : undefined}
+                  style={!customLabelAllowed ? { color: "color-mix(in srgb, var(--text) 64%, var(--bg))", WebkitTextFillColor: "color-mix(in srgb, var(--text) 64%, var(--bg))", opacity: 1, cursor: "not-allowed" } : undefined}
                   className={fieldClass(
                     "record-label",
                     Boolean(
@@ -4779,6 +4786,7 @@ export function ReleaseForm({
                   }}
                   placeholder="HYMN Music or your imprint"
                 />
+                {!customLabelAllowed ? <p id="record-label-plan-note" className="mt-2 text-xs" style={{ color: "var(--text-muted)" }}>Custom label editing is available with Yearly+. <button type="button" onClick={openSubscriptions} aria-haspopup="dialog" className="underline underline-offset-4">View plans</button></p> : null}
               </div>
               <div
                 ref={
