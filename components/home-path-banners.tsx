@@ -90,7 +90,7 @@ export function buildHomePathBanners({featuredReleases,catalog,signedIn=false}:{
       </section>),
     beats: (<section id="beats" className="landing-beats shell py-10">
         <div className="landing-section-heading"><div><p className="landing-eyebrow">Beatstore</p><h2>Find a beat for the song you have in mind.</h2></div><Link prefetch={false} href="/beat-store">Browse all beats <ArrowRight size={16}/></Link></div>
-        <HomeBeatCarousel beats={catalog.slice(0, 8)}/>
+        <HomeBeatCarousel beats={catalog.slice(0, 12)}/>
       </section>),
     journey: <div id="journey" className="landing-banner landing-journey"><MusicLifecycleBanner compact={!signedIn} /></div>,
     producers: <div id="producers" className="landing-banner landing-producers"><HomeProducerInvitation /></div>,

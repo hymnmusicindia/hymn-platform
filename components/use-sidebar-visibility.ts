@@ -25,6 +25,11 @@ export function useSidebarVisibility({ breakpoint = 1024, onMobileToggle }: { br
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if(event.defaultPrevented || event.repeat || innerWidth < breakpoint || document.querySelector('[aria-modal="true"],dialog[open]')) return;
+      if(event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "m") {
+        const target = event.target as HTMLElement | null;
+        if(target?.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]')) return;
+        event.preventDefault(); toggle(); return;
+      }
       const background = event.target === document.body || event.target === document.documentElement;
       if(event.key === "Tab" && background && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault(); toggle();
@@ -37,14 +42,16 @@ export function useSidebarVisibility({ breakpoint = 1024, onMobileToggle }: { br
   }, [breakpoint,toggle]);
   useEffect(() => {
     if(!collapsed || !desktop) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const clear = () => { clearTimeout(timer); timer = undefined; };
+    const shell = document.querySelector<HTMLElement>('[data-sidebar-shell][data-sidebar-desktop="true"]');
+    const rail = shell?.querySelector<HTMLElement>('[data-sidebar-rail]');
+    if(rail) rail.inert = true;
+    const clear = () => { shell?.removeAttribute('data-sidebar-preview'); };
     const reveal = (event: PointerEvent) => {
-      if(event.pointerType !== "mouse" || event.buttons || event.clientX > 6 || event.clientY < 65 || document.querySelector('[aria-modal="true"],dialog[open]')) { clear(); return; }
-      if(!timer) timer = setTimeout(() => setCollapsed(false), 240);
+      if(event.pointerType !== "mouse" || event.buttons || event.clientX > 56 || event.clientY < 65 || document.querySelector('[aria-modal="true"],dialog[open]')) { clear(); return; }
+      shell?.setAttribute('data-sidebar-preview','true');
     };
     document.addEventListener("pointermove", reveal); document.addEventListener("pointerleave", clear);
-    return () => { clear(); document.removeEventListener("pointermove", reveal); document.removeEventListener("pointerleave", clear); };
+    return () => { clear(); if(rail) rail.inert = false; document.removeEventListener("pointermove", reveal); document.removeEventListener("pointerleave", clear); };
   }, [collapsed,desktop]);
   return { collapsed, setCollapsed, desktop, toggle };
 }
