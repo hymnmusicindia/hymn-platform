@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { buildStatementReports, type StatementAnalyticsLine } from "../lib/statement-analytics";
+import { statementChartData, statementPieSlices } from "../lib/statement-chart-data";
 
 const line: StatementAnalyticsLine = {
   id: 1, releaseId: 25, isrc: "INHYM2600001", upc: "012345678905", platform: "Spotify", territory: "IN",
@@ -23,4 +24,12 @@ const adjustments = buildStatementReports([line, { ...line, id: 6, netRevenue: "
 assert.equal(adjustments.revenue, 0.002948); assert.equal(adjustments.streams, 14); assert.equal(adjustments.downloads,1);
 assert.equal(adjustments.held,-0.00095); assert.equal(adjustments.details.find(row => row.id === 6)!.streams,null);
 assert.deepEqual(buildStatementReports([]), []);
+assert.deepEqual(statementChartData(usd.details,"revenue","month"),[{label:"2026-11",value:0.003948}]);
+assert.deepEqual(statementChartData(adjustments.details,"streams","platform"),[{label:"Spotify",value:14}],"Downloads with unknown streams do not create stream counts");
+assert.deepEqual(statementChartData(adjustments.details,"revenue","country"),[{label:"India",value:0.002948}]);
+assert.deepEqual(statementChartData([],"earnings","month"),[]);
+const slices=statementPieSlices([{label:"A",value:3},{label:"B",value:1},{label:"Correction",value:-2}]);
+assert.deepEqual(slices.map(row=>row.percent),[75,25,0]);
+assert.equal(slices[2].value,-2,"Signed adjustments remain available outside pie geometry");
+assert.equal(statementPieSlices([{label:"Zero",value:0}])[0].percent,0);
 console.log("PASS statement analytics: native currencies, six-decimal earnings, genuine reporting months, missing usage, signed adjustments and rollback filtering.");
