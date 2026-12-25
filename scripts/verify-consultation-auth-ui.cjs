@@ -125,7 +125,20 @@ async function main() {
     await googlePage.getByText('PREFERRED CALLBACK').waitFor();
     assert.ok(submittedCallback && new Date(submittedCallback).getTime() > Date.now(), 'The chosen local preference is submitted as a future instant.');
     assert.equal(await googlePage.getByText(/Awaiting scheduling confirmation/).count(), 1, 'An assigned request is not presented as a confirmed appointment.');
-    console.log('PASS consultation auth UI: account handoff, available IST slot selection, consent, confirmation, light/dark control contrast and responsive header.');
+    const arPage = await browser.newPage({viewport:{width:390,height:844}});
+    await arPage.addInitScript(()=>{window.process={env:{NODE_ENV:'production',NEXT_PUBLIC_GOOGLE_CLIENT_ID:'fixture-google-client'}};});
+    await arPage.route('https://accounts.google.com/gsi/client',route=>route.fulfill({contentType:'application/javascript',body:googleStub}));
+    await arPage.route('**/api/consultation?mode=profile',route=>route.fulfill({json:{account:{id:17,name:'Studio Artist',email:'studio@example.test',mobile:null}}}));
+    await arPage.route('**/api/consultation?mode=slots',route=>route.fulfill({json:{dates:[{date:slotDate,slots:[futureSlot]}]}}));
+    let arRequest;
+    await arPage.route('**/api/consultation',route=>{arRequest=route.request().postDataJSON();return route.fulfill({status:201,json:{id:'ar-fixture',fullName:'Studio Artist',email:'studio@example.test',phone:'+919876543210',interests:arRequest.interests,preferredCallback:arRequest.callbackAt,status:'ASSIGNED',assigned:true}});});
+    await arPage.goto(`http://127.0.0.1:${server.address().port}/consultation?intent=artist-development&track=After+the+rain`);
+    await arPage.getByRole('button',{name:'Next',exact:true}).click();await arPage.getByLabel('Full name').fill('Studio Artist');await arPage.getByRole('button',{name:'Continue',exact:true}).click();await arPage.getByLabel('Phone number').fill('9876543210');await arPage.getByRole('button',{name:'Continue',exact:true}).click();
+    assert.equal(await arPage.getByRole('button',{name:/A&R & Artist Development/}).getAttribute('aria-pressed'),'true');
+    assert.match(await arPage.getByLabel('Tell us what you are looking for.').inputValue(),/After the rain.*action plan/);
+    await arPage.getByRole('button',{name:'Next',exact:true}).click();await arPage.getByLabel('Available time (IST)').selectOption(futureSlot);await arPage.getByRole('checkbox').nth(0).check();await arPage.getByRole('button',{name:'Request my free consultation'}).click();await arPage.getByText('PREFERRED CALLBACK').waitFor();
+    assert.ok(arRequest.interests.includes('ARTIST_DEVELOPMENT'));assert.match(arRequest.otherRequirement,/After the rain/);assert.equal(arRequest.consent,true);await arPage.close();
+    console.log('PASS consultation auth UI: account handoff, available IST slots, consent, confirmation, responsive themes, and Studio A&R context through submission.');
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));

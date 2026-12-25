@@ -2,6 +2,7 @@ import { reservationsOverlap } from "@/lib/team/calendar-reservations";
 import { withinWorkHours } from "@/lib/team/availability-rules";
 
 export const CONSULTATION_INTERESTS = [
+  { id: "ARTIST_DEVELOPMENT", title: "A&R & Artist Development", detail: "Discuss your music, get feedback and build an action plan." },
   { id: "DISTRIBUTION", title: "Distribution of Songs", detail: "Release your music on streaming platforms." },
   { id: "BEAT_SALES", title: "Sell Beats", detail: "Sell and license your beats." },
   { id: "BEAT_PURCHASE", title: "Purchase Beats", detail: "Find the right beat for your next project." },
@@ -25,6 +26,7 @@ export const CONSULTATION_STATUSES = [
 ] as const;
 
 const expertiseTerms: Record<string, string[]> = {
+  ARTIST_DEVELOPMENT: ["a&r", "artist development", "artist", "growth", "consultation"],
   DISTRIBUTION: ["distribution", "release", "artist", "label"],
   BEAT_SALES: ["beat sales", "producer", "marketplace"],
   BEAT_PURCHASE: ["beat purchase", "beat", "producer"],

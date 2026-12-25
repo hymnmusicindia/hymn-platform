@@ -165,6 +165,18 @@ export function ConsultationPortal() {
       restored.interests = interests;
       restored.otherRequirement = notes;
     }
+    if(query.get('intent') === 'artist-development') {
+      const track = query.get('track')?.trim().slice(0,160);
+      const note = `HYMN Studio A&R enquiry: ${track ? `Track: ${track}. ` : ''}I would like feedback on my music, release suggestions and a practical artist-development action plan.`;
+      const interests = [...new Set([...restored.interests,'ARTIST_DEVELOPMENT' as Interest])];
+      if(interests.join(',') !== restored.interests.join(',')) {restored.consent=false;restoredStep=Math.min(restoredStep,4);}
+      if(!restored.otherRequirement.includes(note)) {
+        const notes = [restored.otherRequirement,note].filter(Boolean).join('\n');
+        if(notes.length<=2000) restored.otherRequirement=notes;
+        restored.consent=false;restoredStep=Math.min(restoredStep,4);
+      }
+      restored.interests=interests;
+    }
     setDraft(addEvent(restored, "CONSULTATION_PAGE_VIEWED"));
     setStep(restoredStep);
     setHydrated(true);
@@ -364,7 +376,7 @@ export function ConsultationPortal() {
             </button>;
           })}
         </div>
-        {draft.interests.includes("OTHER") || draft.otherRequirement.startsWith("HYMN bundle enquiry:") || draft.campaign === "service-bundles" ? <label className={styles.otherLabel} htmlFor="other-requirement">Tell us what you are looking for.<textarea id="other-requirement" rows={4} maxLength={2000} required={draft.interests.includes("OTHER")} value={draft.otherRequirement} onChange={event => setDraft(current => ({ ...current, otherRequirement: event.target.value }))} placeholder="Share a little context so we can prepare."/></label> : null}
+        {draft.interests.includes("OTHER") || draft.interests.includes("ARTIST_DEVELOPMENT") || draft.otherRequirement.startsWith("HYMN bundle enquiry:") || draft.campaign === "service-bundles" ? <label className={styles.otherLabel} htmlFor="other-requirement">Tell us what you are looking for.<textarea id="other-requirement" rows={4} maxLength={2000} required={draft.interests.includes("OTHER")} value={draft.otherRequirement} onChange={event => setDraft(current => ({ ...current, otherRequirement: event.target.value }))} placeholder="Share a little context so we can prepare."/></label> : null}
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <button type="button" className={styles.primaryButton} onClick={() => { if (!draft.interests.length) { setError("Choose at least one service to continue."); return; } if (draft.interests.includes("OTHER") && !draft.otherRequirement.trim()) { setError("Tell us what you are looking for."); return; } setError(""); setStep(5); }}>Next <ArrowRight size={17}/></button>
       </section> : null}

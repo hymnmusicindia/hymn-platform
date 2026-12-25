@@ -10,7 +10,7 @@ async function main(){
  for(const kind of ['services','studio','admin'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1876,height:1100});await page.goto('http://127.0.0.1:'+server.address().port+'?kind='+kind+'&theme='+theme);await page.getByRole('heading',{name:'Centred release',exact:true}).waitFor();
   for(const hidden of [false,true,false,true]){
-   const shell=page.locator('[data-sidebar-shell]');if((await shell.getAttribute('data-sidebar-hidden')==='true')!==hidden)await page.getByRole('button',{name:hidden?'Hide side menu':'Show side menu',exact:true}).click();await page.mouse.move(1200,200);await page.waitForTimeout(380);
+   const shell=page.locator('[data-sidebar-shell]');if((await shell.getAttribute('data-sidebar-hidden')==='true')!==hidden)await page.getByRole('button',{name:hidden?'Hide side menu':'Show side menu',exact:true}).click();await page.mouse.move(1200,200);await page.waitForTimeout(720);
    const main=await page.locator('[data-sidebar-main]').boundingBox(),title=page.getByRole('heading',{name:'Centred release',exact:true}),artist=page.getByRole('region',{name:'Your release collection'}).getByText('Demo Artist',{exact:true}),art=page.getByRole('button',{name:'Select Centred release by Demo Artist',exact:true});
    const target=main.x+main.width/2;
    for(const [name,el]of [['title',title],['artist',artist],['cover',art]]){const box=await el.boundingBox();assert.ok(Math.abs(box.x+box.width/2-target)<2,kind+' '+name+' is not centred in the workspace');}

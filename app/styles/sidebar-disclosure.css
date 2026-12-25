@@ -27,13 +27,13 @@
 .hymn-sidebar-handle{display:none!important}
 [data-sidebar-shell][data-sidebar-desktop="true"]>.hymn-sidebar-handle {
   position:fixed!important;display:flex!important;align-items:center;justify-content:center;
-  left:calc(var(--hymn-sidebar-width,236px) - 40px);top:calc(var(--hymn-sidebar-top) + 12px);z-index:42;
-  width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;
-  padding:0!important;border:0!important;border-radius:7px!important;background:transparent!important;
+  left:calc(var(--hymn-sidebar-width,236px) - 28px);top:48%;z-index:42;
+  width:26px!important;min-width:26px!important;height:40px!important;min-height:40px!important;
+  padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
   color:var(--text-muted)!important;box-shadow:none!important;cursor:pointer;
   transition:color .2s,background .2s;
 }
-[data-sidebar-shell][data-sidebar-desktop="true"]>.hymn-sidebar-handle:hover{color:var(--text)!important;background:color-mix(in srgb,var(--text) 6%,transparent)!important}
+[data-sidebar-shell][data-sidebar-desktop="true"]>.hymn-sidebar-handle:hover{color:var(--text)!important;background:radial-gradient(ellipse,color-mix(in srgb,var(--text) 6%,transparent),transparent 72%)!important}
 [data-sidebar-shell][data-sidebar-desktop="true"][data-sidebar-hidden="true"]>.hymn-sidebar-handle {
   left:2px;top:48%;width:28px!important;height:40px!important;min-height:40px!important;
   border-radius:0!important;background:transparent!important;transition:left var(--hymn-sidebar-motion),color .2s;

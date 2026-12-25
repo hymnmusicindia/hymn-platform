@@ -9,7 +9,7 @@ export function usesHymnStudioShell(pathname: string) {
 }
 
 export const studioDestinations = [
-  { key: 'overview', label: 'Overview', group: 'Workspace', href: '/studio', icon: 'home' },
+  { key: 'overview', label: 'HYMN Studio', group: 'Workspace', href: '/studio', icon: 'home' },
   { key: 'library', label: 'My library', group: 'Workspace', href: '/library', icon: 'folder' },
   { key: 'releases', label: 'Releases', group: 'Create & manage', href: '/studio?tab=releases', icon: 'disc' },
   { key: 'artists', label: 'Artist profiles', group: 'Create & manage', href: '/studio?tab=artists', icon: 'users' },

@@ -42,6 +42,7 @@ export function LandingWorkspace({ children, workspaceHref, releaseNavigation = 
       <Link prefetch={false} href="/distribution/start" className="landing-new" aria-label="New release"><Plus size={17}/><span>New release</span></Link>
       <WorkspaceDestinations homeActive={pathname === "/" || pathname === "/home"} overviewHref={workspaceHref} onNavigate={()=>setOpen(false)} />
       </div>
+      <Link prefetch={false} href="/studio" className="landing-nav-link" onClick={()=>{setOpen(false);window.dispatchEvent(new Event('hymn-enter-studio'));}}>HYMN Studio <ArrowUpRight size={14}/></Link>
 
       <nav aria-label="HYMN services"><SlidingMenu menuKey={openGroup || "all"}>{groups.map(group => {
         const destination = workspaceGroupDestination(group.title);

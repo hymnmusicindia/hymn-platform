@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   if (query.get('view') === 'recommendations') {
     const id = Number(query.get('releaseId'));
     if (!Number.isSafeInteger(id) || id < 1) return NextResponse.json({ error: 'Invalid release.' }, { status: 400 });
-    try { return NextResponse.json(await releasePlaylistRecommendations(access.user.id, id)); }
+    try { return NextResponse.json(await releasePlaylistRecommendations(access.user.id, id, query.get('matched') === '1')); }
     catch { return NextResponse.json({ error: 'Recommendations unavailable.' }, { status: 404 }); }
   }
   try { return NextResponse.json(new URL(request.url).searchParams.get("view") === "testimonials" ? { testimonials: await playlistTestimonials() } : await playlistReviewSnapshot(access.user.id)); }

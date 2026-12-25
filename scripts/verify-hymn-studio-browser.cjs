@@ -19,7 +19,7 @@ async function main() {
       await page.setContent(`<html data-theme="${theme}"><head><base href="http://studio.fixture/"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"><div id="root"></div></body></html>`);
       await page.evaluate(()=>{window.fixtureRole='customer';window.fixtureMode='customer';});
       await page.addStyleTag({content:globalCss});await page.addStyleTag({path:path.join(out,'ui.css')});await page.addScriptTag({path:path.join(out,'ui.js')});
-      await expect(page.getByRole('heading',{name:'Good to see you, Aditya.'})).toBeVisible();await expect(page.locator('.hymn-portal-root')).toHaveCount(0);await expect(page.locator('.mobile-workspace-subheader')).toBeHidden();expect(await page.locator('header.hymn-studio-header').evaluate(el=>el.getBoundingClientRect().height)).toBe(58);
+      await expect(page.getByRole('heading',{name:'Your music. Your next chapter.'})).toBeVisible();await expect(page.locator('.hymn-portal-root')).toHaveCount(0);await expect(page.locator('.mobile-workspace-subheader')).toBeHidden();expect(await page.locator('header.hymn-studio-header').evaluate(el=>el.getBoundingClientRect().height)).toBe(58);
       await expect(page.getByRole('region',{name:'Studio quick stats'})).toHaveCount(1);await expect(page.getByRole('img',{name:'HYMN Studio',exact:true})).toHaveCount(0);await expect(page.locator('[class*=topbar]')).toHaveCount(0);
       await expect(page.getByRole('link',{name:'Producer tools',exact:true})).toHaveCount(0);
       if(width<768)await page.getByRole('button',{name:'Toggle Studio navigation'}).click();

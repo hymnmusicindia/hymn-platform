@@ -11,6 +11,9 @@ import { customerMessage } from '@/lib/customer-message';
 import { studioTools } from '@/lib/studio-navigation';
 import { StudioIcon } from './hymn-studio-frame';
 import s from './hymn-studio.module.css';
+import overview from './studio-overview.module.css';
+import { StudioReleaseSpotlight, StudioDiscovery } from './studio-discovery';
+import { getReleasePortalStage } from '@/lib/release-portal';
 
 import type { StudioProjectSummary } from './studio-project-library';
 export { StudioProjectList } from './studio-project-library';
@@ -25,9 +28,9 @@ export function HymnStudioHome({ user, releases, notifications, projects = [], p
   producer?: { beats: Beat[]; finance: any };
 }) {
   const newest = [...releases].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  const attention = releases.filter(release => ['changes_requested','rejected','failed'].includes(release.status));
-  const drafts = releases.filter(release => release.status.startsWith('draft'));
-  const live = releases.filter(release => release.status === 'live');
+  const attention = releases.filter(release => ['changes_requested','rejected','delivery_issue'].includes(getReleasePortalStage(release)));
+  const drafts = releases.filter(release => getReleasePortalStage(release)==='draft');
+  const live = releases.filter(release => ['released','partially_live'].includes(getReleasePortalStage(release)));
   const activeProjects = projects.filter(project => !['COMPLETED','CANCELLED','REFUNDED','EXPIRED'].includes(project.status));
   const beats = producer?.beats || [];
   const metrics = producer ? [
@@ -42,11 +45,12 @@ export function HymnStudioHome({ user, releases, notifications, projects = [], p
     { label: 'Available balance', value: money(earnings?.availableBalance), detail: errors.payout ? 'Balance temporarily unavailable' : earnings ? 'Reported royalties' : 'Loading your balance', icon: <Wallet/> },
   ];
   const stages = [{ label: 'Live', count: live.length, color: 'var(--studio-success)' }, { label: 'In progress', count: releases.length-live.length-drafts.length-attention.length, color: 'var(--studio-accent)' }, { label: 'Drafts', count: drafts.length, color: 'var(--info)' }, { label: 'Corrections', count: attention.length, color: 'var(--studio-warning)' }];
-  return <div>
-    <header className={s.heading}><div><p className={s.eyebrow}>{producer ? 'Your producer workspace' : 'Your creative workspace'}</p><h1>Good to see you, {user.name.split(' ')[0]}.</h1><p>{producer ? 'Your catalogue, customers and next big idea.' : 'Everything you need to take your music further.'}</p></div><span>Let’s make something great.</span></header>
+  return <div className={overview.root}>
+    <header className={overview.header}><div><p className={overview.eyebrow}>HYMN STUDIO / {producer?'PRODUCER':'ARTIST'}</p><h1>Your music. Your next chapter.</h1><p>Good to see you, {user.name.trim().split(/\s+/)[0] || 'creator'}. Make a little room for what’s next.</p></div><Link className={overview.primary} href={producer?'/producer/dashboard?tab=upload':'/distribution/start'}>{producer?'Upload a beat':'New release'}<ArrowRight size={15}/></Link></header>
+    <StudioReleaseSpotlight releases={releases}/>
     {Object.entries(errors).filter(([key]) => ['payout','notifications'].includes(key)).map(([key,message]) => <div className={s.notice} role="alert" key={key}>{message}{onRetry && <button type="button" onClick={onRetry} style={{marginLeft:8,border:0,background:'transparent',color:'var(--studio-accent)'}}>Retry</button>}</div>)}
-    {(releases.length > 0 || projects.length > 0 || !!producer) && <section className={s.metrics} aria-label="Studio quick stats">{metrics.map(metric => <div className={s.metric} key={metric.label}><span>{metric.icon}{metric.label}</span><strong>{metric.value}</strong><small>{metric.detail}</small></div>)}</section>}
-    <PersonalWorkspace key={`personal-${user.id}`}/>
+    {(releases.length > 0 || projects.length > 0 || !!producer) && <section className={`${s.metrics} ${overview.metrics}`} aria-label="Studio quick stats">{metrics.map(metric => <div className={s.metric} key={metric.label}><span>{metric.icon}{metric.label}</span><strong>{metric.value}</strong><small>{metric.detail}</small></div>)}</section>}
+    <StudioDiscovery releases={releases}/>
     <WorkspaceLayout key={`layout-${user.id}`} namespace={producer?"producer-home-layout":"artist-home-layout"} labels={["Music & tools","Updates & next steps"]}>
       <div className={s.stack}>
         {!(producer ? beats.length : releases.length || activeProjects.length) && <section className={s.feature}><div><p>MAKE YOUR NEXT MOVE</p><h2>{producer ? 'Make room for your next hit.' : 'From an idea to your next release.'}</h2><p>{producer ? 'Upload your sound. Set your terms. Build your music business.' : 'Find your sound, finish your master and get your music out into the world.'}</p>{producer ? <a href="/producer/dashboard?tab=upload">Upload a beat <ArrowRight size={14}/></a> : <Link prefetch={false} href="/distribution/start">Create a release <ArrowRight size={14}/></Link>}</div><div className={s.featureArt} aria-hidden="true"><WorkspaceIllustration kind={producer ? "studio" : "releases"}/></div></section>}
@@ -61,5 +65,6 @@ export function HymnStudioHome({ user, releases, notifications, projects = [], p
         {!producer && <StudioPanel title="Your workspace"><div className={s.record}><div><strong>{plan || 'No active plan'}</strong><small>{purchaseCount ?? 0} beat purchases in your library</small></div><Link prefetch={false} href="/studio?tab=subscription">Manage ↗</Link></div><div className={s.record}><div><strong>Mixing & mastering</strong><small>{projectsError ? 'Projects could not be loaded' : `${activeProjects.length} active projects`}</small></div><Link prefetch={false} href="/studio?view=projects">Open ↗</Link></div></StudioPanel>}
       </aside>
     </WorkspaceLayout>
+    <details className={overview.personal}><summary>Your personal workspace</summary><PersonalWorkspace key={`personal-${user.id}`}/></details>
   </div>;
 }

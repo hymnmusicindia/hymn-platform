@@ -663,7 +663,7 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
           <Image src="/assets/hymn-music-logo-320.webp" alt="HYMN Music Logo" width={156} height={52} className="h-7 w-auto max-w-24 object-contain sm:h-9 sm:max-w-none lg:h-10" style={{ filter: "var(--logo-filter)" }} priority />
         </Link><div className="hidden md:block"><PageHistoryNavigation/></div></div>
 
-        {workspaceHeader ? <div className="studio-header-section"><button type="button" aria-label="Toggle service navigation" onClick={()=>window.dispatchEvent(new Event("hymn-toggle-navigation"))}><PanelLeft size={17}/></button><Breadcrumbs /></div> : <nav className="hymn-page-selector hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+        {workspaceHeader ? <div className="studio-header-section">{isAuthenticated && <button type="button" aria-label="Toggle service navigation" onClick={()=>window.dispatchEvent(new Event("hymn-toggle-navigation"))}><PanelLeft size={17}/></button>}<Breadcrumbs /></div> : <nav className="hymn-page-selector hidden items-center gap-1 lg:flex" aria-label="Main navigation">
           {mainNav.map((item) => (
             <Link prefetch={false}
               key={item.href}
@@ -723,7 +723,7 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
         </div>
       </div>
 
-      <div className="mobile-workspace-subheader"><PageHistoryNavigation/><button type="button" aria-label="Toggle service navigation" onClick={() => window.dispatchEvent(new Event("hymn-toggle-navigation"))}><PanelLeft size={15} aria-hidden="true"/></button><Breadcrumbs /></div>
+      <div className="mobile-workspace-subheader"><PageHistoryNavigation/>{isAuthenticated && <button type="button" aria-label="Toggle service navigation" onClick={() => window.dispatchEvent(new Event("hymn-toggle-navigation"))}><PanelLeft size={15} aria-hidden="true"/></button>}<Breadcrumbs /></div>
 
       {open ? (
         <div id="site-mobile-nav" className="border-t lg:hidden" style={{ borderColor: "var(--glass-border)", background: "color-mix(in srgb, var(--glass-bg-strong) 88%, transparent)", backdropFilter: "blur(18px) saturate(155%)" }}>

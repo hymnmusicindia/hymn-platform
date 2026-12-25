@@ -4,24 +4,23 @@ import { ArrowRight, X } from "lucide-react";
 import { useAccessibleDialog } from "./ui/use-accessible-dialog";
 import styles from "./studio-welcome.module.css";
 
-export function StudioWelcome({ name, userId, active, onVisibilityChange }: { name: string; userId?: number; active: boolean; onVisibilityChange?: (visible: boolean) => void }) {
-  const key = `hymn-studio-welcome:v1:${userId ?? name}`;
+export function StudioWelcome({ name, userId, active, entryKey, onVisibilityChange }: { name: string; userId?: number; active: boolean; entryKey?: string; onVisibilityChange?: (visible: boolean) => void }) {
   const [visible,setVisible] = useState(false);
   const [leaving,setLeaving] = useState(false);
   const finish = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dismiss = useCallback(() => {
-    try { sessionStorage.setItem(key,"seen"); } catch {}
     setLeaving(true);
     clearTimeout(finish.current);
     finish.current = setTimeout(()=>setVisible(false),matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 360);
-  },[key]);
+  },[]);
   const dialog = useAccessibleDialog(visible,dismiss);
   useEffect(() => {
     if(!active) {setVisible(false);return;}
-    let seen=false;try{seen=sessionStorage.getItem(key)==="seen";}catch{}
-    if(!seen) {setLeaving(false);setVisible(true);} else setVisible(false);
-    return ()=>clearTimeout(finish.current);
-  },[active,key]);
+    const show = () => {clearTimeout(finish.current);setLeaving(false);setVisible(true);};
+    show();
+    window.addEventListener('hymn-enter-studio',show);
+    return ()=>{clearTimeout(finish.current);window.removeEventListener('hymn-enter-studio',show);};
+  },[active,entryKey,userId]);
   useEffect(()=>{
     if(visible) {onVisibilityChange?.(true);return;}
     // Let the dialog restore its trigger before a queued account prompt opens.

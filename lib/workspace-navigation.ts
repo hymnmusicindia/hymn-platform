@@ -2,6 +2,7 @@ import { Disc3, Folder, Headphones, LayoutGrid, Megaphone, Music2, Plus, ShieldC
 
 // Shared by the home rail and every artist/producer workspace frame.
 export const workspaceNavigation = [
+  { key:"hymn-studio", label:"HYMN Studio", group:"Home", href:"/studio", icon:Music2 },
   { key:"creator-tools", label:"Explore creator tools", group:"Creator tools", href:"/creator-tools", icon:LayoutGrid },
   { key:"agreements", label:"Agreement Studio", group:"Creator tools", href:"/agreements", icon:ShieldCheck },
   { key:"playlist-curation", label:"Playlist curation", group:"Creator tools", href:"/dashboard/playlists", icon:ListMusic },

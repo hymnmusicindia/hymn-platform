@@ -32,7 +32,7 @@ export default async function HomePage() {
  // Reuse only portraits already rendered by the public approved-review carousel.
  const publicArtistAvatars = [...new Set(featuredReviews.filter(review => [4, 4.5, 5].includes(review.rating)).flatMap(review => review.user.avatar ? [review.user.avatar] : []))].slice(0, 4);
  if (session) return <main id="home" className="hymn-landing"><LandingWorkspace workspaceHref={destinationForRole(session.role)}><HomeGoalWorkspace userId={session.sub} name={session.name} banners={banners}/><HomeReviewsCarousel reviews={featuredReviews} signedIn/><PublicHomeInformation/></LandingWorkspace></main>;
- return <main id="home" className="hymn-landing landing-visitor"><LandingWorkspace workspaceHref="/login">
+ return <main id="home" className="hymn-landing landing-visitor"><div className="landing-page-content">
   <VisitorReleaseHero artistAvatars={publicArtistAvatars} liveTrackCount={liveTrackCount} releases={featuredReleases.slice(0, 12)} beats={catalog.slice(0, 5).map(beat => ({ id: beat.id, title: beat.title, coverImage: beat.coverImage, producerName: beat.producer.name }))}/>
   <section className="visitor-trust" aria-label="Our commitments"><div><ShieldCheck size={21}/><span><strong>Your music stays yours.</strong></span></div></section>
   <DistributionStoreSlider/>
@@ -47,5 +47,5 @@ export default async function HomePage() {
   </section>
   <section className="landing-newsletter" aria-labelledby="visitor-newsletter-title"><div className="shell"><div className="visitor-newsletter-row"><div><p className="landing-eyebrow">The HYMN newsletter</p><h2 id="visitor-newsletter-title">Release tips and updates<br/>for independent artists.</h2></div><HomeNewsletter/></div><div className="visitor-socials"><span>Keep up with HYMN</span><a href="https://www.instagram.com/hymnmusic.in/" target="_blank" rel="noreferrer" aria-label="HYMN on Instagram"><Instagram size={18}/></a><a href="https://www.youtube.com/@hymnmusic_in/" target="_blank" rel="noreferrer" aria-label="HYMN on YouTube"><Youtube size={19}/></a></div></div></section>
  <PublicHomeInformation/>
- </LandingWorkspace></main>;
+ </div></main>;
 }

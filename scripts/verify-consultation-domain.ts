@@ -26,7 +26,7 @@ const preferences = {
 const monday = new Date("2026-11-09T03:30:00.000Z");
 const busy = [{ kind: "CALL", startsAt: new Date("2026-11-09T04:30:00.000Z"), endsAt: null }];
 
-assert.deepEqual(CONSULTATION_INTERESTS.map(item => item.id), ["DISTRIBUTION", "BEAT_SALES", "BEAT_PURCHASE", "BECOME_ENGINEER", "MIX_MASTER", "PLAYLIST_CURATION", "OTHER"]);
+assert.deepEqual(CONSULTATION_INTERESTS.map(item => item.id), ["ARTIST_DEVELOPMENT", "DISTRIBUTION", "BEAT_SALES", "BEAT_PURCHASE", "BECOME_ENGINEER", "MIX_MASTER", "PLAYLIST_CURATION", "OTHER"]);
 assert.equal(CONSULTATION_STATUSES.length, 10);
 assert.equal(consultationPhoneDisplay("+919876543210"), true);
 assert.equal(consultationPhoneDisplay("9876543210"), false);
@@ -42,6 +42,7 @@ const candidates = [
 ];
 assert.ok(expertiseScore(candidates[0], ["MIX_MASTER"]) > expertiseScore(candidates[1], ["MIX_MASTER"]));
 assert.equal(selectConsultationAssignee(candidates, ["MIX_MASTER"])?.id, "mix", "Expertise takes precedence when available.");
+assert.equal(selectConsultationAssignee(candidates, ["ARTIST_DEVELOPMENT"])?.id, "artist", "A&R requests route toward artist-development expertise.");
 assert.equal(selectConsultationAssignee(candidates, ["OTHER"])?.id, "artist", "Fair workload sorting breaks equally scored candidates.");
 assert.equal(selectConsultationAssignee([], []), null);
 
