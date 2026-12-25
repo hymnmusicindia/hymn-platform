@@ -10,6 +10,7 @@ import { contactNumberToE164, contactPhoneCountries } from "@/lib/contact-phone-
 import { CONSULTATION_INTERESTS, type CONSULTATION_STATUSES } from "@/lib/consultation-domain";
 import styles from "./consultation-portal.module.css";
 import { bundleConsultationContext } from "@/lib/service-bundles";
+import { AR_RATE_LABEL, AR_PRICING_VERSION, type ArConsultationQuote } from '@/lib/ar-consultation-pricing';
 
 type Interest = (typeof CONSULTATION_INTERESTS)[number]["id"];
 type FunnelEvent = "CONSULTATION_PAGE_VIEWED" | "CTA_CLICKED" | "NAME_SUBMITTED" | "AUTHENTICATION_STARTED" | "AUTHENTICATION_COMPLETED" | "PHONE_SUBMITTED" | "INTERESTS_SELECTED" | "SLOT_SELECTED" | "CONSULTATION_SUBMITTED";
@@ -36,7 +37,7 @@ type Draft = {
   latestTouchSource: string;
 };
 type Account = { id: number; name: string; email: string; mobile: string | null };
-type Confirmation = { id: string; fullName: string; email: string; phone: string; interests: Interest[]; preferredCallback: string | null; status: (typeof CONSULTATION_STATUSES)[number]; assigned: boolean };
+type Confirmation = { id: string; fullName: string; email: string; phone: string; interests: Interest[]; preferredCallback: string | null; status: (typeof CONSULTATION_STATUSES)[number]; assigned: boolean; pricing?:ArConsultationQuote|null };
 type Stored = { step?: number; draft?: Partial<Draft> };
 
 const STORAGE_KEY = "hymn-consultation-draft-v1";
@@ -84,6 +85,7 @@ const statusMessage: Record<Confirmation["status"], string> = {
 };
 
 export function ConsultationPortal() {
+  const [arFeeConsent,setArFeeConsent] = useState(false);
   const [draft, setDraft] = useState<Draft>(() => newDraft());
   const [step, setStep] = useState(0);
   const [hydrated, setHydrated] = useState(false);
@@ -99,6 +101,8 @@ export function ConsultationPortal() {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const selectedCountry = contactPhoneCountries.find(country => country.code === draft.countryCode) || contactPhoneCountries[0];
   const accountId = account?.id;
+  const arSelected = draft.interests.includes('ARTIST_DEVELOPMENT');
+  useEffect(()=>{setArFeeConsent(false);},[arSelected]);
   useEffect(() => {
     if (step !== 5 || !accountId) return;
     const controller = new AbortController(); setSlotsLoading(true); setSlotError("");
@@ -274,6 +278,7 @@ export function ConsultationPortal() {
     if (draft.interests.includes("OTHER") && !draft.otherRequirement.trim()) { setError("Tell us a little more about the other service you need."); return; }
     if (draft.callbackAt && new Date(draft.callbackAt).getTime() <= Date.now()) { setError("Choose an available future time or ask the team to arrange one."); return; }
     if (!draft.consent) { setError("Please agree to the consultation privacy notice to submit your request."); return; }
+    if(arSelected && !arFeeConsent) {setError(`Please accept the A&R consultation fee of ${AR_RATE_LABEL}.`);return;}
     setBusy(true);
     setError("");
     try {
@@ -283,7 +288,7 @@ export function ConsultationPortal() {
       const response = await fetch("/api/consultation", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...submission, phone, callbackAt: draft.callbackAt ? new Date(draft.callbackAt).toISOString() : null, consent: true })
+        body: JSON.stringify({ ...submission, phone, callbackAt: draft.callbackAt ? new Date(draft.callbackAt).toISOString() : null, consent: true, ...(arSelected?{arFeeConsent:true,arPricingVersion:AR_PRICING_VERSION}:{}) })
       });
       const result = await response.json() as Confirmation & { error?: string };
       if (!response.ok) throw new Error(result.error || "We couldn't submit your consultation request. Please try again.");
@@ -318,8 +323,8 @@ export function ConsultationPortal() {
         <div className={styles.heroCopy}>
           <span className={styles.eyebrow}><Sparkles size={14}/> ARTIST CONSULTATION</span>
           <h1>Your next move<br/>in music, made clear.</h1>
-          <p>A free, focused conversation about your music goals.</p>
-          <span className={styles.freeNote}><Check size={14}/> No charge. No obligation.</span>
+          <p>{arSelected?'A focused A&R session for feedback, release strategy and your next steps.':'A focused conversation about your music goals.'}</p>
+          <span className={styles.freeNote}><Check size={14}/>{arSelected?`${AR_RATE_LABEL} · One-hour session`:'Free service guidance · A&R sessions ₹600/hour'}</span>
         </div>
         <button type="button" className={styles.heroNextButton} onClick={() => { record("CTA_CLICKED"); setStep(1); if (account) setDraft(current => ({ ...current, fullName: current.fullName || account.name })); }}>
           <span>Next</span><ArrowRight size={25} strokeWidth={1.5}/>
@@ -384,6 +389,7 @@ export function ConsultationPortal() {
       {step === 5 ? <section className={styles.formStep}>
         <span className={styles.eyebrow}>05 / CALLBACK</span><h1>When should we call?</h1><p>Choose an available time for your consultation, or ask the team to arrange a time with you. Times are shown in IST.</p>
         <div className={styles.selectedServices}><span>CONSULTATION FOCUS</span><p>{draft.interests.map(id => serviceTitles.get(id)).filter(Boolean).join(" · ")}</p></div>
+        {arSelected && <div className={styles.selectedServices}><span>A&R SESSION FEE</span><p><strong>{AR_RATE_LABEL}</strong> · One-hour session: ₹600</p><p>This callback is to arrange your session and payment. No payment is collected by this form.</p></div>}
         <form className={styles.consentForm} onSubmit={submitConsultation}>
           {slotsLoading ? <p role="status">Checking consultation availability?</p> : null}
           {slotError ? <p role="alert">{slotError} <button type="button" onClick={()=>setSlotRevision(value=>value+1)}>Retry availability</button></p> : null}
@@ -393,8 +399,9 @@ export function ConsultationPortal() {
           <p className={styles.privacyNotice}>We use your name, email, phone, selections and referral details to arrange and manage this consultation. Request access, correction or deletion via <Link href="/contact" target="_blank">Support</Link>. <Link href="/privacy-policy" target="_blank">Privacy policy</Link>.</p>
           <label className={styles.checkboxLabel}><input type="checkbox" checked={draft.consent} onChange={event => setDraft(current => ({ ...current, consent: event.target.checked }))}/><span>I agree that HYMN may use the details I provided to respond to and manage this consultation request. See the <Link href="/privacy-policy" target="_blank">Privacy Policy</Link>.</span></label>
           <label className={styles.checkboxLabel}><input type="checkbox" checked={draft.marketingConsent} onChange={event => setDraft(current => ({ ...current, marketingConsent: event.target.checked }))}/><span>Optional: email me HYMN news and music-industry updates. This is not required for a consultation.</span></label>
+          {arSelected && <label className={styles.checkboxLabel}><input type="checkbox" required checked={arFeeConsent} onChange={event=>setArFeeConsent(event.target.checked)}/><span>I accept the A&R consultation fee of {AR_RATE_LABEL} (₹600 for a one-hour session). HYMN will arrange payment with me.</span></label>}
           {error ? <p className={styles.error} role="alert">{error}</p> : null}
-          <button className={styles.primaryButton} type="submit" disabled={busy}>{busy ? <><LoaderCircle size={17} className={styles.spin}/> Sending request…</> : <>Request my free consultation <ArrowRight size={17}/></>}</button>
+          <button className={styles.primaryButton} type="submit" disabled={busy}>{busy ? <><LoaderCircle size={17} className={styles.spin}/> Sending request…</> : <>{arSelected?'Request A&R consultation':'Request my free consultation'} <ArrowRight size={17}/></>}</button>
         </form>
       </section> : null}
 
@@ -408,6 +415,7 @@ export function ConsultationPortal() {
           <div><span>CONSULTATION FOCUS</span><strong>{confirmation.interests.map(id => serviceTitles.get(id) || id).join(", ")}</strong></div>
           <div><span>PREFERRED CALLBACK</span><strong>{confirmation.preferredCallback ? new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeStyle: "short", hour12: true, timeZone: "Asia/Kolkata" }).format(new Date(confirmation.preferredCallback)) : "No preference provided"}{confirmation.status === "CALLBACK_SCHEDULED" ? " IST ? Appointment scheduled" : " ? Awaiting scheduling confirmation"}</strong></div>
           <div><span>STATUS</span><strong>{statusMessage[confirmation.status]}</strong></div>
+          {confirmation.pricing && <div><span>A&R SESSION FEE</span><strong>{new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(confirmation.pricing.amountMinor/100)} / {confirmation.pricing.sessionMinutes} minutes</strong><p>Payment has not been collected. HYMN will arrange your session and payment.</p></div>}
         </div>
         <Link href="/" className={styles.primaryButton}>Return to HYMN <ArrowRight size={17}/></Link>
       </section> : null}

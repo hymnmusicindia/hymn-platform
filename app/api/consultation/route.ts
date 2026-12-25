@@ -8,6 +8,7 @@ import { emailLayout, emailText } from "@/lib/email/email-templates";
 import { sendTransactionalEmail } from "@/lib/email/send-transactional-email";
 import { getPublicAppUrl } from "@/lib/public-app-url";
 import { consultationAvailability, consultationProfile, ConsultationPortalError, submitConsultation } from "@/lib/consultation-portal";
+import { AR_RATE_LABEL } from '@/lib/ar-consultation-pricing';
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
         const email = {
           title: "We received your HYMN consultation request",
           greeting: `Hi ${result.fullName},`,
-          body: `Thank you for sharing what you are working toward. The HYMN team has received your consultation request and will contact you shortly at ${result.phone}.`,
+          body: `Thank you for sharing what you are working toward. The HYMN team has received your consultation request and will contact you shortly at ${result.phone}.${result.pricing ? ` A&R sessions cost ${AR_RATE_LABEL}. Payment has not been collected; HYMN will arrange the session and payment with you.` : ''}`,
           ctaLabel: "Visit HYMN",
           ctaUrl: getPublicAppUrl()
         };
@@ -96,7 +97,8 @@ export async function POST(request: Request) {
       interests: result.interests,
       preferredCallback: result.preferredCallback,
       status: result.status,
-      assigned: result.assigned
+      assigned: result.assigned,
+      pricing: result.pricing
     };
     return NextResponse.json(publicResult, { status: result.duplicate ? 200 : 201, headers });
   } catch (error) {

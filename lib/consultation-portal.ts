@@ -10,6 +10,7 @@ import { syncConsultationTask } from "./team/consultation-work";
 import { queueAppointment } from "./team/appointments";
 import { callDayLimit } from "./team/daily-call-policy";
 import { indiaWorkday } from "./team/daily-work";
+import { arConsultationQuote, AR_PRICING_VERSION, AR_RATE_LABEL } from './ar-consultation-pricing';
 
 const interestIds = CONSULTATION_INTERESTS.map(item => item.id) as [string, ...string[]];
 const consultationConsentVersion = "consultation-privacy-v2";
@@ -48,8 +49,11 @@ const submitSchema = z.object({
   }).strict(),
   funnelEvents: z.array(z.enum(funnelEventIds)).max(20),
   consent: z.literal(true),
-  marketingConsent: z.boolean()
+  marketingConsent: z.boolean(),
+  arFeeConsent: z.boolean().optional(),
+  arPricingVersion: z.literal(AR_PRICING_VERSION).optional()
 }).strict().superRefine((data, ctx) => {
+  if(data.interests.includes('ARTIST_DEVELOPMENT') && (!data.arFeeConsent || data.arPricingVersion !== AR_PRICING_VERSION)) ctx.addIssue({code:'custom',path:['arFeeConsent'],message:`Accept the current A&R consultation fee of ${AR_RATE_LABEL}.`});
   if (new Set(data.interests).size !== data.interests.length) ctx.addIssue({ code: "custom", path: ["interests"], message: "Remove duplicate service selections." });
   if (data.interests.includes("OTHER") && !data.otherRequirement) ctx.addIssue({ code: "custom", path: ["otherRequirement"], message: "Tell us what you are looking for." });
 });
@@ -59,6 +63,7 @@ export class ConsultationPortalError extends Error {
 }
 
 const cardInterest: Record<string, string> = {
+  ARTIST_DEVELOPMENT: "ARTIST_DEVELOPMENT",
   DISTRIBUTION: "DISTRIBUTION",
   BEAT_SALES: "BEAT_SALES",
   BEAT_PURCHASE: "BEAT_PURCHASE",
@@ -144,6 +149,8 @@ async function notifyMember(tx: Prisma.TransactionClient, memberId: string, titl
 
 export async function submitConsultation(userId: number, raw: unknown) {
   const data = submitSchema.parse(raw);
+  const pricing = arConsultationQuote(data.interests);
+  const feeNote = pricing ? `HYMN A&R fee accepted: ${AR_RATE_LABEL}; one-hour session ₹600. Payment has not been collected. Callback requested to arrange the session and payment.` : '';
   const mobile = contactNumberToE164(data.dialCode, data.phone);
   const callbackAt = data.callbackAt ? new Date(data.callbackAt) : null;
   if (callbackAt && (!Number.isFinite(callbackAt.getTime()) || callbackAt <= new Date() || callbackAt.getTime() > Date.now() + 14 * 86400000)) {
@@ -158,7 +165,10 @@ export async function submitConsultation(userId: number, raw: unknown) {
     await tx.$queryRaw`SELECT id FROM team_workspaces WHERE id = ${workspace.id} FOR UPDATE`;
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
     const previous = await tx.consultationRequest.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: data.idempotencyKey } }, include: { assignedMember: { include: { user: { select: { name: true } } } } } });
-    if (previous) return { request: previous, duplicate: true };
+    if (previous) {
+      const quote = await tx.consultationActivity.findFirst({where:{consultationId:previous.id,kind:'AR_FEE_QUOTE'},orderBy:{createdAt:'asc'},select:{metadata:true}});
+      return { request: previous, duplicate: true, pricing: quote?.metadata ?? null };
+    }
     const account = await tx.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, status: true, mobile: true } });
     if (!account || account.status !== "ACTIVE") throw new ConsultationPortalError("Your HYMN account is no longer active.", 403);
     const owner = await tx.teamMember.findFirst({ where: { workspaceId: workspace.id, status: "ACTIVE", role: { owner: true } }, orderBy: { joinedAt: "asc" }, select: { id: true } });
@@ -183,7 +193,7 @@ export async function submitConsultation(userId: number, raw: unknown) {
     const assignee = choice?.member || null;
     let calendarEventId: string | null = null;
     if (callbackAt && choice) {
-      const event = await tx.teamCalendarEvent.create({ data: { workspaceId: workspace.id, creatorId: owner.id, assigneeId: choice.member.id, clientId: client.id, kind: "CALL", title: `${data.fullName} ? ${data.interests.join(", ")}`, startsAt: callbackAt, endsAt: new Date(callbackAt.getTime() + 1800000), notes: "Customer-requested consultation." } });
+      const event = await tx.teamCalendarEvent.create({ data: { workspaceId: workspace.id, creatorId: owner.id, assigneeId: choice.member.id, clientId: client.id, kind: "CALL", title: `${data.fullName} ? ${data.interests.join(", ")}`, startsAt: callbackAt, endsAt: new Date(callbackAt.getTime() + 1800000), notes: feeNote || "Customer-requested consultation." } });
       calendarEventId = event.id;
       await queueAppointment(tx, event);
     }
@@ -200,7 +210,7 @@ export async function submitConsultation(userId: number, raw: unknown) {
         phoneE164: mobile,
         dialCode: data.dialCode,
         interests: data.interests,
-        otherRequirement: data.otherRequirement,
+        otherRequirement: [data.otherRequirement,feeNote].filter(Boolean).join('\n'),
         source: sourceLabel(data.source),
         campaign: data.campaign || null,
         referralUrl: data.referralUrl || null,
@@ -221,6 +231,7 @@ export async function submitConsultation(userId: number, raw: unknown) {
     });
     await syncConsultationTask(tx, request.id, owner.id);
     await tx.consultationActivity.create({ data: { consultationId: request.id, kind: "SUBMITTED", metadata: { source: request.source, campaign: request.campaign, status } } });
+    if(pricing) await tx.consultationActivity.create({data:{consultationId:request.id,kind:'AR_FEE_QUOTE',message:feeNote,metadata:{...pricing,acceptedAt:new Date().toISOString()}}});
     for (const event of request.funnelEvents) {
       await tx.consultationActivity.create({ data: { consultationId: request.id, kind: "FUNNEL_EVENT", metadata: { event } } });
     }
@@ -230,7 +241,7 @@ export async function submitConsultation(userId: number, raw: unknown) {
       const managers = await tx.teamMember.findMany({ where: { workspaceId: workspace.id, status: "ACTIVE", OR: [{ role: { owner: true } }, { role: { permissions: { has: "tasks.assign" } } }] }, select: { id: true } });
       for (const manager of managers) await notifyMember(tx, manager.id, `Unassigned consultation request: ${data.fullName}`, consultationHref);
     }
-    return { request, duplicate: false };
+    return { request, duplicate: false, pricing };
   }, { maxWait: 10000, timeout: 30000 });
 
   return {
@@ -244,7 +255,8 @@ export async function submitConsultation(userId: number, raw: unknown) {
     preferredCallback: result.request.preferredCallback?.toISOString() || null,
     status: result.request.status,
     assigned: Boolean(result.request.assignedMemberId),
-    assignedMember: result.request.assignedMember?.user.name || null
+    assignedMember: result.request.assignedMember?.user.name || null,
+    pricing: result.pricing
   };
 }
 

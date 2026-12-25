@@ -8,6 +8,7 @@ import { getReleasePortalStage } from '@/lib/release-portal';
 import { playlistCoverUrl } from '@/lib/home-playlists';
 import { artworkPreviewUrl } from '@/lib/artwork-preview';
 import styles from './studio-overview.module.css';
+import { AR_RATE_LABEL } from '@/lib/ar-consultation-pricing';
 
 const title = (release:Release) => release.releaseTitle?.trim() || release.trackName?.trim() || 'Untitled release';
 type Pick = {id:number;name:string;image:string|null;reason:string;feeMinor:number};
@@ -50,6 +51,6 @@ export function StudioDiscovery({releases}:{releases:Release[]}) {
         <Link className={styles.textLink} href={`/dashboard/playlists?releaseId=${id}`}>Explore playlist reviews<ArrowRight size={15}/></Link><p className={styles.fine}>Suggestions use release tags. Curator review doesn’t guarantee playlist placement.</p>
       </>:<div className={styles.noTrack}><Headphones size={28} strokeWidth={1}/><p>Release something that’s yours.<br/>We’ll help you find where it fits.</p><Link className={styles.textLink} href="/dashboard/playlists">Explore curators<ArrowRight size={15}/></Link></div>}
     </section>
-    <section className={styles.consultation} aria-labelledby="studio-ar-title"><div className={styles.callMark} aria-hidden="true"><MessageCircle size={27} strokeWidth={1}/><span/><span/></div><p className={styles.eyebrow}>A&R / ARTIST DEVELOPMENT</p><h2 id="studio-ar-title">A second ear.<br/>A clearer next step.</h2><p>Talk through your music with HYMN. Get perspective on your sound, release ideas and a practical plan for what comes next.</p><ul><li>Feedback on your music</li><li>Release and audience strategy</li><li>Your next steps, made clear</li></ul><Link className={styles.primary} href={arConsultationHref(selected||studioHighlight(releases)?.release)}>Request an A&R call<ArrowRight size={16}/></Link><small className={styles.fine}>Choose a callback in the consultation flow. The team confirms your session details.</small></section>
+    <section className={styles.consultation} aria-labelledby="studio-ar-title"><div className={styles.callMark} aria-hidden="true"><MessageCircle size={27} strokeWidth={1}/><span/><span/></div><p className={styles.eyebrow}>A&R / ARTIST DEVELOPMENT</p><h2 id="studio-ar-title">A second ear.<br/>A clearer next step.</h2><p>Talk through your music with HYMN. Get perspective on your sound, release ideas and a practical plan for what comes next.</p><p><strong>{AR_RATE_LABEL}</strong> · One-hour session</p><ul><li>Feedback on your music</li><li>Release and audience strategy</li><li>Your next steps, made clear</li></ul><Link className={styles.primary} href={arConsultationHref(selected||studioHighlight(releases)?.release)}>Request an A&R call<ArrowRight size={16}/></Link><small className={styles.fine}>Request a callback to arrange your session and payment with HYMN.</small></section>
   </div>;
 }
