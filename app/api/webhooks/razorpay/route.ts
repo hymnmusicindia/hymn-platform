@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { receiveRazorpayEvent, processRazorpayEvent } from "@/lib/payment-webhooks";
 import { verifyRazorpayWebhookSignature } from "@/lib/razorpay";
 import { processPlaylistReviewWebhook } from "@/lib/playlist-review-webhook";
+import { processArPaymentWebhook } from '@/lib/ar-consultation-payment';
 
 export async function POST(request: Request) {
   const rawBody = Buffer.from(await request.arrayBuffer());
@@ -14,6 +15,8 @@ export async function POST(request: Request) {
   catch { return NextResponse.json({ received: true, retryRequired: true }, { status: 500 }); }
   try { if (await processPlaylistReviewWebhook(payload)) return NextResponse.json({ received: true, product: "playlist_review" }); }
   catch { return NextResponse.json({ received: true, retryRequired: true }, { status: 500 }); }
+  try { if(await processArPaymentWebhook(payload)) return NextResponse.json({received:true,product:'ar_consultation'}); }
+  catch { return NextResponse.json({received:true,retryRequired:true},{status:500}); }
   const event = await receiveRazorpayEvent(rawBody, payload as never);
   if (event.processingState === "processed") return NextResponse.json({ received: true, duplicate: true });
   try { await processRazorpayEvent(event.id); return NextResponse.json({ received: true }); }

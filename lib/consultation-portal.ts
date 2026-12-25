@@ -25,7 +25,7 @@ const funnelEventIds = [
   "SLOT_SELECTED",
   "CONSULTATION_SUBMITTED"
 ] as const;
-const submitSchema = z.object({
+export const submitSchema = z.object({
   idempotencyKey: z.string().uuid(),
   fullName: z.string().trim().min(2).max(120),
   dialCode: z.string().regex(/^\d{1,3}$/),
@@ -51,6 +51,7 @@ const submitSchema = z.object({
   consent: z.literal(true),
   marketingConsent: z.boolean(),
   arFeeConsent: z.boolean().optional(),
+  arHours: z.number().int().min(1).max(8).optional(),
   arPricingVersion: z.literal(AR_PRICING_VERSION).optional()
 }).strict().superRefine((data, ctx) => {
   if(data.interests.includes('ARTIST_DEVELOPMENT') && (!data.arFeeConsent || data.arPricingVersion !== AR_PRICING_VERSION)) ctx.addIssue({code:'custom',path:['arFeeConsent'],message:`Accept the current A&R consultation fee of ${AR_RATE_LABEL}.`});
@@ -147,10 +148,12 @@ async function notifyMember(tx: Prisma.TransactionClient, memberId: string, titl
   }
 }
 
-export async function submitConsultation(userId: number, raw: unknown) {
+export async function submitConsultation(userId: number, raw: unknown, paidOrderId?: string) {
   const data = submitSchema.parse(raw);
-  const pricing = arConsultationQuote(data.interests);
-  const feeNote = pricing ? `HYMN A&R fee accepted: ${AR_RATE_LABEL}; one-hour session ₹600. Payment has not been collected. Callback requested to arrange the session and payment.` : '';
+  const quote = arConsultationQuote(data.interests, data.arHours);
+  const pricing = quote ? {...quote,paymentStatus:'PAID' as const} : null;
+  const feeNote = pricing ? `HYMN A&R: ${pricing.hours} hour(s), INR ${pricing.amountMinor/100} paid. First hour INR 600; subsequent hours INR 400/hour. Callback to arrange the paid session.` : '';
+  if (pricing && !paidOrderId) throw new ConsultationPortalError('Complete secure payment before requesting your A&R session.',402);
   const mobile = contactNumberToE164(data.dialCode, data.phone);
   const callbackAt = data.callbackAt ? new Date(data.callbackAt) : null;
   if (callbackAt && (!Number.isFinite(callbackAt.getTime()) || callbackAt <= new Date() || callbackAt.getTime() > Date.now() + 14 * 86400000)) {
@@ -164,6 +167,10 @@ export async function submitConsultation(userId: number, raw: unknown) {
   const result = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM team_workspaces WHERE id = ${workspace.id} FOR UPDATE`;
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+    if(pricing) {
+      const payment = await tx.arConsultationPayment.findUnique({where:{id:paidOrderId}});
+      if(!payment || payment.userId!==userId || payment.requestKey!==data.idempotencyKey || !payment.paidAt || !payment.razorpayPaymentId || payment.currency!=='INR' || payment.hours!==pricing.hours || payment.amountMinor!==pricing.amountMinor || payment.pricingVersion!==AR_PRICING_VERSION) throw new ConsultationPortalError('A verified payment matching this session is required.',402);
+    }
     const previous = await tx.consultationRequest.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: data.idempotencyKey } }, include: { assignedMember: { include: { user: { select: { name: true } } } } } });
     if (previous) {
       const quote = await tx.consultationActivity.findFirst({where:{consultationId:previous.id,kind:'AR_FEE_QUOTE'},orderBy:{createdAt:'asc'},select:{metadata:true}});
@@ -230,6 +237,7 @@ export async function submitConsultation(userId: number, raw: unknown) {
       include: { assignedMember: { include: { user: { select: { name: true } } } } }
     });
     await syncConsultationTask(tx, request.id, owner.id);
+    if(pricing) await tx.arConsultationPayment.update({where:{id:paidOrderId},data:{consultationId:request.id}});
     await tx.consultationActivity.create({ data: { consultationId: request.id, kind: "SUBMITTED", metadata: { source: request.source, campaign: request.campaign, status } } });
     if(pricing) await tx.consultationActivity.create({data:{consultationId:request.id,kind:'AR_FEE_QUOTE',message:feeNote,metadata:{...pricing,acceptedAt:new Date().toISOString()}}});
     for (const event of request.funnelEvents) {

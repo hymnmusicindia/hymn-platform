@@ -3,6 +3,30 @@ generator client {
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
+model ArConsultationPayment {
+  id String @id @default(cuid())
+  userId Int
+  requestKey String
+  hours Int
+  amountMinor Int
+  currency String @default("INR")
+  pricingVersion String
+  draft Json
+  razorpayOrderId String? @unique
+  razorpayPaymentId String? @unique
+  paidAt DateTime?
+  consultationId String? @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  consultation ConsultationRequest? @relation(fields: [consultationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([userId, requestKey])
+  @@index([paidAt, consultationId])
+  @@map("ar_consultation_payments")
+}
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
@@ -147,6 +171,7 @@ enum StudioPaymentPurpose {
 }
 
 model User {
+  arConsultationPayments ArConsultationPayment[]
   playlistReviewDrafts PlaylistReviewDraft[]
   partnershipInvitation PartnershipInvitation?
   teamMemberships TeamMember[]
@@ -4473,6 +4498,7 @@ model TeamClientWelcome {
 }
 
 model ConsultationRequest {
+  arPayment ArConsultationPayment?
   version Int @default(1)
   taskId String? @unique
   task TeamTask? @relation(fields: [taskId], references: [id], onDelete: Restrict)

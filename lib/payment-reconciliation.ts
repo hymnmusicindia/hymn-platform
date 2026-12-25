@@ -70,6 +70,7 @@ export async function reconcilePayments() {
       }
     }
   }
+  await (await import('./ar-consultation-payment')).reconcileArPayments();
   await logAuditEvent({ actorType: "cron", entityType: "payment_reconciliation", entityId: new Date().toISOString().slice(0, 10), action: "payments.reconciled", metadata: { paidOrders: paid.length, issues: issues.length, repaired: issues.filter((issue) => issue.autoRepaired).length } });
   return { checkedAt: new Date().toISOString(), issues };
 }
