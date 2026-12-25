@@ -80,3 +80,44 @@
 .paperEvidence a,.paperEvidence small{font-size:11px}
 .paper footer{padding:14px 24px;font-size:10px}
 @media(max-width:600px){.paper>header{padding:16px}.paperTitle{padding:18px 16px 14px}.paper ol{padding:16px;gap:13px}.paper li{grid-template-columns:18px minmax(0,1fr);gap:7px}.paperEvidence{margin-inline:16px}.paper footer{padding:13px 16px}}
+
+/* A consistent visual rhythm from service choice through the private workroom. */
+.journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;list-style:none;padding:18px 0;margin:0 0 20px;border-block:1px solid var(--border)}
+.journey li{display:flex;align-items:center;gap:10px;min-width:0;color:var(--text-muted)}
+.journey li>span{display:grid;place-items:center;width:29px;height:29px;flex:none;border:1px solid var(--border);border-radius:50%;font-size:10px;letter-spacing:.02em}
+.journey strong{font-size:11px;line-height:1.5;font-weight:500}
+.journey [aria-current=step]{color:var(--text)}
+.journey [aria-current=step]>span{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.journey [data-complete=true]>span{border-color:color-mix(in srgb,var(--accent) 40%,var(--border));color:var(--accent)}
+.documentRail .clauseOption strong{font-size:12px;line-height:1.5;font-weight:550;word-break:normal}
+.documentRail .clauseOption>button{gap:10px;align-items:center;min-height:58px}
+.documentRail .clauseOption>button>span:nth-child(2){min-width:0;flex:1}
+.documentRail .clauseOption b{white-space:nowrap;flex:none;font-size:11px}
+.documentRail .clauseDefinition{padding:0 12px 12px;gap:8px;font-size:10px}
+.documentRail .clauseDefinition button{width:24px;height:24px;min-width:24px;font-size:11px!important}
+.railExtras{max-height:360px;overflow:auto;padding:14px 0 0;border-bottom:0}
+.railExtras summary{font-size:12px!important;line-height:1.6;gap:12px!important;word-break:normal;overflow-wrap:normal}
+.railExtras summary>span{white-space:nowrap;flex-shrink:0;font-size:10px}
+.documentReview{padding:28px;scroll-margin-bottom:140px}
+.documentReview>label,.customCheckout>label,.workroom label{line-height:1.7}
+.root form[data-validation-attempted=true] :is(input,textarea,select):invalid:not([type=hidden]):not([id^=agreement-]),.root :is(input,textarea,select)[aria-invalid=true]:not([id^=agreement-]),.root :is(input,textarea,select)[data-validation-error=true]:not([id^=agreement-]){border-bottom:2px solid #c53d51!important;box-shadow:none!important}
+.root form[data-validation-attempted=true] label:has(>input[type=checkbox]:invalid){text-decoration:underline;text-decoration-color:#c53d51;text-underline-offset:5px}
+.root input[type=file]{white-space:normal;line-height:1.6;font-size:11px;max-width:100%}
+.root input[type=file]::file-selector-button{font:inherit;padding:8px 10px;margin-right:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg-soft);color:var(--text);cursor:pointer}
+.workroomBar{gap:18px;flex-wrap:wrap}.workroomBar>div{min-width:0}.workroomBar h2{overflow-wrap:anywhere;line-height:1.35}.workroomBar>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+.libraryRow span{min-width:0}.libraryRow strong,.storedFiles a{overflow-wrap:anywhere}.storedFiles{gap:10px;flex-wrap:wrap}
+.root .paper li p,.root .paper li h3{overflow-wrap:anywhere}
+@container agreement-studio (max-width:680px){.documentRail{position:relative;top:auto;z-index:auto;box-shadow:none;padding:12px}.documentRail .clauseOption strong{font-size:10px}.documentRail .clauseOption>button{gap:5px;min-height:72px}.documentRail .clauseDefinition{padding:0 6px 9px}.documentRail .clauseDefinition button{width:28px;height:28px;min-width:28px}.documentReview{padding:20px 16px}.railExtras{max-height:320px}}
+@media(max-width:600px){.journey{gap:8px;padding:15px 0;margin-bottom:16px}.journey li{align-items:flex-start;gap:7px;flex-direction:column}.journey li>span{width:26px;height:26px;font-size:9px}.journey strong{font-size:10px}.top>div{gap:10px}.guest{padding:13px}.customCheckout{padding:20px}.root input[type=file]::file-selector-button{padding:10px 8px}}
+
+@container agreement-studio (max-width:680px){
+ .documentRail .clauseOptions{grid-template-columns:minmax(0,1fr);gap:7px}
+ .documentRail .clauseOption{display:grid;grid-template-columns:minmax(0,1fr) 38px;align-items:center}
+ .documentRail .clauseOption>button{display:flex;flex-wrap:nowrap;min-height:52px;gap:9px;padding:10px!important}
+ .documentRail .clauseOption>button>span:nth-child(2){order:0;flex:1;flex-basis:auto}
+ .documentRail .clauseOption strong{font-size:12px;line-height:1.5;word-break:normal}
+ .documentRail .clauseOption b{font-size:11px}
+ .documentRail .clauseDefinition{padding:0 7px 0 0}
+}
+.root .paper li p{font-size:14px;line-height:1.85}
+@media(max-width:760px){.root .paper li p{font-size:17px;line-height:1.9}}

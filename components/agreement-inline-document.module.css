@@ -1,36 +1,41 @@
-.editor{min-width:0;border:1px solid var(--border);border-radius:16px;background:var(--bg-soft);overflow:hidden;color:var(--text)}
-.editorHeader{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 26px 16px;background:var(--card)}
+﻿.editor{min-width:0;border:1px solid var(--border);border-radius:18px;background:var(--bg-soft);overflow:hidden;color:var(--text)}
+.editorHeader{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 26px 20px;background:var(--card)}
 .eyebrow{font-size:10px;letter-spacing:.14em;color:var(--text-muted)}
-.editorHeader h2{font-size:23px;font-weight:600;letter-spacing:-.04em;margin:7px 0}
-.editorHeader p{font-size:12px;line-height:1.7;color:var(--text-muted);margin:0;max-width:65ch}
-.editorHeader button,.progress button{font-size:12px;white-space:nowrap;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)}
-.editorHeader button[aria-pressed=true]{border-color:var(--accent);background:var(--bg-soft)}
+.editorHeader h2{font-size:24px;font-weight:600;letter-spacing:-.04em;margin:8px 0}
+.editorHeader p{font-size:12px;line-height:1.75;color:var(--text-muted);margin:0;max-width:66ch}
 .progress{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 26px;border-block:1px solid var(--border);font-size:11px;color:var(--text-muted);background:var(--card)}
-.progress button{border:0;background:transparent;color:var(--text);padding:6px 0}
-.documentScroll{height:72svh;min-height:420px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:24px;scroll-padding-block:24px}
-.prose{font-size:13px;line-height:2.2;color:inherit;overflow-wrap:anywhere;white-space:pre-line}
-.prose .field{display:inline-flex;vertical-align:middle;flex-direction:column;gap:4px;margin:7px 4px;min-width:180px;max-width:100%;width:230px;padding:8px 10px;border:1px solid #a8b8cf;border-radius:7px;background:color-mix(in srgb,#9bbcff 9%,var(--card));line-height:1.4;white-space:normal;transition:border-color .15s,box-shadow .15s}
-.field[data-wide=true]{width:100%;margin-inline:0}
-.field[data-empty=true]{border-style:dashed;background:color-mix(in srgb,#c6a368 10%,var(--card))}
-.field>span,.selectField>span{display:flex;justify-content:space-between;gap:9px;font-size:10px;font-family:inherit;color:var(--text-muted)}
-.field small,.selectField small{font-size:8px;font-weight:500;color:var(--text-muted)}
-.field input,.field textarea{display:block!important;min-width:0;width:100%;font:inherit;font-size:13px!important;line-height:1.5;color:var(--text)!important;background:transparent!important;border:0!important;border-radius:0;padding:1px 0!important;box-shadow:none!important;outline:none;resize:vertical;margin:0!important}
-.field input::placeholder,.field textarea::placeholder{color:var(--text-muted);opacity:.8}
-.field:focus-within{border-color:var(--accent);border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent);background:var(--card)}
-.editor[data-attempted=true] .field:has(:invalid){border-color:#ba6b42}
-.unfilled{color:var(--text-muted);text-decoration:underline dotted;text-underline-offset:4px}
-.selectField{display:grid;gap:8px;margin-top:15px;padding:14px;background:var(--bg-soft);border:1px solid var(--border);border-radius:8px;font-size:12px}
-.selectField select{width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);font:inherit}
+.progress button{font:inherit;white-space:nowrap;border:0;background:transparent;color:var(--text);padding:10px 0;min-height:40px;cursor:pointer}
+.documentFrame{padding:18px;min-width:0}
+.documentScroll{height:72svh;min-height:420px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:32px;padding:4px}
+.prose{--text:#26232a;--text-muted:#63606c;--accent:#665080;--border:#cbc7d2;--card:#fff;font-size:14px;line-height:2;color:#26232a;overflow-wrap:anywhere;white-space:pre-line}
+.prose .field{position:relative;display:inline-flex;vertical-align:baseline;flex-direction:column;gap:0;width:22ch;max-width:100%;min-width:0;margin:2px 4px 5px;padding:0 3px;border:0;border-bottom:1px solid #cbc7d2;border-radius:3px 3px 0 0;background:transparent;line-height:1.5;white-space:normal;transition:background .15s,border-color .15s}
+.prose .field[data-kind=number]{width:9ch}
+.prose .field[data-kind=date]{width:16ch}
+.prose .field[data-kind=email]{width:29ch}
+.prose .field[data-wide=true]{width:100%;margin:4px 0 7px}
+.prose .field[data-empty=true]{background:#b58b3c0b;border-bottom-color:#ab853d}
+.field>span{display:flex;align-items:center;gap:5px;color:#716b77;font-size:9px;line-height:1.5;letter-spacing:0;font-weight:400;min-height:18px}
+.field>span>small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.field>span>button{width:16px;height:16px;min-width:16px;font-size:10px!important;border-color:#b4aebc!important;margin-left:auto;opacity:.8}
+.prose .field input,.prose .field textarea,.prose .field select{display:block!important;min-width:0;width:100%;font-family:inherit!important;font-size:12px!important;font-weight:400!important;line-height:1.65!important;color:#26232a!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none;margin:0!important;padding:2px 0!important;min-height:24px;resize:vertical}
+.prose .field textarea{max-height:180px}
+.prose .field input::placeholder,.prose .field textarea::placeholder{color:#827444;opacity:1}
+.prose .field:focus-within{border-bottom:2px solid #665080;background:#66508008}
+.prose .field[data-invalid=true],.editor[data-attempted=true] .field:has(:invalid){border-bottom:2px solid #b42338;background:#b4233805}
+.prose .field:has([aria-invalid=true]){border-bottom:2px solid #b42338}
+.unfilled{color:#827444;background:#b58b3c0b;text-decoration:underline dotted;text-underline-offset:4px}
+.selectField{--text:#26232a;--text-muted:#63606c;--accent:#665080;--border:#cbc7d2;--card:#fff;display:grid;gap:7px;margin-top:14px;padding:10px 0;border-bottom:1px solid #cbc7d2;color:#26232a;font-size:12px}
+.selectField>span{display:flex;align-items:center;gap:8px;font-size:10px;color:#63606c}
+.selectField>span small{font-size:9px;margin-left:auto}
+.selectField select{width:100%;font:inherit;color:inherit;border:0;border-bottom:1px solid #cbc7d2;border-radius:0;background:transparent;padding:7px 0}
+.selectField>small{font-size:10px;line-height:1.7;color:#63606c}
 .evidenceFields{margin-top:20px;padding:18px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft)}
+.evidenceFields input:not([type=checkbox]),.evidenceFields textarea,.evidenceFields select{border:0;border-bottom:1px solid var(--border);background:transparent;border-radius:0;padding:6px 0}
 .editor button:focus-visible,.selectField select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media(max-width:760px){.editorHeader{padding:16px;align-items:flex-start;gap:10px}.editorHeader h2{font-size:21px}.editorHeader p{font-size:11px}.editorHeader button{font-size:10px;white-space:normal;padding:8px;min-height:44px}.progress{padding:10px 16px;font-size:10px}.progress button{font-size:10px;min-height:44px}.documentScroll{padding:10px;height:65svh;min-height:340px}.prose .field{width:100%;margin-inline:0}.prose{font-size:12px}.evidenceFields{padding:12px}}
+@media(max-width:760px){.editorHeader{padding:20px 16px}.editorHeader h2{font-size:22px}.progress{padding:8px 16px;font-size:10px;flex-wrap:wrap;gap:0 10px}.progress button{font-size:11px;min-height:44px}.documentFrame{padding:10px}.documentScroll{height:65svh;min-height:340px;padding:0}.prose{font-size:17px;line-height:1.9}.prose .field{width:100%;margin:3px 0 7px}.prose .field[data-kind=number]{width:8ch}.prose .field[data-kind=date]{width:15ch}.prose .field[data-kind=email]{width:100%}.prose .field input,.prose .field textarea,.prose .field select{font-size:16px!important;min-height:32px}.field>span{font-size:10px;min-height:24px}.field>span>button{width:24px;height:24px;min-width:24px}.evidenceFields{padding:12px}.evidenceFields input:not([type=checkbox]),.evidenceFields textarea,.evidenceFields select{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.prose .field{transition:none}}
 
-/* Underlined spaces retain the reading flow without input boxes. */
-.prose .field{border:0;border-bottom:1px dashed #9a9fa8;border-radius:0;background:transparent!important;padding:3px 2px;margin:4px 5px;gap:1px;box-shadow:none!important;width:235px}
-.prose .field[data-wide=true]{width:100%;margin-inline:0}.prose .field[data-empty=true]{border-bottom-color:#b08b4a}.prose .field:focus-within{border-bottom:2px solid var(--accent);background:transparent!important;box-shadow:none!important}.field>span{align-items:center;gap:7px;font-size:9px;line-height:1.4}.field>span>small{margin-left:auto;font-size:8px}.field input,.field textarea,.field select{border:0!important;border-radius:0!important;outline:0;background:transparent!important;padding:2px 0!important;color:var(--text)!important;font-size:13px!important;line-height:1.6;box-shadow:none!important}.field select{max-width:100%;width:100%;min-width:0}.field textarea{min-height:40px;resize:vertical}.selectField{border:0;border-bottom:1px dashed var(--border);border-radius:0;background:transparent;padding:8px 0}.selectField>span{align-items:center}.selectField select{border:0;border-radius:0;border-bottom:1px solid var(--border);background:transparent;padding:7px 0}.selectField>small{font-size:10px;line-height:1.6;color:var(--text-muted)}
-@media(max-width:760px){.prose .field{width:100%;margin-inline:0}.field input,.field textarea,.field select{font-size:16px!important}.documentScroll{scroll-padding-bottom:35px}}
-.evidenceFields input:not([type=checkbox]),.evidenceFields textarea,.evidenceFields select{border:0;border-bottom:1px dashed var(--border);background:transparent;border-radius:0;padding:6px 0}
-@media(max-width:760px){.evidenceFields input:not([type=checkbox]),.evidenceFields textarea,.evidenceFields select{font-size:16px}}
-/* The agreement remains a light paper sheet in both application themes. */
-.prose,.selectField{--text:#26232a;--text-muted:#63606c;--accent:#665080;--border:#cbc7d2;--card:#fff;color:#26232a}
+.evidenceFields{--text:#26232a;--text-muted:#63606c;--accent:#665080;--border:#cbc7d2;--card:#fff;--bg-soft:#f7f5f9;color:#26232a}
+.evidenceFields p{font-size:14px!important;line-height:1.8!important}
+.evidenceFields input:not([type=checkbox]),.evidenceFields textarea,.evidenceFields select{font-family:inherit!important;font-size:12px!important;color:#26232a!important;line-height:1.65!important;box-shadow:none!important}
+@media(max-width:760px){.evidenceFields p{font-size:17px!important}.evidenceFields input:not([type=checkbox]),.evidenceFields textarea,.evidenceFields select{font-size:16px!important}}
