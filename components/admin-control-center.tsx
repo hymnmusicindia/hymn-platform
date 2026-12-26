@@ -1,4 +1,5 @@
 "use client";
+import { ReleaseReviewContext } from './release-review-context';
 import operationsStyles from './distribution-operations.module.css';
 
 import {displayDateTime} from "@/lib/display-date-time";
@@ -668,7 +669,7 @@ export function AdminControlCenter({
   const [activitySort, setActivitySort] = useState("newest");
   const [taskPriorityFilter, setTaskPriorityFilter] = useState("all");
   const [taskTypeFilter, setTaskTypeFilter] = useState("all");
-  const [reviewTab, setReviewTab] = useState<"overview" | "metadata" | "tracks" | "assets" | "rights" | "direnote" | "activity">("overview");
+  const [reviewTab, setReviewTab] = useState<"overview" | "changes" | "metadata" | "tracks" | "assets" | "rights" | "direnote" | "activity">("overview");
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [catalogTab, setCatalogTab] = useState<"overview" | "tracks" | "distribution" | "identifiers" | "stores" | "promolink" | "earnings" | "activity">(initialTab === "delivery" ? "distribution" : "overview");
   const [moduleSearch, setModuleSearch] = useState("");
@@ -1366,7 +1367,7 @@ export function AdminControlCenter({
       ) : null}
 
       {activeTab === "distribution-queue" || activeTab === "delivery-failed" ? (
-        <div className={operationsStyles.workbench}>
+        <div className={operationsStyles.workbench} data-review-workbench>
           <aside className={operationsStyles.queuePane}><SurfaceSection title={activeTab === "delivery-failed" ? "Delivery Failed" : "QC queue"} description={activeTab === "delivery-failed" ? "Review the failure before returning a release to QC." : "Review submissions and release readiness."}>
             <div className="grid gap-4">
               <div className="grid gap-3 rounded-2xl border p-3" style={{ borderColor: "var(--border)", background: "var(--bg-soft)" }}>
@@ -1385,7 +1386,8 @@ export function AdminControlCenter({
             {selectedRelease ? (
               <div className={operationsStyles.reviewContent}>
                 <div className="flex flex-wrap items-start justify-between gap-4"><div><h3 className="text-2xl font-semibold" style={{ color: "var(--text)" }}>{selectedRelease.releaseTitle || selectedRelease.trackName}</h3><div className="mt-2 flex flex-wrap items-center gap-2"><p className="text-sm" style={{ color: "var(--text-muted)" }}>{selectedRelease.releaseType.toUpperCase()} · {selectedRelease.tracks?.length ?? 0} track{selectedRelease.tracks?.length === 1 ? "" : "s"} · {selectedRelease.artistName}</p><AccountStatusBadge status={users.find((user) => user.id === selectedRelease.userId)?.status} /></div><p className="mt-2 text-xs" style={{ color: "var(--text-soft)" }}>Submitted {selectedRelease.submittedAt ? new Date(selectedRelease.submittedAt).toLocaleString("en-IN") : "—"} · Release {selectedRelease.releaseDate || "—"} · {selectedRelease.ownerEmail || "Account email unavailable"}</p></div><StatusPill label={adminReleaseStatusLabel(selectedRelease.status, selectedRelease.direNoteStatus, selectedRelease.metadata)} active /></div>
-                <nav className={operationsStyles.reviewTabs} aria-label="Release review sections">{(["overview", "metadata", "tracks", "assets", "rights", "direnote", "activity"] as const).map((tab) => <button key={tab} type="button" onClick={() => setReviewTab(tab)} aria-pressed={reviewTab === tab} className={reviewTab === tab ? "btn-primary pressable shrink-0 px-3 py-2 text-xs capitalize" : "pressable shrink-0 rounded-full px-3 py-2 text-xs font-semibold capitalize"} style={reviewTab === tab ? undefined : { color: "var(--text-muted)" }}>{({overview:"Summary",metadata:"Metadata",tracks:"Tracks",assets:"Media",rights:"Rights & agreements",direnote:"Delivery checks",activity:"History"})[tab]}</button>)}</nav>
+                <nav className={operationsStyles.reviewTabs} aria-label="Release review sections">{(["overview", "changes", "metadata", "tracks", "assets", "rights", "direnote", "activity"] as const).map((tab) => <button key={tab} type="button" onClick={() => setReviewTab(tab)} aria-pressed={reviewTab === tab} className={reviewTab === tab ? "btn-primary pressable shrink-0 px-3 py-2 text-xs capitalize" : "pressable shrink-0 rounded-full px-3 py-2 text-xs font-semibold capitalize"} style={reviewTab === tab ? undefined : { color: "var(--text-muted)" }}>{({overview:"Summary",changes:"Changes",metadata:"Metadata",tracks:"Tracks",assets:"Media",rights:"Rights & agreements",direnote:"Delivery checks",activity:"History"})[tab]}</button>)}</nav>
+                {(['changes','activity'].includes(reviewTab)||reviewTab==='overview'&&(selectedRelease.metadata?.correctionReview as {status?:string}|undefined)?.status==='pending')&&<ReleaseReviewContext key={`context:${selectedRelease.id}:${reviewTab==='activity'?'history':'changes'}`} release={selectedRelease} history={reviewTab==='activity'}/>}
                 {renderReleaseActions(selectedRelease)}
                 {(selectedRelease.metadata?.correctionReview as {status?:string}|undefined)?.status === "pending" ? <ReleaseCorrectionNotice release={selectedRelease} review={() => { setReviewTab("rights"); requestAnimationFrame(() => { const panel = document.getElementById("release-rights-evidence"); panel?.focus({ preventScroll:true }); panel?.scrollIntoView({ behavior:"smooth", block:"start" }); }); }}/> : null}
                 {reviewTab === "overview" ? <div className="grid gap-5 rounded-[1.4rem] border p-5 sm:grid-cols-[9rem,1fr] sm:items-start" style={{ borderColor: "var(--border)", background: "var(--bg-soft)" }}>

@@ -1,4 +1,5 @@
 "use client";
+import {reviewFieldLabel} from '@/lib/release-review-comparison';
 import styles from './distribution-operations.module.css';
 
 
@@ -39,8 +40,9 @@ export function DistributionReleaseActions({ release, readiness, readinessError,
       <p>{readinessError || (current ? current.ready ? 'Delivery readiness passed. Manual approval and partner acceptance remain separate steps.' : 'Delivery is blocked. Review the checks below.' : 'Checking delivery readiness…')}</p>
       <button type="button" className="btn-outline justify-self-start" disabled={busy} onClick={onRefreshReadiness}>Recheck readiness</button>
       {current && <details open={!current.ready}><summary className="cursor-pointer">Delivery checks{current.issues.length ? ` (${current.issues.length} blockers)` : ''}</summary>
-        <ul className="mt-2 grid gap-2">{current.checklist?.map(item => <li key={item.label}>{item.ready ? 'Ready' : 'Needs fix'}: {item.label}</li>)}</ul>
-        {current.issues.map((issue, index) => <p key={`${issue.field}-${index}`} className="mt-2" style={{ color: 'var(--danger)' }}>{issue.field}: {issue.message}{issue.fixSuggestion ? ` ${issue.fixSuggestion}` : ''}</p>)}
+        <ul className="mt-2 grid gap-2">{current.checklist?.filter(item=>!item.ready).map(item => <li key={item.label}>{item.ready ? 'Ready' : 'Needs fix'}: {item.label}</li>)}</ul>
+        {!!current.checklist?.some(item=>item.ready)&&<details><summary>{current.checklist.filter(item=>item.ready).length} checks passed</summary><ul className="mt-2 grid gap-2">{current.checklist.filter(item=>item.ready).map(item=><li key={item.label}>Ready: {item.label}</li>)}</ul></details>}
+        {current.issues.map((issue, index) => <p key={`${issue.field}-${index}`} className="mt-2" style={{ color: 'var(--danger)' }}>{reviewFieldLabel(issue.field)}: {issue.message}{issue.fixSuggestion ? ` ${issue.fixSuggestion}` : ''}</p>)}
         {current.warnings.map((issue, index) => <p key={`warning-${index}`} className="mt-2">Warning: {issue.message}</p>)}
       </details>}
     </div>}

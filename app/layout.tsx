@@ -55,6 +55,7 @@ import "./styles/theme-accessibility.css";
 import "./styles/premium-foundation.css";
 import { SmartHelpLayer } from "@/components/smart-help-layer";
 import "./styles/sidebar-disclosure.css";
+import "./styles/operations-workspaces.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getPublicAppUrl()),

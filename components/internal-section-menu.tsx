@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import styles from "./internal-navigation.module.css";
 
@@ -9,7 +9,6 @@ export function InternalSectionMenu({ sections, active }: {
   active: string;
 }) {
   const id = useId();
-  const pointer = useRef<{ x: number; y: number } | null>(null);
   const current = sections.find(section => section.selected)?.label ?? null;
   const [expanded, setExpanded] = useState<{ active: string; label: string | null }>({ active, label: current });
   if (expanded.active !== active) setExpanded({ active, label: current });
@@ -18,13 +17,7 @@ export function InternalSectionMenu({ sections, active }: {
   return <div className={styles.groups}>{sections.map((section, index) => {
     const panelId = `${id}-${index}`;
     const visible = open === section.label;
-    return <section key={section.label} className={styles.group}
-      onPointerMove={event => {
-        if (event.pointerType !== "mouse") return;
-        const moved = !pointer.current || pointer.current.x !== event.clientX || pointer.current.y !== event.clientY;
-        pointer.current = { x: event.clientX, y: event.clientY };
-        if (moved && open !== section.label) reveal(section.label);
-      }}>
+    return <section key={section.label} className={styles.group}>
       <button type="button" className={styles.heading} {...section.attribute}
         aria-expanded={visible} aria-controls={panelId} aria-current={section.selected ? "page" : undefined}
         title={section.label} onClick={() => reveal(visible ? null : section.label)}

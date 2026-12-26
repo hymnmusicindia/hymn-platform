@@ -34,3 +34,35 @@ Checks:
 - `node scripts/verify-admin-release-feed.cjs`
 - `node scripts/verify-correction-resubmission.cjs`
 - `node --import tsx scripts/verify-review-proof-access.ts`
+
+
+### Reviewer comparison and history
+
+The QC summary opens a before/after comparison for pending correction responses.
+The **Changes** tab is available for other releases; **History** expands saved
+status decisions and delivery versions. Reviewers can select an earlier submission,
+read correction notes and load earlier decisions in batches of 50.
+
+`GET /api/admin/releases/:id/review-context` requires an existing release read,
+review or distribution submission permission. It compares the stored redacted
+submission package with a locally constructed current package. It does not send
+anything to the distributor, sign media grants or change release status. The
+initial baseline is the latest attempt started before corrections were received;
+explicit baseline selection is restricted to this release's attempts.
+
+Credentials and temporary URL parameters are excluded. HYMN media is compared by
+file reference; track comparisons follow submission order. A missing snapshot is
+labelled unavailable, never reconstructed. A comparison is evidence for manual
+review, not proof that the changed package was delivered or that QC passed.
+Raw submission diagnostics and reconciliation tools remain in Submission history.
+
+Admin and team sections now open by click or keyboard instead of pointer movement.
+The shared shell uses consistent compact spacing and responsive controls.
+
+Validation:
+
+- `node scripts/verify-release-review-context-route.cjs`
+- `node scripts/verify-release-review-context.cjs`
+- `node scripts/verify-manual-qc-actions-browser.cjs`
+- `node scripts/verify-distribution-operations-browser.cjs`
+- `node scripts/verify-sidebar-and-studio-welcome.cjs`

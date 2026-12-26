@@ -1,0 +1,35 @@
+/* Internal workspaces share a compact scale without changing artist pages. */
+html body :is([data-dashboard-surface=admin],[data-dashboard-surface=team])[data-dashboard-surface] {
+  --dash-space:16px;
+  --dash-radius:10px;
+}
+html body :is([data-dashboard-surface=admin],[data-dashboard-surface=team])[data-dashboard-surface] h2 {
+  font-size:16px!important;
+  letter-spacing:-.025em;
+}
+html body :is([data-dashboard-surface=admin],[data-dashboard-surface=team])[data-dashboard-surface] .dashboard-module-heading {
+  padding-bottom:12px!important;
+  gap:8px;
+}
+html body :is([data-dashboard-surface=admin],[data-dashboard-surface=team])[data-dashboard-surface] .dashboard-module-heading p {
+  font-size:12px;
+  line-height:1.6;
+  margin-top:5px;
+}
+html body :is([data-dashboard-surface=admin],[data-dashboard-surface=team])[data-dashboard-surface] :is(th,td) {
+  font-size:12px;
+  padding:10px 12px;
+}
+html body [data-dashboard-surface=admin][data-dashboard-surface] [data-review-workbench] :is(.btn-primary,.btn-outline,.btn-secondary) {
+  min-height:36px!important;
+  padding:8px 11px!important;
+  font-size:12px!important;
+}
+@media(max-width:640px) {
+  html body :is([data-dashboard-surface=admin],[data-dashboard-surface=team])[data-dashboard-surface] { --dash-space:14px; }
+  html body :is([data-dashboard-surface=admin],[data-dashboard-surface=team])[data-dashboard-surface] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea,.field):not([data-gallery-control]) {
+    font-size:16px!important;
+    min-height:44px!important;
+  }
+  html body [data-dashboard-surface=admin][data-dashboard-surface] [data-review-workbench] :is(.btn-primary,.btn-outline,.btn-secondary) { min-height:42px!important; }
+}

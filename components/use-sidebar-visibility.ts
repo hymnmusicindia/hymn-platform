@@ -58,14 +58,14 @@ export function useSidebarVisibility({ breakpoint = 1024, onMobileToggle }: { br
     const clear = () => { clearTimeout(enterTimer); clearTimeout(leaveTimer); enterTimer = leaveTimer = undefined; shell?.removeAttribute('data-sidebar-preview'); };
     const leave = () => {
       clearTimeout(enterTimer); enterTimer = undefined;
-      if(!leaveTimer) leaveTimer = setTimeout(clear, 260);
+      if(!leaveTimer) leaveTimer = setTimeout(clear, 650);
     };
     const reveal = (event: PointerEvent) => {
       if(event.pointerType !== "mouse" || event.buttons || hasVisibleModal()) { clear(); return; }
       const previewing = shell?.hasAttribute('data-sidebar-preview');
       if(event.clientX > (previewing ? 80 : 24)) { leave(); return; }
       clearTimeout(leaveTimer); leaveTimer = undefined;
-      if(!previewing && !enterTimer) enterTimer = setTimeout(() => { enterTimer = undefined; shell?.setAttribute('data-sidebar-preview','true'); }, 180);
+      if(!previewing && !enterTimer) enterTimer = setTimeout(() => { enterTimer = undefined; shell?.setAttribute('data-sidebar-preview','true'); }, 420);
     };
     document.addEventListener("pointermove", reveal, true); document.addEventListener("pointerleave", leave); window.addEventListener('blur', clear);
     return () => { clear(); if(rail) rail.inert = false; document.removeEventListener("pointermove", reveal, true); document.removeEventListener("pointerleave", leave); window.removeEventListener('blur', clear); };
