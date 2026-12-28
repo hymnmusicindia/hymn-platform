@@ -9,7 +9,7 @@ export function sectionItems<T>(items: readonly T[], sectionFor: (item: T) => st
 }
 
 const adminSections: Record<string, string[]> = {
-  Overview: ["overview", "notifications", "analytics"],
+  Overview: ["attention", "overview", "notifications", "analytics"],
   Distribution: ["manual-catalogue", "releases", "content-id-requests", "delivery", "updates", "distribution-services", "fraud", "contracts", "managed-services"],
   Finance: ["revenue", "royalties", "earnings-entry", "reconciliation", "kyc"],
   "Customers & growth": ["users", "artists", "client-cards-admin", "contributors-admin", "referrals-admin", "growth", "promotions", "campaign-redemptions", "playlist-reviews", "timed-playlists", "newsletter", "leads-admin"],
@@ -20,7 +20,7 @@ export const adminSectionFor = (key: string) => Object.entries(adminSections).fi
 export const adminModuleKey = (key?: string) => ({ "distribution-queue": "releases", "delivery-failed": "releases", payments: "revenue", producers: "operations" } as Record<string, string>)[key || ""] || key;
 
 const teamSections: Record<string, string[]> = {
-  "My day": ["work-station", "work", "tasks", "customer-calls"],
+  "My day": ["my-day", "work-station", "work", "tasks", "customer-calls"],
   Customers: ["contacts"],
   "Team queue": ["team-queue"],
   Schedule: ["calendar", "availability"],

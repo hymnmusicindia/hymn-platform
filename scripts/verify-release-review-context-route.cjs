@@ -1,4 +1,4 @@
-﻿const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises'),{build}=require('esbuild');
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises'),{build}=require('esbuild');
 (async()=>{
  const out=path.resolve('.cache/review-context-route');await fs.mkdir(out,{recursive:true});
  const mocks={
@@ -9,7 +9,7 @@
  '@/lib/release-artist-verification':`export const releaseArtistProfiles=async()=>[];`,
  '@/lib/direnote':`export const buildDireNotePayload=()=>{if(globalThis.fixture.broken)throw Error('Unavailable');return globalThis.fixture.current};export const redactDireNoteDiagnostic=v=>v;`
  };
- await build({entryPoints:['app/api/admin/releases/[id]/review-context/route.ts'],bundle:true,platform:'node',format:'cjs',external:['next/server'],outfile:path.join(out,'route.cjs'),plugins:[{name:'fixtures',setup(b){b.onResolve({filter:/^@\/lib\//},a=>mocks[a.path]?{path:a.path,namespace:'mock'}:null);b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:mocks[a.path],loader:'ts'}));}}]});
+ await build({entryPoints:['app/api/admin/releases/[id]/review-context/route.ts'],bundle:true,platform:'node',format:'cjs',external:['next/server'],outfile:path.join(out,'route.cjs'),plugins:[{name:'fixtures',setup(b){b.onResolve({filter:/^server-only$/},()=>({path:'server-only',namespace:'mock'}));b.onLoad({filter:/^server-only$/,namespace:'mock'},()=>({contents:'',loader:'js'}));b.onResolve({filter:/^@\/lib\//},a=>mocks[a.path]?{path:a.path,namespace:'mock'}:null);b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:mocks[a.path],loader:'ts'}));}}]});
  const {GET}=require(path.join(out,'route.cjs'));global.fixture={access:null,queries:[],release:{id:7,userId:2,recordVersion:4,metadata:{correctionReview:{receivedAt:'2026-12-25T12:00:00Z',status:'pending'}}},attempts:[{id:9,startedAt:new Date('2026-12-26'),payloadRedacted:{albumname:'Newest'},corrections:null},{id:8,startedAt:new Date('2026-12-20'),payloadRedacted:{pin:'redacted',albumname:'Before'},corrections:null}],timeline:[],current:{pin:'secret',albumname:'After'}};
  const request=async(q='',id='7')=>GET(new Request('https://fixture.invalid/api/admin/releases/'+id+'/review-context'+q),{params:Promise.resolve({id})});
  assert.equal((await request()).status,403);assert.equal(fixture.queries.length,0);

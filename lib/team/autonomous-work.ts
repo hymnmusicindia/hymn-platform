@@ -30,7 +30,7 @@ export async function syncSourceWork(tx:Prisma.TransactionClient,a:Actor,now=new
       else if(p.verified&&['CONSENTED','LEGITIMATE_INTEREST'].includes(p.contactEligibility)&&Boolean(p.email||/^\+?[1-9]\d{7,14}$/.test(p.phone.replace(/[\s().-]/g,''))))status='COMPLETED';
     } else {
       const application=(kind==='producer'?producers:engineers).find(p=>p.id===Number(id));
-      if(!application)status='CANCELLED';else if(application.status!=='PENDING')status='COMPLETED';
+      status='CANCELLED'; // Manual creator approval was retired; enrollment is self-service.
     }
     if(status){
       await tx.teamTask.update({where:{id:task.id},data:{status,completedAt:status==='COMPLETED'?now:null,evidence:'Automatically reconciled with the saved source decision.',version:{increment:1}}});
@@ -68,13 +68,6 @@ export async function syncSourceWork(tx:Prisma.TransactionClient,a:Actor,now=new
     include:{prospect:true},orderBy:{registeredAt:'asc'},take:10,
   });
   for(const lead of leads)sources.push({key:`${prefix}lead:${lead.prospectId}`,title:`Check saved contact: ${lead.prospect.name}`,description:`Open Contacts & research and check this saved contact's details, public source and eligibility. Record evidence and useful notes. Do not mark a conversation or consent that did not happen.\nContact reference: ${lead.prospectId}\n/team?module=crm`,permission:'crm.prospects.create',preferred:lead.researcherEmployeeId,clientId:lead.prospect.clientId});
-  const primary=await tx.teamWorkspace.findFirst({orderBy:{createdAt:'asc'},select:{id:true}});
-  if(primary?.id===a.workspaceId)for(const kind of ['producer','engineer'] as const) {
-    const ids=existing.filter(t=>t.status!=='COMPLETED'&&t.eventKey?.startsWith(`${prefix}${kind}:`)).map(t=>Number(t.eventKey!.split(':')[2]));
-    const where={status:'PENDING' as const,id:{notIn:ids}};
-    const records=kind==='producer'?await tx.producerApplication.findMany({where,select:{id:true,userId:true},orderBy:{createdAt:'asc'},take:5}):await tx.engineerApplication.findMany({where,select:{id:true,userId:true},orderBy:{createdAt:'asc'},take:5});
-    for(const record of records)sources.push({key:`${prefix}${kind}:${record.id}`,title:`Review ${kind} application #${record.id}`,description:'Check the application and work samples in Creator approvals, then record your decision there.\n/team?module=creator-applications',permission:kind==='producer'?'operations.producers.approve':'operations.engineers.approve',userId:record.userId});
-  }
   // Alternate lanes by the last assignment, so a large research backlog cannot starve approvals.
   const last=await tx.teamTask.findFirst({where:{workspaceId:a.workspaceId,eventKey:{startsWith:prefix}},orderBy:{createdAt:'desc'},select:{eventKey:true}});
   if(last?.eventKey?.startsWith(`${prefix}lead:`))sources.sort((x,y)=>Number(x.key.includes(':lead:'))-Number(y.key.includes(':lead:')));

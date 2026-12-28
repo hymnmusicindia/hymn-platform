@@ -2,6 +2,7 @@ import type { AdminPermissionKey } from "@/lib/access";
 import { adminSectionFor } from "@/lib/navigation-sections";
 type Item={key:string;label:string;description:string;group:string;href?:string};
 export const adminWorkspaceNavigation:Item[]=[
+        {key:"attention",label:"Needs attention",description:"Time-sensitive work, owners and next actions",group:"Command Center",href:"/admin/attention"},
         { key: "overview", label: "Operations Dashboard", description: "Queues requiring attention", group: "Command Center" },
         { key: "notifications", label: "Notifications", description: "Operations feed", group: "Command Center" },
         { key: "analytics", label: "Operational Reporting", description: "Persisted platform activity", group: "Command Center" },
@@ -37,6 +38,7 @@ export const adminWorkspaceNavigation:Item[]=[
         {key:"contributors-admin",label:"Contributor identities",description:"Canonical creator records",group:"Platform",href:"/admin/contributors"},
         {key:"campaign-redemptions",label:"Promotion redemptions",description:"Recorded discounts and campaign use",group:"Growth / Content",href:"/admin/promotions"},
         {key:"leads-admin",label:"Enquiries",description:"Customer and partnership enquiries",group:"Growth / Content",href:"/admin/leads"},
+        {key:"incidents",label:"Incidents",description:"Related failures, ownership and root-cause follow-up",group:"Platform",href:"/admin/incidents"},
         {key:"audit-admin",label:"Audit log",description:"Recorded platform actions",group:"Platform",href:"/admin/audit-logs"},
         {key:"email-admin",label:"Email delivery",description:"Transactional delivery and failures",group:"Platform",href:"/admin/email-logs"},
         {key:"webhooks-admin",label:"Webhook events",description:"Provider event handling",group:"Platform",href:"/admin/webhook-events"},
@@ -52,8 +54,8 @@ const required:Record<string,AdminPermissionKey[]>={
   "distribution-services":["releases.read"],
   releases:["releases.read","releases.review","distribution.retry"],"content-id-requests":["releases.review"],"distribution-queue":["releases.review"],"delivery-failed":["distribution.retry"],delivery:["releases.read"],updates:["updates.review","takedowns.review"],takedowns:["takedowns.review"],fraud:["fraud.read"],
   payments:["payouts.review","royalties.reconcile"],revenue:["payouts.review","royalties.reconcile"],royalties:["payouts.review"],"earnings-entry":["royalties.import"],reconciliation:["royalties.reconcile"],kyc:["kyc.review"],
-  settings:["system.manage"],integrations:["system.manage"],health:["system.manage"],content:["system.manage"],newsletter:["system.manage"],
+  incidents:["system.manage"],settings:["system.manage"],integrations:["system.manage"],health:["system.manage"],content:["system.manage"],newsletter:["system.manage"],
   "managed-services":["services.manage"],"playlist-reviews":["services.manage"],operations:["services.manage","users.read"],reviews:["services.manage"],support:["services.manage"],promotions:["system.manage"],"timed-playlists":["services.manage"],contracts:["services.manage"],growth:["audit.read"],"referrals-admin":["fraud.read","wallets.adjust"]
 };
-export function adminModuleAllowed(key:string,permissions:readonly string[]){return key === "overview" ? permissions.length > 0 : Boolean(required[key]?.some(permission=>permissions.includes(permission)));}
+export function adminModuleAllowed(key:string,permissions:readonly string[]){return ["overview","attention"].includes(key) ? permissions.length > 0 : Boolean(required[key]?.some(permission=>permissions.includes(permission)));}
 export function adminNavigation(permissions:readonly string[]){return adminWorkspaceNavigation.filter(item=>item.key !== "producers" && adminModuleAllowed(item.key,permissions));}

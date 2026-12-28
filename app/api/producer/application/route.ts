@@ -11,33 +11,8 @@ export async function GET() {
   return NextResponse.json({ application });
 }
 
-export async function POST(request: Request) {
-  const result = await requireUser();
-  if ("error" in result) return result.error;
-
-  try {
-    if (result.user.role === "producer") {
-      return NextResponse.json({ error: "You already have producer access." }, { status: 400 });
-    }
-
-    const existing = await findLatestProducerApplicationByUser(result.user.id);
-    if (existing?.status === "pending") {
-      return NextResponse.json({ error: "An application is already pending review." }, { status: 400 });
-    }
-
-    const payload = producerApplicationSchema.parse(await request.json());
-    const application = await createProducerApplication({
-      userId: result.user.id,
-      name: result.user.name,
-      email: result.user.email,
-      ...payload
-    });
-
-    return NextResponse.json({ application }, { status: 201 });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not create producer application.";
-    return NextResponse.json({ error: message }, { status: 400 });
-  }
+export async function POST() {
+ const result=await requireUser();
+ if('error'in result)return result.error;
+ return NextResponse.json({error:'Producer enrollment is self-service. Complete your storefront to start uploading beats.',href:'/producer-onboarding'},{status:410});
 }
-
-

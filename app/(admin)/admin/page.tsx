@@ -86,6 +86,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const canReadSystem=permissions.includes("system.manage");
 
   const resolvedSearchParams = await searchParams;
+  if(permissions.length&&!Object.keys(resolvedSearchParams||{}).length)redirect("/admin/attention");
   const unavailableAdminSections: string[] = [];
   const loadSection = async <T,>(section: string, read: () => Promise<T>, fallback: T) => {
     const result = await loadAdminSection(section, read, fallback);
@@ -106,7 +107,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     loadSection("Notifications", () => canReadSystem ? listLatestNotifications(50) : Promise.resolve([]), []),
     loadSection("Support tickets", () => canReadServices ? listAllSupportTickets() : Promise.resolve([]), []),
     loadSection("Subscription revenue", () => readSubscriptionRevenue(), []),
-    loadSection("Engineer applications", () => canReadServices ? prisma.engineerApplication.count({ where: { status: "PENDING" } }) : Promise.resolve(0), 0)
+    loadSection("Engineer applications", () => canReadServices ? Promise.resolve(0) : Promise.resolve(0), 0)
   ]);
   const revenueEntries = permissions.some(permission => ["payouts.review", "royalties.reconcile"].includes(permission))
     ? await loadSection("Platform revenue", () => listPlatformRevenue(distributionOrders, orders, subscriptionRevenue), [])
@@ -123,7 +124,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         </section>
       ) : null}
       {canReadSystem ? <div className="mb-4 flex justify-end"><a className="btn-secondary" href="/admin/releases/manual">Manual release</a></div> : null}
-      {canReadServices && pendingEngineerApplications > 0 ? <a href="/admin/studio" className="mb-4 flex items-center justify-between rounded-2xl border border-[var(--border-strong)] bg-[var(--card)] p-4 transition hover:border-[var(--accent)]"><span><strong className="block">Mix / Master engineer approvals</strong><small className="mt-1 block text-[var(--text-muted)]">Review profiles, work samples and pricing before publishing.</small></span><span className="rounded-full px-3 py-1 text-sm font-semibold" style={{ background: "#f4d493", color: "#241b0c", border: "1px solid #f9dfac" }}>{pendingEngineerApplications} pending</span></a> : null}
+
       <AdminControlCenter
         currentAdmin={currentAdmin}
         adminAccess={adminAccess ?? { role: "admin", permissions: [] }}

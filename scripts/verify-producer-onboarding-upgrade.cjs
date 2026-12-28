@@ -13,7 +13,7 @@ async function main(){
   const page=await browser.newPage({viewport:{width,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));let uploads=0;
   await page.route('http://producer.test/**',async route=>{
    const url=new URL(route.request().url());
-   if(url.pathname==='/api/producer/profile')return route.fulfill({json:{profile:{displayName:'Midnight Audio',avatarUrl:'/a.png',coverPhotoUrl:'/c.png',status:'pending_review',active:true}}});
+   if(url.pathname==='/api/producer/profile')return route.fulfill({json:{profile:{displayName:'Midnight Audio',avatarUrl:'/a.png',coverPhotoUrl:'/c.png',status:'active',active:true}}});
    if(url.pathname==='/api/producer/beats'){uploads++;const payload=route.request().postData()||'';assert(payload.includes('specialTerms'));assert(payload.includes('30000'));assert(payload.includes('authorizationConfirmed'));return route.fulfill({json:{beat:{id:uploads,title:'After Hours',bpm:140,genre:'Trap',status:'PENDING_REVIEW'}}});}
    if(url.pathname.endsWith('.png'))return route.fulfill({contentType:'image/png',body:fs.readFileSync('public/assets/hymn-music-logo-white.png')});
    const css=fs.readFileSync('app/styles/theme-tokens.css','utf8')+'\n'+fs.readFileSync(path.join(dir,'app.css'),'utf8');
@@ -51,7 +51,7 @@ async function main(){
   assert.equal(await page.locator('[name="sampleLicenseEvidence"]').getAttribute('required'),null);
   await page.locator('[name="authorizationConfirmed"]').check();await page.locator('[name="masterContentConfirmed"]').check();await page.locator('[name="sampleRightsConfirmed"]').check();
   await page.getByRole('button',{name:'Submit for review'}).click();
-  await page.getByRole('heading',{name:'Your store is in review.'}).waitFor();
+  await page.getByRole('heading',{name:'Your store is ready.'}).waitFor();
   await page.getByRole('complementary',{name:'Your store preview'}).getByText('After Hours',{exact:true}).waitFor();
   assert.equal(uploads,1);assert.deepEqual(errors,[]);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

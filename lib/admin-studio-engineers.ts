@@ -40,8 +40,8 @@ export const studioEngineerInputSchema = z.object({
     path: ["beatCustomerPrice"],
   }),
 }).superRefine((value, context) => {
-  if (value.listing.active && !value.listing.paused && (value.verificationState !== "VERIFIED" || value.sellerState !== "ACTIVE" || value.availability !== "AVAILABLE")) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["listing", "active"], message: "A live listing requires a verified, active, and available engineer." });
+  if (value.listing.active && !value.listing.paused && (value.sellerState !== "ACTIVE" || value.availability !== "AVAILABLE")) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["listing", "active"], message: "A live listing requires an active and available engineer." });
   }
 });
 
@@ -123,7 +123,7 @@ export async function appointStudioEngineer(input: StudioEngineerInput, actorId:
     await tx.contributorParty.update({ where: { id: party.id }, data: { professionalName: input.professionalName, displayName: input.professionalName } });
     await tx.notification.upsert({
       where: { eventKey: `studio:engineer-appointed:${profile.id}` },
-      create: { userId: user.id, title: "Your Studio engineer workspace is ready", body: "HYMN operations appointed you as a Studio engineer.", href: "/studio/engineer", actionLabel: "Open workspace", eventKey: `studio:engineer-appointed:${profile.id}` },
+      create: { userId: user.id, title: "Your Studio engineer workspace is ready", body: actorId ? "Your engineer profile and service listing are ready." : "Welcome to HYMN Studio. Your engineer workspace is now open.", href: "/studio/engineer", actionLabel: "Open workspace", eventKey: `studio:engineer-appointed:${profile.id}` },
       update: {},
     });
     await tx.auditLog.create({ data: { actorId, actorType: "admin", actorRole: "services_manager", action: "STUDIO_ENGINEER_APPOINTED", entity: "engineer_profile", entityId: String(profile.id), requestId, newValue: snapshot(input) } });

@@ -35,10 +35,10 @@ export async function GET(request: NextRequest) {
   if (artistId && trackId) {
     const records = await prisma.$queryRaw<Array<{
       id: number; statementMonth: Date; salesMonth: Date | null; platform: string; territory: string | null; salesType: string | null;
-      quantity: number; currency: string; grossRevenue: string; reportedNet: string; artistEarnings: string;
+      quantity: number; currency: string; grossRevenue: string; reportedNet: string; artistEarnings: string;statementId:number;sourceLineNumber:number|null;allocatedAmount:string;heldAmount:string;commissionAmount:string;allocationRecorded:boolean;
     }>>`
       WITH artist_rows AS (
-        SELECT li.id, li.statement_month AS "statementMonth", li.sales_month AS "salesMonth", li.platform, li.territory,
+        SELECT li.id, li.statement_id AS "statementId", li.source_line_number AS "sourceLineNumber", COALESCE(SUM(a.allocated_amount),0)::text AS "allocatedAmount", COALESCE(SUM(a.held_amount),0)::text AS "heldAmount", COALESCE(SUM(a.commission_amount),0)::text AS "commissionAmount", COUNT(a.id)>0 AS "allocationRecorded", li.statement_month AS "statementMonth", li.sales_month AS "salesMonth", li.platform, li.territory,
           li.sales_type AS "salesType", li.quantity, COALESCE(MAX(a.currency), rs.currency) AS currency,
           li.gross_revenue::text AS "grossRevenue", li.net_revenue::text AS "reportedNet",
           CASE WHEN COUNT(a.id) > 0 THEN SUM(a.allocated_amount + a.held_amount)::text ELSE li.net_revenue::text END AS "artistEarnings"
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
           AND (a.id IS NOT NULL OR (li.user_id = ${artistId} AND NOT EXISTS (SELECT 1 FROM royalty_allocations any_a WHERE any_a.royalty_line_item_id = li.id)))
         GROUP BY li.id, rs.currency
       )
-      SELECT id, "statementMonth", "salesMonth", platform, territory, "salesType", quantity, currency, "grossRevenue", "reportedNet", "artistEarnings"
+      SELECT id, "statementId", "sourceLineNumber", "allocatedAmount", "heldAmount", "commissionAmount", "allocationRecorded", "statementMonth", "salesMonth", platform, territory, "salesType", quantity, currency, "grossRevenue", "reportedNet", "artistEarnings"
       FROM artist_rows ORDER BY "statementMonth" DESC, "salesMonth" DESC NULLS LAST, id DESC
     `;
     const track = await prisma.track.findFirst({

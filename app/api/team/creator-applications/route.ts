@@ -21,8 +21,7 @@ export async function POST(request: Request) {
   if (Number(request.headers.get('content-length') || 0) > 12000) return Response.json({ error: 'Request too large.' }, { status: 413 });
   try {
     const raw = await request.text(); if (raw.length > 12000) return Response.json({ error: 'Request too large.' }, { status: 413 });
-    const result = await decideCreatorApplication(await teamActor(new URL(request.url).searchParams.get('workspace') || undefined), JSON.parse(raw), apiRequestId(request));
-    after(async () => { const e = result.email; const message = { title: e.title, greeting: `Hi ${e.name},`, body: e.body, ctaLabel: 'Open HYMN', ctaUrl: `${getPublicAppUrl()}${e.href}` }; await sendTransactionalEmail({ to: e.to, userId: e.userId, subject: e.title, template: 'creator_application_review', eventKey: e.eventKey, html: emailLayout(message), text: emailText(message) }); });
-    return Response.json({ status: result.status, profileId: result.profileId, message: `Application ${result.status.toLowerCase()}. The applicant will receive the review notes.` }, { headers });
+    await decideCreatorApplication(await teamActor(new URL(request.url).searchParams.get('workspace') || undefined), JSON.parse(raw), apiRequestId(request));
+    return Response.json({error:'Manual approval is no longer required.'},{status:410,headers});
   } catch (e) { return failure(e); }
 }

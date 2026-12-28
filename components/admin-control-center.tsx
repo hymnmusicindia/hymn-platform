@@ -1,4 +1,6 @@
 "use client";
+import {OperationsPerformance} from "./operations-performance";
+import {ReviewSnippets} from "./review-snippets";
 import { ReleaseReviewContext } from './release-review-context';
 import operationsStyles from './distribution-operations.module.css';
 
@@ -1666,7 +1668,7 @@ export function AdminControlCenter({
             {key:"status",label:"Storefront",render:producer=><StatusPill label={producer.profile?.status||"Not set up"}/>},
             {key:"sales",label:"Gross sales",value:producer=>producer.grossRevenue||0,render:producer=>formatMoney(producer.grossRevenue)},
             {key:"earnings",label:"Producer earnings",value:producer=>producer.producerEarnings||0,render:producer=>formatMoney(producer.producerEarnings)},
-            {key:"open",label:"Inspect",render:producer=><div className="record-actions"><button className="btn-outline" onClick={()=>setSelectedProducerId(producer.id)}>Storefront details</button>{producer.status === "pending_review" && hasPermission("users.manage") && <button className="btn-primary" disabled={isPending} onClick={()=>approveProducerStore(producer.id)}>Approve store</button>}<a className="btn-outline" href={`/admin?tab=users&userId=${producer.id}`}>User workspace</a></div>}
+            {key:"open",label:"Inspect",render:producer=><div className="record-actions"><button className="btn-outline" onClick={()=>setSelectedProducerId(producer.id)}>Storefront details</button><a className="btn-outline" href={`/admin?tab=users&userId=${producer.id}`}>User workspace</a></div>}
           ]}/>
 
 
@@ -1676,20 +1678,7 @@ export function AdminControlCenter({
           </div></AdminCenteredDialog>}
         </SurfaceSection>},
  {key:'orders',label:'Beat orders',count:orders.length,content:<SurfaceSection title="Beat-store orders" description="Buyer, licence, payment, and fulfilment records from live checkout data."><div className="grid gap-3">{orders.filter((order) => searchMatch(order.id, order.buyerName, order.buyerEmail, order.paymentStatus, ...order.items.map((item) => item.beatTitle))).map((order) => <article key={order.id} className="surface-list-item p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">Order #{order.id}</p><p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>{order.buyerName || order.buyerEmail || `Customer #${order.userId}`} · {new Date(order.createdAt).toLocaleString("en-IN")}</p></div><StatusPill label={order.paymentStatus} active={order.paymentStatus === "paid"} /></div><div className="mt-3 space-y-2">{order.items.map((item) => <div key={`${order.id}-${item.beatId}-${item.licenseType}`} className="flex justify-between gap-3 text-sm"><span>{item.beatTitle || `Beat #${item.beatId}`} · {item.licenseType.replace(/_/g, " ")}</span><strong>{formatMoney(item.price)}</strong></div>)}</div><div className="mt-3 flex justify-between border-t pt-3 text-sm" style={{ borderColor: "var(--border)" }}><span style={{ color: "var(--text-muted)" }}>{order.razorpayPaymentId ? "Payment verified" : "Awaiting payment verification"}</span><strong>{formatMoney(order.amount)}</strong></div></article>)}{orders.length === 0 ? <EmptyState copy="No Beat Store orders yet." /> : null}</div></SurfaceSection>},
- {key:'applications',label:'Applications',count:applications.filter(application=>application.status==='pending').length,content:<SurfaceSection title="Producer applications" description="Approve or reject producer onboarding.">
-            <div className="grid gap-4">
-              {applications.filter((application) => searchMatch(application.artistName, application.email, application.genreFocus, application.status)).map((application) => (
-                <article key={application.id} className="surface-list-item p-4">
-                  <p className="font-semibold" style={{ color: "var(--text)" }}>{application.artistName}</p>
-                  <p className="mt-2 text-sm" style={{ color: "var(--text-soft)" }}>{application.email} / {application.genreFocus}</p>
-                  <p className="mt-3 text-sm" style={{ color: "var(--text-muted)" }}>{application.message}</p>
-                  {application.status === "pending" ? <div className="mt-4 grid gap-2"><button type="button" onClick={() => reviewApplication(application.id, "approved")} className="btn-primary pressable">Approve</button><button type="button" onClick={() => reviewApplication(application.id, "rejected")} className="btn-outline pressable">Reject</button></div> : <div className="mt-4"><StatusPill label={application.status} /></div>}
-                </article>
-              ))}
-              {applications.length === 0 ? <EmptyState copy="No producer applications yet." /> : null}
-            </div>
-          </SurfaceSection>},
- {key:'studio',label:'Studio',content:<SurfaceSection title="Studio operations" description="Manage projects, engineer applications, delivery, disputes and payments in the dedicated Studio workspace."><div className="grid gap-4 sm:grid-cols-2"><a className="surface-list-item p-5" href="/admin/studio"><strong>Open Studio workspace</strong><p className="mt-2 text-sm text-[var(--text-muted)]">Projects, engineer roster, applications, trust and performance.</p></a><a className="surface-list-item p-5" href="/studio"><strong>View customer Studio</strong><p className="mt-2 text-sm text-[var(--text-muted)]">Inspect public services and the engineer discovery experience.</p></a></div></SurfaceSection>},
+ {key:'studio',label:'Studio',content:<SurfaceSection title="Studio operations" description="Manage projects, engineer profiles, delivery, disputes and payments in the dedicated Studio workspace."><div className="grid gap-4 sm:grid-cols-2"><a className="surface-list-item p-5" href="/admin/studio"><strong>Open Studio workspace</strong><p className="mt-2 text-sm text-[var(--text-muted)]">Projects, engineer roster, services, trust and performance.</p></a><a className="surface-list-item p-5" href="/studio"><strong>View customer Studio</strong><p className="mt-2 text-sm text-[var(--text-muted)]">Inspect public services and the engineer discovery experience.</p></a></div></SurfaceSection>},
  {key:'partnerships',label:'Partnerships',count:initialLeads.length,content:<SurfaceSection title="Partnership leads" description="Inbound business development and partnership requests.">
             <div className="grid gap-4">
               {initialLeads.filter((lead) => searchMatch(lead.name, lead.email, lead.collaborationType)).map((lead) => (
@@ -1705,6 +1694,7 @@ export function AdminControlCenter({
  ]}/></div>:null}
       {activeTab === "reviews" ? <AdminReviewManager /> : null}
       {activeTab === "team" ? <AdminTeamAccessManager users={users} canManage={hasPermission("system.manage") && isAdminAuthority(adminAccess.role)} /> : null}
+      {activeTab === "analytics" ? <OperationsPerformance/> : null}
       {activeTab === "analytics" ? <SurfaceSection title="Operational reporting" description="Current stored records. Counts describe this catalogue snapshot; revenue is paid order value across the loaded history.">
         <div className="grid gap-4 sm:grid-cols-3"><StatCard label="Catalogue records" value={releases.length}/><StatCard label="Open support" value={openSupportTickets}/><StatCard label="Gross collected" value={formatMoney(revenueSummary.receipts)}/><StatCard label="HYMN earned" value={formatMoney(revenueSummary.hymn)}/></div>
         <div className="workspace-module-layout mt-5"><OverviewPanel title="Release workflow"><OverviewPipeline stages={Array.from(new Set(releases.map(row=>row.status))).map(status=>({label:status.replaceAll("_"," "),count:releases.filter(row=>row.status===status).length,color:status==="live"?"#8ac5ac":"#a6b9ed",onClick:()=>selectAdminTab("releases")}))}/></OverviewPanel><OverviewPanel title="Support workload"><OverviewPipeline stages={Array.from(new Set(supportTickets.map(row=>row.status))).map(status=>({label:status.replaceAll("_"," "),count:supportTickets.filter(row=>row.status===status).length,color:status==="resolved"?"#8ac5ac":"#e0b781",onClick:()=>selectAdminTab("support")}))}/></OverviewPanel></div>
@@ -1795,6 +1785,7 @@ export function AdminControlCenter({
               <button type="button" onClick={() => setReviewAction(null)} className="btn-outline pressable px-3 py-2">Close</button>
             </div>
             <div className="mt-6 grid gap-5">
+              <ReviewSnippets notes={reviewReason} onInsert={text=>setReviewReason(value=>value?`${value}\n\n${text}`:text)} disabled={isPending}/>
               <label className="grid gap-2 text-sm" style={{ color: "var(--text-muted)" }}>Main reason<textarea className="field min-h-28" required value={reviewReason} onChange={(event) => setReviewReason(event.target.value)} placeholder="Explain the reason for rejection or requested correction." /></label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-2 text-sm" style={{ color: "var(--text-muted)" }}>Issue type<select className="field" value={reviewIssueType} onChange={(event) => { setReviewIssueType(event.target.value); if (event.target.value !== "metadata") setReviewFields({}); }}><option value="">Select issue type</option>{REVIEW_ISSUE_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
