@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { summarizeRevenue, monthlyRevenue, distributionFunding, revenueFunding, type RevenueEntry } from "../lib/revenue-report";
+import { summarizeRevenue, monthlyRevenue, distributionFunding, revenueFunding, customerRevenueSummary, revenuePaymentLabel, type RevenueEntry } from "../lib/revenue-report";
 import { adminNavigation } from "../lib/admin-workspace-navigation";
 import { consistentWorkspaceNavigation } from "../lib/workspace-navigation";
 const base = { date: "2026-10-11T20:00:00Z", currency: "INR", customer: "Test", reference: "test", evidence: "gateway" as const };
@@ -33,10 +33,29 @@ const mixed: RevenueEntry[] = [{...rows[0],funding:"subscription"}, {...rows[1],
 assert.equal(summarizeRevenue(mixed.filter(row => revenueFunding(row) === "hybrid")).receipts,49,"Hybrid cash totals exclude redeemed credits");
 assert.equal(summarizeRevenue(mixed.filter(row => revenueFunding(row) === "credits")).receipts,0,"Credits do not create cash revenue");
 const nav=adminNavigation(["payouts.review","system.manage"]);
-assert(nav.some(row=>row.key==="revenue"&&row.group==="Command Center"&&row.label==="HYMN Revenue"));
+assert(nav.some(row=>row.key==="revenue"&&row.group==="Finance"&&row.label==="HYMN Revenue"));
 assert(!nav.some(row=>row.key==="payments"||row.key==="health"),"Merged destinations must not duplicate menu entries");
 assert(!adminNavigation(["users.read"]).some(row=>row.key==="revenue"));
 const creator=consistentWorkspaceNavigation([{key:"settings",label:"Settings",group:"Account"},{key:"profile",label:"Artist Profiles",group:"Account",href:"/dashboard?tab=settings"}]);
 assert(!creator.some(row=>row.group==="Account"),"Account and profile actions live in the profile menu, not the workspace rail");
 assert(!creator.some(row=>row.key==="faq"||row.key==="contact"),"Support entry consolidates help destinations");
 console.log("PASS revenue units, platform share, pending allocation, currency isolation, India months and consolidated navigation");
+
+const customerRows: RevenueEntry[] = [
+  {...rows[0],userId:7,receipt:699}, {...rows[1],userId:7,receipt:99},
+  {...rows[1],userId:7,receipt:0,funding:"subscription",evidence:"ledger"},
+  {...rows[1],userId:7,receipt:0,funding:"credits",evidence:"ledger",creditsUsed:99},
+  {...rows[6],userId:7,receipt:0}, {...rows[8],userId:7,receipt:12},
+  {...rows[0],userId:8,receipt:5000,customer:base.customer}
+];
+const customer = customerRevenueSummary(customerRows,7);
+assert.equal(customer.currencies.find(row=>row.currency==="INR")?.amount,798);
+assert.equal(customer.currencies.find(row=>row.currency==="USD")?.amount,12);
+assert.equal(customer.paymentCount,3);
+assert.equal(customerRevenueSummary(customerRows,99).paymentCount,0);
+assert.equal(revenuePaymentLabel(customerRows[2]),"Plan covered");
+assert.equal(revenuePaymentLabel(customerRows[3]),"Credits used");
+assert.equal(revenuePaymentLabel(customerRows[4]),"Commission");
+assert.equal(revenuePaymentLabel(customerRows[0]),"Manually confirmed");
+assert.equal(revenuePaymentLabel({...rows[1],receipt:-10}),"Adjustment");
+console.log("PASS customer totals use stable IDs, isolate currencies and exclude non-cash entries from payment counts.");

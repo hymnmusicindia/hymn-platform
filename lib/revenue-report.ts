@@ -5,7 +5,28 @@ export type RevenueEntry = {
   id: string; channel: RevenueChannel; date: string; receipt: number; hymn: number | null;
   currency: string; reference: string; customer: string; evidence: "gateway" | "merchant_confirmation" | "ledger";
   funding?: RevenueFunding; creditsUsed?: number;
+  userId?: number; customerName?: string; customerEmail?: string; customerAvatar?: string | null;
+  service?: string; sourceHref?: string;
 };
+
+export function revenuePaymentLabel(row: RevenueEntry) {
+  if (row.receipt < 0) return "Adjustment";
+  if (row.receipt > 0) return row.evidence === "merchant_confirmation" ? "Manually confirmed" : "Paid";
+  const funding = revenueFunding(row);
+  return funding === "subscription" ? "Plan covered" : funding === "credits" ? "Credits used" : funding === "free" ? "No charge" : "Commission";
+}
+
+/** Uses stable account IDs, never email/name guesses; independent of visible period filters. */
+export function customerRevenueSummary(entries: RevenueEntry[], userId: number) {
+  const rows = entries.filter(row => row.userId === userId);
+  const currencies = [...new Set(rows.map(row => row.currency))].map(currency => {
+    const items = rows.filter(row => row.currency === currency);
+    return { currency, amount: items.reduce((sum, row) => sum + row.receipt, 0), manual: items.filter(row => row.evidence === "merchant_confirmation").reduce((sum, row) => sum + row.receipt, 0) };
+  });
+  const payments = rows.filter(row => row.receipt > 0).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+  return { currencies, paymentCount: payments.length, firstPayment: payments[0]?.date ?? null, lastPayment: payments.at(-1)?.date ?? null,
+    services: revenueChannels.map(channel => ({ channel, amount: rows.filter(row => row.channel === channel && row.currency === "INR").reduce((sum, row) => sum + row.receipt, 0) })).filter(row => row.amount !== 0) };
+}
 export function revenueFunding(row: RevenueEntry): RevenueFunding {
   return row.funding ?? (row.evidence === "ledger" ? "ledger" : row.channel === "Subscriptions" ? "subscription" : "payment");
 }
