@@ -1,3 +1,4 @@
+import { assertWalletCurrency } from "./wallet-currency";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { refreshReferralCommission } from "@/lib/referral-commissions";
@@ -12,6 +13,7 @@ async function reviewTask(tx: Tx, orderId: number, publicId: string, reason: str
 }
 
 async function walletChange(tx: Tx, input: { userId: number; orderId: number; available: Prisma.Decimal; pending: Prisma.Decimal; lifetime: Prisma.Decimal; type: string; key: string; amount: Prisma.Decimal }) {
+  await assertWalletCurrency(tx, input.userId);
   await tx.$queryRaw`SELECT id FROM artist_payout_balances WHERE user_id=${input.userId} FOR UPDATE`;
   if (await tx.walletTransaction.findUnique({ where: { idempotencyKey: input.key } })) return;
   const balance = await tx.artistPayoutBalance.upsert({ where: { userId: input.userId }, create: { userId: input.userId, availableBalance: input.available, pendingBalance: input.pending, lifetimeEarnings: input.lifetime }, update: { availableBalance: { increment: input.available }, pendingBalance: { increment: input.pending }, lifetimeEarnings: { increment: input.lifetime }, lastUpdatedAt: new Date() } });

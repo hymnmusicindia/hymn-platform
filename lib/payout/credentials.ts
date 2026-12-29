@@ -1,3 +1,4 @@
+import { assertWalletCurrency } from "../wallet-currency";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
@@ -79,8 +80,17 @@ export async function releaseVerifiedPayoutEarnings(userId: number, transaction?
       await tx.$queryRaw`SELECT id FROM split_earning_line_items WHERE id = ${candidate.id} FOR UPDATE`;
       const earning = await tx.splitEarningLineItem.findUniqueOrThrow({ where: { id: candidate.id } });
       if (earning.status !== "pending_payout_details") continue;
-      const balance = await tx.artistPayoutBalance.upsert({ where: { userId }, create: { userId, availableBalance: earning.netShareAmount, lifetimeEarnings: earning.netShareAmount }, update: { availableBalance: { increment: earning.netShareAmount }, lifetimeEarnings: { increment: earning.netShareAmount }, lastUpdatedAt: new Date() } });
-      await tx.walletTransaction.create({ data: { userId, type: "earning_credit", amount: earning.netShareAmount, direction: "credit", idempotencyKey: `split-earning:${earning.id}:credit`, referenceType: "split_earning", referenceId: String(earning.id), balanceAfter: balance.availableBalance, availabilityStatus: "available", auditMetadata: { releasedAmount: earning.netShareAmount.toString(), reason: "payout_profile_verified" }, note: "Held split earnings released after manual payout-profile verification." } });
+      await assertWalletCurrency(tx, userId, earning.currency);
+      const allocations = await tx.royaltyAllocation.findMany({ where: { royaltyLineItemId: earning.royaltyLineItemId, userId, currency: earning.currency } });
+      const booked = allocations.find(row => row.grossAmount.equals(earning.grossShareAmount) && row.heldAmount.gte(earning.netShareAmount));
+      if (allocations.length && !booked) throw new Error('Held earning and royalty allocation need reconciliation before release.');
+      if (booked) {
+        const currentBalance = await tx.artistPayoutBalance.findUniqueOrThrow({ where: { userId } });
+        if (currentBalance.pendingBalance.lt(earning.netShareAmount)) throw new Error('Held wallet balance needs reconciliation before release.');
+        await tx.royaltyAllocation.update({ where: { id: booked.id }, data: { heldAmount: { decrement: earning.netShareAmount }, allocatedAmount: { increment: earning.netShareAmount } } });
+      }
+      const balance = await tx.artistPayoutBalance.upsert({ where: { userId }, create: { userId, currency: earning.currency, availableBalance: earning.netShareAmount, lifetimeEarnings: earning.netShareAmount }, update: { availableBalance: { increment: earning.netShareAmount }, ...(booked ? { pendingBalance: { decrement: earning.netShareAmount } } : { lifetimeEarnings: { increment: earning.netShareAmount } }), lastUpdatedAt: new Date() } });
+      await tx.walletTransaction.create({ data: { userId, type: booked ? "earning_release" : "earning_credit", amount: booked ? 0 : earning.netShareAmount, currency: earning.currency, direction: booked ? "release" : "credit", idempotencyKey: `split-earning:${earning.id}:credit`, referenceType: "split_earning", referenceId: String(earning.id), balanceAfter: balance.availableBalance, availabilityStatus: "available", auditMetadata: { releasedAmount: earning.netShareAmount.toString(), reason: "payout_profile_verified" }, note: "Held split earnings released after manual payout-profile verification." } });
       await tx.splitEarningLineItem.update({ where: { id: earning.id }, data: { status: "credited" } });
     }
     return held.length;

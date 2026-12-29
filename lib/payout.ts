@@ -1,3 +1,4 @@
+import { assertWalletCurrency } from "./wallet-currency";
 import { createHash } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -226,7 +227,7 @@ export async function getPayoutSummary(userId: number): Promise<PayoutSummary> {
   const currentQuarter = getCurrentQuarter();
   const [royaltyAllocations, requests, carryForward, period, reports, credential] = await Promise.all([
     (prisma as any).royaltyAllocation.findMany({
-      where: { userId, lineItem: { OR: [{ statement: null }, { statement: { rolledBackAt: null } }] } },
+      where: { userId, currency: "INR", lineItem: { OR: [{ statement: null }, { statement: { rolledBackAt: null } }] } },
       include: { lineItem: { include: { release: true, track: true } } },
       orderBy: { createdAt: "asc" }
     }),
@@ -246,9 +247,9 @@ export async function getPayoutSummary(userId: number): Promise<PayoutSummary> {
   const paidRequests = requestHistory.filter((request: PayoutSummary["payoutHistory"][number]) => request.status === "paid");
   const income = await getIncomeSummary(userId);
   const distributionIncome = income.sources.find(source => source.key === "artist_royalty")!;
-  const availableBalance = distributionIncome.available;
-  const pendingBalance = distributionIncome.held;
-  const totalEarnings = distributionIncome.earned;
+  const availableBalance = distributionIncome.currency === "INR" ? distributionIncome.available : 0;
+  const pendingBalance = distributionIncome.currency === "INR" ? distributionIncome.held : 0;
+  const totalEarnings = distributionIncome.currency === "INR" ? distributionIncome.earned : 0;
   const paidTillDate = paidRequests.filter((request: PayoutSummary["payoutHistory"][number]) => requests.find((row:any) => row.id === request.id)?.sourceType === "artist_royalty").reduce((sum:number,request:PayoutSummary["payoutHistory"][number])=>sum+request.netPayout,0);
   const currentKey = monthKey(new Date());
   const currentMonthRows = royaltyAllocations.filter((item: any) => monthKey(item.lineItem.statementMonth) === currentKey);
@@ -436,6 +437,7 @@ export async function createAdminEarningsEntry(input: AdminEarningsEntryInput) {
 
     const splitResult = await allocateSplitInTransaction(tx, lineItem.id);
     if (!splitResult.applied) {
+      await assertWalletCurrency(tx, userId);
       const allocation = await tx.royaltyAllocation.create({ data: { royaltyLineItemId: lineItem.id, userId, grossAmount: royaltyBase, commissionAmount: commission.commissionAmount, allocatedAmount: artistNetPayable, heldAmount: 0, currency: "INR", idempotencyKey: `manual-earnings:${lineItem.id}:allocation:${userId}` } });
       const balance = await tx.artistPayoutBalance.upsert({
         where: { userId },
@@ -517,6 +519,9 @@ export async function createPayoutRequest(userId: number, input: {
   const netAmount = money(amount - serviceFee);
 
   const request = await (prisma as any).$transaction(async (tx: any) => {
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+    const currentCredential = await tx.payoutCredential.findUnique({ where: { userId } });
+    if (!currentCredential || currentCredential.status !== 'verified' || currentCredential.updatedAt.getTime() !== credential.updatedAt.getTime()) throw new Error('Payout details changed or require verification. Refresh before requesting a withdrawal.');
     const active = await tx.payoutRequest.findFirst({ where: { userId, status: { in: ["REQUESTED", "UNDER_REVIEW", "APPROVED", "PROCESSING"] } } });
     if (active) throw new Error("You already have a payout request in progress.");
     await tx.$queryRaw`SELECT id FROM artist_payout_balances WHERE user_id = ${userId} FOR UPDATE`;
@@ -558,7 +563,7 @@ export async function createPayoutRequest(userId: number, input: {
       }
     });
     await tx.walletTransaction.create({ data: { userId, type: "payout_reservation", amount: 0, direction: "hold", idempotencyKey: `payout:${created.id}:reservation`, referenceType: "payout_request", referenceId: String(created.id), balanceAfter: balance.availableBalance, availabilityStatus: "held", auditMetadata: { reservedAmount: String(amount), pendingBalance: balance.pendingBalance.toString() }, note: "Funds reserved for payout request." } });
-    await tx.payoutRequestEvent.create({ data: { payoutRequestId: created.id, actorType: "user", actorId: userId, previousStatus: null, newStatus: "requested", note: input.userNote?.trim() || "Payout requested.", metadata: { sourceType:source, minimumInr:sourceMinimum, requestedAmountInr: String(amount), requestedAmountUsd: requestedAmountUsd?.toString() ?? null, serviceFee: String(serviceFee), netAmount: String(netAmount) } } });
+    await tx.payoutRequestEvent.create({ data: { payoutRequestId: created.id, actorType: "user", actorId: userId, previousStatus: null, newStatus: "requested", note: input.userNote?.trim() || "Payout requested.", metadata: { credentialId: currentCredential.id, credentialUpdatedAt: currentCredential.updatedAt.toISOString(), sourceType:source, minimumInr:sourceMinimum, requestedAmountInr: String(amount), requestedAmountUsd: requestedAmountUsd?.toString() ?? null, serviceFee: String(serviceFee), netAmount: String(netAmount) } } });
     return created;
   });
 
@@ -628,6 +633,14 @@ export async function updatePayoutRequestStatus(input: { requestId: number; stat
   }
 
   const updated = await (prisma as any).$transaction(async (tx: any) => {
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${existing.userId} FOR UPDATE`;
+    if (['approved', 'processing', 'paid'].includes(nextStatus)) {
+      const profile = await tx.payoutCredential.findUnique({ where: { userId: existing.userId } });
+      if (!profile || profile.status !== 'verified') throw new Error('A currently verified payout profile is required before releasing funds.');
+      const event = await tx.payoutRequestEvent.findFirst({ where: { payoutRequestId: existing.id, newStatus: 'requested' }, orderBy: { id: 'asc' } });
+      const snapshot = event?.metadata as { credentialUpdatedAt?: string } | undefined;
+      if (snapshot?.credentialUpdatedAt && snapshot.credentialUpdatedAt !== profile.updatedAt.toISOString()) throw new Error('Payout details changed after this request. Cancel and create a new request for the verified beneficiary.');
+    }
     await tx.$queryRaw`SELECT id FROM artist_payout_balances WHERE user_id = ${existing.userId} FOR UPDATE`;
     if (["approved", "processing", "paid"].includes(nextStatus)) {
       await assertStudioPayoutClear(tx, existing.userId);

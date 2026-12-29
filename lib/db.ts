@@ -1,3 +1,4 @@
+import { assertWalletCurrency } from "./wallet-currency";
 import { BEAT_BULK_PRODUCT, fundedBeatCartQuote, bulkBeatCreditLimit, allocateBulkBeatCashMinor } from '@/lib/commerce-offers';
 import { subscriptionArtistCapacity } from '@/lib/subscription-artist-slots';
 import {exclusiveBeatEligible,exclusiveBeatRestriction} from "./beat-rights-policy";
@@ -1967,8 +1968,8 @@ export async function completeCheckoutOrder(razorpayOrderId: string, paymentId: 
           const producerEarningAmount = allocated ? new Prisma.Decimal(allocated.sellerMinor).div(100) : netSaleAmount.sub(netSaleAmount.mul(PRODUCER_COMMISSION_CONFIG.hymnCommissionPercent).div(100).toDecimalPlaces(2));
           const hymnCommissionAmount = netSaleAmount.sub(producerEarningAmount);
           if (hymnCommissionAmount.lt(0)) throw Error('The order cannot fund its producer payout.');
-          const latest = await tx.walletTransaction.findFirst({ where: { userId: item.beat.userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
-          const balanceAfter = new Prisma.Decimal(latest?.balanceAfter ?? 0).add(producerEarningAmount);
+          const walletBalance = await assertWalletCurrency(tx, item.beat.userId);
+          const balanceAfter = new Prisma.Decimal(walletBalance?.availableBalance ?? 0).add(producerEarningAmount);
           const sale = await tx.beatSale.create({ data: { beatId: item.beatId, producerUserId: item.beat.userId, producerPartyId: item.beat.producerPartyId, buyerUserId: order.userId, orderId: order.id, paymentId, grossAmount, discountAmount, netSaleAmount, hymnCommissionAmount, producerEarningAmount, producerRateApplied: PRODUCER_COMMISSION_CONFIG.producerSharePercent / 100, platformRateApplied: PRODUCER_COMMISSION_CONFIG.hymnCommissionPercent / 100, licenseType: normalizedLicenseType, status: "paid" } });
           await tx.walletTransaction.create({ data: { userId: item.beat.userId, type: "beat_sale_credit", amount: producerEarningAmount, referenceType: "beat_sale", referenceId: String(sale.id), idempotencyKey: `beat-sale:${sale.id}:producer-credit`, direction: "credit", balanceAfter, note: `${item.beat.title} sale producer share.` } });
           await tx.artistPayoutBalance.upsert({ where: { userId: item.beat.userId }, create: { userId: item.beat.userId, availableBalance: producerEarningAmount, lifetimeEarnings: producerEarningAmount }, update: { availableBalance: { increment: producerEarningAmount }, lifetimeEarnings: { increment: producerEarningAmount } } });

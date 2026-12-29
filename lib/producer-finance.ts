@@ -1,8 +1,10 @@
+import { assertWalletCurrency } from "./wallet-currency";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/db";
 export { PRODUCER_COMMISSION_CONFIG } from "@/lib/finance-config";
 import { PRODUCER_COMMISSION_CONFIG } from "@/lib/finance-config";
+import { getIncomeSummary } from "./income-summary";
 
 function currencyAmount(value: number) {
   return Math.round(value * 100) / 100;
@@ -29,8 +31,8 @@ export async function creditVerifiedBeatSale(input: {
     });
     if (existing) return { sale: existing, credited: false };
 
-    const latest = await tx.walletTransaction.findFirst({ where: { userId: beat.userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
-    const balanceAfter = new Prisma.Decimal(latest?.balanceAfter ?? 0).add(producerEarningAmount);
+    const walletBalance = await assertWalletCurrency(tx, beat.userId);
+    const balanceAfter = new Prisma.Decimal(walletBalance?.availableBalance ?? 0).add(producerEarningAmount);
     const sale = await tx.beatSale.create({
       data: {
         beatId: beat.id,
@@ -91,11 +93,12 @@ export async function getProducerFinanceSummary(userId: number) {
     prisma.producerProfile.findUnique({ where: { userId } }),
     prisma.beatSale.findMany({ where: { producerUserId: userId }, include: { beat: { select: { title: true } } }, orderBy: { createdAt: "desc" } }),
     prisma.walletTransaction.findMany({ where: { userId, referenceType: { in: ["beat_sale", "route_earning", "route_transfer"] } }, orderBy: { createdAt: "desc" } }),
-    prisma.artistPayoutBalance.findUnique({ where: { userId } }),
+    getIncomeSummary(userId),
     prisma.payoutRequest.findMany({ where: { userId, sourceType: { in: ["producer_beat_sales", "mixed"] } }, orderBy: { requestedAt: "desc" } }),
     prisma.contributorParty.findUnique({ where: { claimedByUserId: userId }, include: { contributions: { include: { track: { include: { release: { select: { id: true, title: true, artistName: true, status: true, releaseDate: true } } } } }, orderBy: [{ createdAt: "desc" }] } } })
   ]);
   const paidSales = sales.filter((sale) => sale.status === "paid");
+  const beatIncome = payoutBalance.sources.find(source => source.key === "producer_beat_sales")!;
   return {
     profile,
     sales,
@@ -107,9 +110,9 @@ export async function getProducerFinanceSummary(userId: number) {
     grossRevenue: paidSales.reduce((sum, sale) => sum + Number(sale.grossAmount), 0),
     hymnCommission: paidSales.reduce((sum, sale) => sum + Number(sale.hymnCommissionAmount), 0),
     producerEarnings: paidSales.reduce((sum, sale) => sum + Number(sale.producerEarningAmount), 0),
-    availableBalance: Number(payoutBalance?.availableBalance ?? 0),
-    pendingPayout: Number(payoutBalance?.pendingBalance ?? 0),
-    lifetimePaid: Number(payoutBalance?.lifetimePaid ?? 0)
+    availableBalance: beatIncome.available,
+    pendingPayout: beatIncome.held,
+    lifetimePaid: beatIncome.paid
   };
 }
 // vercel trigger 7

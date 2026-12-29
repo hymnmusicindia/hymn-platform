@@ -1,3 +1,4 @@
+import { assertWalletCurrency } from "./wallet-currency";
 import { studioBulkQuote } from '@/lib/commerce-offers';
 import { accrueReferralCommission } from "@/lib/referral-commissions";
 import { Prisma, StudioOrderStatus } from "@prisma/client";
@@ -345,6 +346,7 @@ export async function approveStudioDelivery(input: { orderPublicId: string; cust
     const commission = gross.sub(net);
     if (commission.lt(0)) throw Error('Captured payment cannot fund the engineer payout.');
     await tx.studioEarning.create({ data: { orderId: order.id, engineerPartyId: order.engineerPartyId, grossAmount: gross, commissionAmount: commission, netAmount: net, idempotencyKey: `studio-order:${order.id}:earning` } });
+    await assertWalletCurrency(tx, engineerUserId);
     const balance = await tx.artistPayoutBalance.upsert({ where: { userId: engineerUserId }, create: { userId: engineerUserId, availableBalance: net, lifetimeEarnings: net }, update: { availableBalance: { increment: net }, lifetimeEarnings: { increment: net }, lastUpdatedAt: new Date() } });
     await tx.walletTransaction.create({ data: { userId: engineerUserId, type: "studio_service_credit", amount: net, direction: "credit", referenceType: "studio_order", referenceId: String(order.id), idempotencyKey: `studio-order:${order.id}:wallet`, balanceAfter: balance.availableBalance, note: `${order.projectTitle} Studio service engineer share.` } });
     const now = new Date();

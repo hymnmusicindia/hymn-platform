@@ -227,8 +227,9 @@ async function main() {
   assert.equal(await prisma.acquisitionProgramAudit.count({ where: { workspaceId: workspace.id, action: "programme.settings_changed" } }), 1);
   assert.equal((await prisma.referralCommission.findUniqueOrThrow({ where: { id: customerReward.id } })).rateBps, 200);
   assert.equal((await prisma.acquisitionCommission.findFirstOrThrow({ where: { leadId: lead.id, attributionRole: "RESEARCHER", entryType: "EARNED" } })).rateBps, 200, "Rate changes preserve historical employee calculations.");
+  await prisma.producerProfile.create({ data: { userId: researcherUser.id, slug: `money-acquisition-${researcherUser.id}`, displayName: "Fixture producer", bio: "Financial audit fixture", specialty: "Beats", status: "active" } });
   const upload = await prisma.upload.create({ data: { userId: researcherUser.id, kind: "AUDIO", storageKey: `fixture-net-${suffix}/audio`, fileName: "beat.mp3", mimeType: "audio/mpeg", sizeBytes: 1 } });
-  const beat = await prisma.beat.create({ data: { userId: researcherUser.id, title: "Net policy beat", bpm: 100, genre: "fixture", mood: "fixture", keySignature: "C", priceCents: 10000, status: "PUBLISHED", audioUploadId: upload.id } });
+  const beat = await prisma.beat.create({ data: { userId: researcherUser.id, title: "Net policy beat", bpm: 100, genre: "fixture", mood: "fixture", keySignature: "C", priceCents: 10000, status: "PUBLISHED", sampleDeclaration: "NO_UNCONTROLLED_SAMPLES", audioUploadId: upload.id } });
   const beatOrder = await createOrder({ userId: ordinaryCustomer.id, productId: "beatstore", originalPrice: 100, finalAmount: 100, razorpayOrderId: `order_net_beat_${suffix}`, amount: 100, paymentStatus: "created", items: [{ beatId: beat.id, licenseType: "general", price: 100 }] });
   await completeCheckoutOrder(`order_net_beat_${suffix}`, `pay_net_beat_${suffix}`);
   const beatSale = await prisma.beatSale.findFirstOrThrow({ where: { orderId: beatOrder!.id } });

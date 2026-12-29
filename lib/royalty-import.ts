@@ -1,3 +1,4 @@
+import { assertWalletCurrency } from "./wallet-currency";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { calculateRoyaltyCommission, royaltyCommissionPercentFromReleaseMetadata } from "@/lib/royalty-commission";
@@ -19,8 +20,8 @@ async function allocateLine(tx: Prisma.TransactionClient, input: { lineId: numbe
   const net = decimal(input.row.netRevenue);
   const release = input.row.releaseId ? await tx.release.findUnique({ where: { id: input.row.releaseId }, select: { metadata: true } }) : null;
   const commissionPercent = royaltyCommissionPercentFromReleaseMetadata(release?.metadata);
-  const split = net.isNegative() ? null : await tx.splitRecord.findFirst({ where: { releaseId: input.row.releaseId, trackId: input.row.trackId ?? null, status: { in: ["active", "pending_acceptance", "locked"] }, OR: [{ effectiveFromYear: null }, { effectiveFromYear: { lt: input.row.statementMonth.getUTCFullYear() } }, { effectiveFromYear: input.row.statementMonth.getUTCFullYear(), effectiveFromMonth: { lte: input.row.statementMonth.getUTCMonth() + 1 } }] }, include: { recipients: true }, orderBy: { createdAt: "desc" } });
-  const recipients = split?.recipients.filter(row => row.payoutEligible && !["declined", "revoked"].includes(row.inviteStatus)) ?? [];
+  const split = await tx.splitRecord.findFirst({ where: { releaseId: input.row.releaseId, AND: [{ OR: [{ trackId: input.row.trackId ?? null }, { trackId: null }] }], status: { in: ["active", "locked"] }, OR: [{ effectiveFromYear: null }, { effectiveFromYear: { lt: input.row.statementMonth.getUTCFullYear() } }, { effectiveFromYear: input.row.statementMonth.getUTCFullYear(), effectiveFromMonth: { lte: input.row.statementMonth.getUTCMonth() + 1 } }] }, include: { recipients: true }, orderBy: [{ trackId: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }] });
+  const recipients = split?.recipients.filter(row => row.payoutEligible && row.inviteStatus === "accepted") ?? [];
   if (split) {
     const total = recipients.reduce((sum, row) => sum.add(row.sharePercent), new Prisma.Decimal(0));
     if (!total.equals(100)) throw new Error(`Split record ${split.id} must total exactly 100%.`);
@@ -33,6 +34,7 @@ async function allocateLine(tx: Prisma.TransactionClient, input: { lineId: numbe
     const { commissionAmount, artistAmount } = calculateRoyaltyCommission(amount, commissionPercent);
     const userId = target.recipientUserId ?? input.row.userId;
     const held = Boolean(split && (target.inviteStatus !== "accepted" || !target.recipientUserId));
+    await assertWalletCurrency(tx, userId, input.currency);
     const existingBalance = await tx.artistPayoutBalance.findUnique({ where: { userId }, select: { currency: true } });
     if (existingBalance && existingBalance.currency !== input.currency) throw new Error(`Royalty currency ${input.currency} does not match the recipient balance currency ${existingBalance.currency}. Reconcile currency before importing.`);
     const allocation = await tx.royaltyAllocation.create({ data: { royaltyLineItemId: input.lineId, userId, grossAmount: amount, commissionAmount, allocatedAmount: held ? 0 : artistAmount, heldAmount: held ? artistAmount : 0, currency: input.currency, idempotencyKey: `${input.sourceKey}:allocation:${target.id}` } });

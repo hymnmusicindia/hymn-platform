@@ -48,8 +48,9 @@ async function main() {
     await qualifyRecurringReferral(payment.id); await qualifyRecurringReferral(payment.id);
     assert.equal((await prisma.referralCommission.findFirstOrThrow({ where: { paymentId: id } })).netMinor, 5592, "Renewals and the purchased plan snapshot are honoured.");
   }
+  await prisma.producerProfile.create({ data: { userId: seller.id, slug: `money-lifetime-${seller.id}`, displayName: "Fixture producer", bio: "Financial audit fixture", specialty: "Beats", status: "active" } });
   const upload = await prisma.upload.create({ data: { userId: seller.id, kind: "AUDIO", storageKey: "commission/audio", fileName: "beat.mp3", mimeType: "audio/mpeg", sizeBytes: 1 } });
-  const beat = await prisma.beat.create({ data: { userId: seller.id, title: "Cash Beat", bpm: 100, genre: "test", mood: "test", keySignature: "C", priceCents: 10000, status: "PUBLISHED", audioUploadId: upload.id } });
+  const beat = await prisma.beat.create({ data: { userId: seller.id, title: "Cash Beat", bpm: 100, genre: "test", mood: "test", keySignature: "C", priceCents: 10000, status: "PUBLISHED", sampleDeclaration: "NO_UNCONTROLLED_SAMPLES", audioUploadId: upload.id } });
   const beatOrder = await createOrder({ userId: buyer.id, productId: "beatstore", originalPrice: 100, finalAmount: 100, razorpayOrderId: "order_cash_beat", amount: 100, paymentStatus: "created", items: [{ beatId: beat.id, licenseType: "general", price: 100 }] });
   await completeCheckoutOrder("order_cash_beat", "pay_cash_beat");
   const sale = await prisma.beatSale.findFirstOrThrow({ where: { orderId: beatOrder!.id } });

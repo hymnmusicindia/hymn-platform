@@ -1,13 +1,14 @@
 export const INCOME_SOURCE_KEYS = ['artist_royalty', 'studio', 'producer_beat_sales', 'other', 'referral', 'curator'] as const;
 export type IncomeSourceKey = typeof INCOME_SOURCE_KEYS[number];
-export type IncomeSource = { key: IncomeSourceKey; label: string; earned: number; available: number; held: number; paid: number; minimum: number; currency: 'INR' | 'USD'; route: 'wallet' | 'referral' | 'curator'; requestPending?: boolean };
+export type IncomeSource = { key: IncomeSourceKey; label: string; earned: number; available: number; held: number; paid: number; minimum: number; currency: string; route: 'wallet' | 'referral' | 'curator'; requestPending?: boolean };
 export type IncomeSummary = { sources: IncomeSource[]; checkoutCredit: number; reconciliationRequired: boolean };
-export type IncomeHistoryEntry = { id: number; date: string; label: string; amount: number; status: string };
-export type IncomeHistory = { source: IncomeSourceKey; entries: IncomeHistoryEntry[]; withdrawals: IncomeHistoryEntry[]; nextCursor: number | null };
+export type IncomeHistoryEntry = { currency?: string; id: number; date: string; label: string; amount: number; status: string };
+export type IncomeHistory = { currency?: string; source: IncomeSourceKey; entries: IncomeHistoryEntry[]; withdrawals: IncomeHistoryEntry[]; nextCursor: number | null };
 export const SOURCE_COLORS: Record<IncomeSourceKey, string> = { artist_royalty: '#98baff', studio: '#a6dfc5', producer_beat_sales: '#c4b0f4', other: '#f4bf87', referral: '#ef9cac', curator: '#82d4e0' };
-export const incomeMoney = (value: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+export const incomeMoney = (value: number, currency = 'INR') => new Intl.NumberFormat('en-IN', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 export const finiteMoney = (value: number) => Number.isFinite(value) ? value : 0;
 export function incomeComposition(sources: IncomeSource[], selected: ReadonlySet<IncomeSourceKey>) {
+  sources = sources.filter(source=>source.currency === 'INR');
   const positiveTotal = sources.reduce((sum, source) => sum + Math.max(0, finiteMoney(source.earned)), 0);
   const netTotal = sources.reduce((sum, source) => sum + finiteMoney(source.earned), 0);
   let offset = 0;

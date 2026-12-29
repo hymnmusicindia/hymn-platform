@@ -1,3 +1,4 @@
+import { assertWalletCurrency } from "./wallet-currency";
 import { restoreBulkCheckoutCredits } from '@/lib/bulk-credit-refund';
 import { accrueReferralCommission, refreshReferralCommission } from "@/lib/referral-commissions";
 import { reviewSubscriptionReferralPayment } from "@/lib/referral-payment-review";
@@ -311,9 +312,9 @@ async function applyPaymentState(input: { razorpayOrderId: string; paymentId: st
       for (const sale of sales) {
         const idempotencyKey = `beat-sale:${sale.id}:reversal:${state}`;
         if (await tx.walletTransaction.findUnique({ where: { idempotencyKey } })) continue;
-        const latest = await tx.walletTransaction.findFirst({ where: { userId: sale.producerUserId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
+        const walletBalance = await assertWalletCurrency(tx, sale.producerUserId);
         const amount = new Prisma.Decimal(sale.producerEarningAmount);
-        await tx.walletTransaction.create({ data: { userId: sale.producerUserId, type: "beat_sale_reversal", amount, direction: "debit", referenceType: "beat_sale", referenceId: String(sale.id), idempotencyKey, balanceAfter: new Prisma.Decimal(latest?.balanceAfter ?? 0).sub(amount), note: `Compensating entry for ${state}.` } });
+        await tx.walletTransaction.create({ data: { userId: sale.producerUserId, type: "beat_sale_reversal", amount, direction: "debit", referenceType: "beat_sale", referenceId: String(sale.id), idempotencyKey, balanceAfter: new Prisma.Decimal(walletBalance?.availableBalance ?? 0).sub(amount), note: `Compensating entry for ${state}.` } });
         await tx.artistPayoutBalance.updateMany({ where: { userId: sale.producerUserId }, data: { availableBalance: { decrement: amount }, lifetimeEarnings: { decrement: amount } } });
         await tx.beatSale.update({ where: { id: sale.id }, data: { status: state, refundedAmount: sale.netSaleAmount } });
       }

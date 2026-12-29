@@ -10,7 +10,7 @@ async function main() {
   await build({ stdin: { contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {IncomeSources} from './components/income-sources';createRoot(document.getElementById('root')).render(<IncomeSources onDistribution={()=>document.getElementById('distribution-payouts').scrollIntoView()}/>);`, loader: 'tsx', resolveDir: process.cwd() }, bundle: true, outfile: path.join(out, 'ui.js'), jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' } });
   const keys = ['artist_royalty', 'studio', 'producer_beat_sales', 'other', 'referral', 'curator'];
   const labels = ['Distribution royalties', 'Mixing & mastering gigs', 'Beat sales', 'Other wallet income', 'Referral commissions', 'Playlist curator reviews'];
-  const fixture = () => ({ sources: keys.map((key, index) => ({ key, label: labels[index], earned: [10000, 5000, 2000, 0, 2000, 1000][index], available: [9000, 4000.25, 2000, 0, 1800, 500][index], held: index === 4 ? 200 : 0, paid: 0, minimum: index === 0 ? 105 : index > 3 ? 1500 : 3000, currency: index === 0 ? 'USD' : 'INR', route: index === 4 ? 'referral' : index === 5 ? 'curator' : 'wallet', requestPending: false })), checkoutCredit: 75.50, reconciliationRequired: false });
+  const fixture = () => ({ sources: keys.map((key, index) => ({ key, label: labels[index], earned: [10000, 5000, 2000, 0, 2000, 1000][index], available: [9000, 4000.25, 2000, 0, 1800, 500][index], held: index === 4 ? 200 : 0, paid: 0, minimum: index === 0 ? 105 : index > 3 ? 1500 : 3000, currency: 'INR', route: index === 4 ? 'referral' : index === 5 ? 'curator' : 'wallet', requestPending: false })), checkoutCredit: 75.50, reconciliationRequired: false });
   const browser = await chromium.launch();
   try {
     for (const width of [1440, 390, 320]) {
@@ -102,6 +102,12 @@ async function main() {
       await expect(details().getByRole('alert')).toContainText('History is unavailable');
       historyFail = false; await details().getByRole('button', { name: 'Retry history' }).click();
       await expect(details()).toContainText('Verified producer_beat_sales credit');
+      data = fixture(); data.sources[0].currency = 'USD';
+      await refresh(); await explore(labels[0]);
+      await expect(details()).toContainText('USD balance · excluded from INR chart');
+      await expect(details()).toContainText('$10,000.00');
+      await expect(page.getByRole('button', { name: 'Distribution royalties: 50% of total income' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Mixing & mastering gigs: 50% of total income' })).toHaveCount(1);
       data = fixture(); data.sources.forEach(row => { row.earned = 0; row.available = 0; });
       await refresh(); await expect(page.locator('svg path[role=button]')).toHaveCount(0);
       await expect(page.getByRole('group', { name: 'Income composition chart' })).toContainText('NO EARNINGS YET');

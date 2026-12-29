@@ -140,8 +140,9 @@ async function main() {
   });
   await check('cumulative full beat refunds revoke access and reverse seller credit once', async () => {
     const seller = await account(), buyer = await account(), key = randomUUID();
+    await prisma.producerProfile.create({data:{userId:seller.id,slug:`refund-${key}`,displayName:'Refund fixture',bio:'Financial fixture',specialty:'Pop',status:'active',active:true}});
     const upload = await prisma.upload.create({ data: { userId: seller.id, kind: 'AUDIO', storageKey: `fixture/${key}`, fileName: 'beat.mp3', mimeType: 'audio/mpeg', sizeBytes: 1 } });
-    const beat = await prisma.beat.create({ data: { userId: seller.id, title: 'Refund fixture', bpm: 100, genre: 'test', mood: 'test', keySignature: 'C', priceCents: 10000, generalPriceCents: 10000, status: 'PUBLISHED', audioUploadId: upload.id } });
+    const beat = await prisma.beat.create({ data: { userId: seller.id, title: 'Refund fixture', sampleDeclaration:'NO_UNCONTROLLED_SAMPLES', bpm: 100, genre: 'test', mood: 'test', keySignature: 'C', priceCents: 10000, generalPriceCents: 10000, status: 'PUBLISHED', audioUploadId: upload.id } });
     const order = await createOrder({ userId: buyer.id, productId: 'beatstore', originalPrice: 100, finalAmount: 100, amount: 100, paymentStatus: 'created', razorpayOrderId: `order_${key}`, items: [{ beatId: beat.id, licenseType: 'general', price: 100 }] });
     await completeCheckoutOrder(order!.razorpayOrderId, `pay_${key}`);
     for (let n = 0; n < 3; n++) {

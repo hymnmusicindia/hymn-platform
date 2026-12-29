@@ -1,3 +1,4 @@
+import { assertWalletCurrency } from "./wallet-currency";
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -26,6 +27,7 @@ export async function decideFinancialAdjustment(input: { id: number; decision: "
       const rejected = await tx.financialAdjustment.update({ where: { id: adjustment.id }, data: { state: "rejected", approvedBy: input.approvedBy, decisionNote: input.note.trim(), decidedAt: new Date() } });
       await tx.auditLog.create({ data: { actorId: input.approvedBy, action: "FINANCIAL_ADJUSTMENT_REJECTED", entity: "financial_adjustment", entityId: String(adjustment.id), metadata: { requester: adjustment.requestedBy, note: input.note.trim() } } }); return rejected;
     }
+    await assertWalletCurrency(tx, adjustment.userId, adjustment.currency);
     await tx.$queryRaw`SELECT id FROM artist_payout_balances WHERE user_id = ${adjustment.userId} FOR UPDATE`;
     const current = await tx.artistPayoutBalance.findUnique({ where: { userId: adjustment.userId } });
     const next = new Prisma.Decimal(current?.availableBalance ?? 0).add(adjustment.amount);

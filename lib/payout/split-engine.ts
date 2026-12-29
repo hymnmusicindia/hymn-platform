@@ -1,3 +1,4 @@
+import { assertWalletCurrency } from "../wallet-currency";
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent } from "@/lib/audit-log";
 import { Prisma } from "@prisma/client";
@@ -21,7 +22,8 @@ export function calculateSplitEarnings(royalty: any, splitRecord: any) {
   const artistPool = number(royalty.netRevenue);
   if (!Number.isFinite(artistPool) || artistPool < 0) throw new Error("Royalty amount must be a non-negative finite value.");
   const recipients = splitRecord.recipients.filter((row: any) => row.payoutEligible && row.inviteStatus === "accepted");
-  const cents = Math.round(artistPool * 100);
+  const precision = 1_000_000;
+  const cents = new Prisma.Decimal(royalty.netRevenue).mul(precision).toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP).toNumber();
   if (!Number.isSafeInteger(cents)) throw new Error("Royalty amount exceeds the supported range.");
   const parts = recipients.map((recipient: any, index: number) => {
     const numerator = BigInt(cents) * BigInt(Math.round(number(recipient.sharePercent) * 100));
@@ -30,7 +32,7 @@ export function calculateSplitEarnings(royalty: any, splitRecord: any) {
   const remaining = cents - parts.reduce((sum: number, part: any) => sum + part.cents, 0);
   const ranking = [...parts].sort((a: any, b: any) => b.remainder - a.remainder || a.index - b.index);
   for (let i = 0; i < remaining; i++) ranking[i % ranking.length].cents++;
-  return parts.map((part: any) => ({ recipient: part.recipient, sharePercent: number(part.recipient.sharePercent), amount: part.cents / 100 }));
+  return parts.map((part: any) => ({ recipient: part.recipient, sharePercent: number(part.recipient.sharePercent), amount: part.cents / precision }));
 }
 
 /** Caller must hold the royalty row lock. Used inside earnings import's transaction. */
@@ -58,6 +60,7 @@ export async function allocateSplitInTransaction(tx: any, royaltyLineItemId: num
     const { commissionAmount, artistAmount } = calculateRoyaltyCommission(new Prisma.Decimal(item.amount), commissionPercent);
     const userId = item.recipient.recipientUserId;
     const held = !creditable;
+    await assertWalletCurrency(tx, userId);
     const allocation = await tx.royaltyAllocation.create({ data: { royaltyLineItemId: royalty.id, userId, grossAmount: item.amount, commissionAmount, allocatedAmount: held ? 0 : artistAmount, heldAmount: held ? artistAmount : 0, currency: "INR", idempotencyKey: `manual-earnings:${royalty.id}:allocation:${userId}` } });
     const earning = await tx.splitEarningLineItem.create({ data: { royaltyLineItemId: royalty.id, splitRecordId: current.id, recipientUserId: userId, recipientEmail: item.recipient.recipientEmail, recipientName: item.recipient.recipientName, recipientRole: item.recipient.role, releaseId: royalty.releaseId, trackId: royalty.trackId, sharePercent: item.sharePercent, grossShareAmount: item.amount, netShareAmount: artistAmount, currency: "INR", status: creditable ? "credited" : "pending_payout_details" } });
     const balance = await tx.artistPayoutBalance.upsert({ where: { userId }, create: { userId, availableBalance: held ? 0 : artistAmount, pendingBalance: held ? artistAmount : 0, lifetimeEarnings: artistAmount }, update: { ...(held ? { pendingBalance: { increment: artistAmount } } : { availableBalance: { increment: artistAmount } }), lifetimeEarnings: { increment: artistAmount }, lastUpdatedAt: new Date() } });
@@ -96,9 +99,15 @@ export async function reverseSplitEarnings(referenceId: number, actorId?: number
     await tx.$queryRaw`SELECT id FROM split_earning_line_items WHERE id = ${referenceId} FOR UPDATE`;
     const earning = await tx.splitEarningLineItem.findUniqueOrThrow({ where: { id: referenceId } });
     if (earning.status === "reversed") throw new Error("This earning was already reversed.");
+    // Allocated statements must be reversed through a reviewed financial adjustment.
+    // Reversing only this display row would leave its allocation and held balance intact.
+    const allocation = earning.recipientUserId ? await tx.royaltyAllocation.findFirst({ where: { royaltyLineItemId: earning.royaltyLineItemId, userId: earning.recipientUserId } }) : null;
+    if (allocation) throw new Error("This earning belongs to a booked royalty allocation. Use a finance-reviewed adjustment to reverse it with its statement and wallet evidence.");
     if (earning.status === "credited" && earning.recipientUserId) {
+      const current = await assertWalletCurrency(tx, earning.recipientUserId, earning.currency);
+      if (!current || current.availableBalance.lt(earning.netShareAmount)) throw new Error("Available earnings cannot cover this reversal. Finance reconciliation is required.");
       const balance = await tx.artistPayoutBalance.update({ where: { userId: earning.recipientUserId }, data: { availableBalance: { decrement: earning.netShareAmount }, lifetimeEarnings: { decrement: earning.netShareAmount }, lastUpdatedAt: new Date() } });
-      await tx.walletTransaction.create({ data: { userId: earning.recipientUserId, type: "payout_reversal", amount: -number(earning.netShareAmount), direction: "debit", idempotencyKey: `split-earning:${earning.id}:reversal`, referenceType: "split_earning_reversal", referenceId: String(earning.id), balanceAfter: balance.availableBalance, note } });
+      await tx.walletTransaction.create({ data: { userId: earning.recipientUserId, type: "payout_reversal", amount: -number(earning.netShareAmount), currency: earning.currency, direction: "debit", idempotencyKey: `split-earning:${earning.id}:reversal`, referenceType: "split_earning_reversal", referenceId: String(earning.id), balanceAfter: balance.availableBalance, note } });
     }
     await tx.splitEarningLineItem.update({ where: { id: earning.id }, data: { status: "reversed" } });
   });

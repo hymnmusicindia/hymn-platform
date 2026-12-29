@@ -24,8 +24,9 @@ async function main() {
   const suffix = Date.now().toString(36);
   const producer = await prisma.user.create({ data: { googleId: `pay-producer-${suffix}`, name: "Payment Producer", email: `producer-${suffix}@payments.invalid`, referralCode: `P${suffix}`.slice(0, 20) } });
   const buyer = await prisma.user.create({ data: { googleId: `pay-buyer-${suffix}`, name: "Payment Buyer", email: `buyer-${suffix}@payments.invalid`, referralCode: `B${suffix}`.slice(0, 20) } });
+  await prisma.producerProfile.create({ data: { userId: producer.id, slug: `money-webhook-${producer.id}`, displayName: "Fixture producer", bio: "Financial audit fixture", specialty: "Beats", status: "active" } });
   const upload = await prisma.upload.create({ data: { userId: producer.id, kind: "AUDIO", storageKey: `payments/${suffix}`, fileName: "beat.mp3", mimeType: "audio/mpeg", sizeBytes: 1 } });
-  const beat = await prisma.beat.create({ data: { userId: producer.id, title: "Payment Beat", bpm: 100, genre: "test", mood: "test", keySignature: "C", priceCents: 1000, generalPriceCents: 1000, exclusivePriceCents: 5000, status: "PUBLISHED", enabled: true, audioUploadId: upload.id } });
+  const beat = await prisma.beat.create({ data: { userId: producer.id, title: "Payment Beat", bpm: 100, genre: "test", mood: "test", keySignature: "C", priceCents: 1000, generalPriceCents: 1000, exclusivePriceCents: 5000, status: "PUBLISHED", sampleDeclaration: "NO_UNCONTROLLED_SAMPLES", enabled: true, audioUploadId: upload.id } });
 
   const webhookFirstId = `checkout_webhook_first_${suffix}`;
   await makeOrder(buyer.id, beat.id, webhookFirstId);
@@ -103,7 +104,7 @@ async function main() {
   await processRazorpayEvent(failed.id);
   assert.equal((await prisma.checkoutOrder.findUniqueOrThrow({ where: { razorpayOrderId: failureId } })).paymentStatus, "failed");
 
-  const exclusiveBeat = await prisma.beat.create({ data: { userId: producer.id, title: "Exclusive Race Beat", bpm: 110, genre: "test", mood: "test", keySignature: "D", priceCents: 500, generalPriceCents: 500, exclusivePriceCents: 5000, status: "PUBLISHED", enabled: true, audioUploadId: upload.id } });
+  const exclusiveBeat = await prisma.beat.create({ data: { userId: producer.id, title: "Exclusive Race Beat", bpm: 110, genre: "test", mood: "test", keySignature: "D", priceCents: 500, generalPriceCents: 500, exclusivePriceCents: 5000, status: "PUBLISHED", sampleDeclaration: "NO_UNCONTROLLED_SAMPLES", enabled: true, audioUploadId: upload.id } });
   const exclusiveInput = (orderId: string) => ({ userId: buyer.id, productId: "beatstore", originalPrice: 50, discountApplied: 0, referralCreditsUsed: 0, finalAmount: 50, couponCode: null, razorpayOrderId: orderId, amount: 50, paymentStatus: "created" as const, items: [{ beatId: exclusiveBeat.id, licenseType: "exclusive" as const, price: 50 }] });
   const race = await Promise.allSettled([createOrder(exclusiveInput(`exclusive_a_${suffix}`)), createOrder(exclusiveInput(`exclusive_b_${suffix}`))]);
   assert.equal(race.filter((result) => result.status === "fulfilled").length, 1, "Exactly one exclusive reservation must succeed.");
