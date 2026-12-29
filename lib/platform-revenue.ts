@@ -1,3 +1,4 @@
+import { playlistCuratorAmounts } from './playlist-review-finance';
 import { prisma } from "@/lib/prisma";
 import type { RevenueEntry } from "@/lib/revenue-report";
 import { distributionFunding } from "@/lib/revenue-report";
@@ -28,6 +29,13 @@ export async function listPlatformRevenue(distribution: DistributionOrder[], ord
     // Partial refunds require the actual reversal ledger, never an inferred percentage.
     const hymn = allocated.length === row.items.length && allocated.length > 0 && allocated.every(sale => Number(sale.refundedAmount) === 0) ? allocated.reduce((sum, sale) => sum + Number(sale.hymnCommissionAmount), 0) : null;
     add({ id: `commerce:${row.id}`, channel: "Beat Store", date: row.createdAt, receipt: row.amount, hymn, currency: "INR", reference: row.razorpayPaymentId || row.razorpayOrderId, customer: row.buyerEmail || `User #${row.userId}`, userId: row.userId, customerName: row.buyerName, service: row.items.map(item => item.beatTitle).filter(Boolean).join(", ") || row.productId || "Beat licence", evidence: "gateway" }, row.razorpayPaymentId);
+  }
+  const playlistReviews = await prisma.playlistReviewRequest.findMany({ where: { paidAt: { not: null } }, include: { listing: true } });
+  const curatorAmounts = await playlistCuratorAmounts(prisma, playlistReviews);
+  for (const row of playlistReviews) {
+    const refunded = row.status === 'REFUNDED';
+    const completed = ['NOT_A_FIT', 'SHORTLISTED'].includes(row.status);
+    add({ id: `playlist-review:${row.id}`, channel: 'Playlist reviews', date: row.paidAt!.toISOString(), receipt: refunded ? 0 : row.amountMinor / 100, hymn: refunded ? 0 : completed ? (row.listing.isHymn ? row.amountMinor : row.amountMinor - (curatorAmounts.get(row.id) || 0)) / 100 : null, currency: 'INR', reference: row.razorpayPaymentId || `Review #${row.id}`, customer: `User #${row.customerId}`, userId: row.customerId, service: `${row.listing.name} · ${row.trackTitle}`, sourceHref: '/admin/playlist-reviews', evidence: 'gateway' }, row.razorpayPaymentId);
   }
   for (const row of studioPayments) add({ id: `studio-payment:${row.id}`, channel: "Studio", date: (row.capturedAt || row.createdAt).toISOString(), receipt: Number(row.amount.sub(row.refundedAmount)), hymn: studioEarnings.some(earning => earning.orderId === row.orderId && earning.currency === row.currency) ? 0 : null, currency: row.currency, reference: row.razorpayPaymentId || row.razorpayOrderId, customer: `Studio order #${row.orderId}`, userId: row.order.customerId, service: row.order.projectTitle, sourceHref: `/admin/studio/orders/${row.order.publicId}`, evidence: "gateway" }, row.razorpayPaymentId);
   for (const row of studioEarnings) entries.push({ id: `studio-earning:${row.id}`, channel: "Studio", date: row.createdAt.toISOString(), receipt: 0, hymn: Number(row.commissionAmount.sub(row.reversedCommissionAmount)), currency: row.currency, reference: `Studio earning #${row.id}`, customer: `Studio order #${row.orderId}`, userId: row.order.customerId, service: row.order.projectTitle, sourceHref: `/admin/studio/orders/${row.order.publicId}`, evidence: "ledger" });

@@ -1,3 +1,4 @@
+import { playlistCuratorAmounts } from '../lib/playlist-review-finance';
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { prisma } from "../lib/prisma";
@@ -31,6 +32,8 @@ async function main() {
   await moderateCuratorListing(curator.id, listing.id, "APPROVED", "Fixture ownership verification completed.");
   await assert.rejects(createReviewCheckout(curator.id, input), /yourself/);
   const checkout = await createReviewCheckout(customer.id, input); assert.equal(checkout.amount, 12500);
+  assert.equal((await playlistCuratorAmounts(prisma,[{id:checkout.reviewId,amountMinor:12500}])).get(checkout.reviewId),10000,'Normal curator earns 80%');
+  assert.equal((await playlistCuratorAmounts(prisma,[{id:2147483647,amountMinor:12500}])).get(2147483647),12500,'Legacy quote retains full payout');
   await assert.rejects(updateCuratorPricing(stranger.id, listing.id, 150, 2), /owner/);
   await updateCuratorPricing(curator.id, listing.id, 150, 2);
   assert.equal((await prisma.playlistReviewRequest.findUniqueOrThrow({ where: { id: checkout.reviewId } })).amountMinor, 12500);
@@ -118,6 +121,33 @@ async function main() {
   payments.set('pay_auto_link', { id: 'pay_auto_link', order_id: automaticLink.orderId!, status: 'captured', amount: 5000, currency: 'INR', created_at: Math.floor(Date.now() / 1000) });
   const automaticallyReady = await confirmReviewPayment(automaticLink.orderId!, 'pay_auto_link', customer.id);
   assert.equal(automaticallyReady.status, 'IN_REVIEW'); assert.equal(automaticallyReady.trackUrl, input.trackUrl);
-  console.log("PASS real PostgreSQL: migration/seeds, ₹50/custom fees, moderated listings, ownership, checkout idempotency, captured-payment amount checks, deadline, required constructive feedback, duplicate decisions, disputes, one-time refunds, expiry, email outbox and data isolation. All gateway calls mocked.");
+  await prisma.playlistReviewListing.update({where:{id:hymn.id},data:{capacity:100}});
+  await prisma.playlistReviewListing.update({where:{id:listing.id},data:{capacity:100}});
+  const member=await prisma.user.create({data:{googleId:'plus-fixture',name:'Plus artist',email:'plus@example.test'}});
+  const term=new Date('2026-12-01T00:00:00Z');
+  await prisma.subscription.create({data:{userId:member.id,plan:'yearly_plus',status:'active',expiryDate:new Date(Date.now()+365*86400000),currentPeriodStart:term}});
+  const releases=[];
+  for(let index=0;index<8;index++)releases.push(await prisma.release.create({data:{userId:member.id,title:`Plus ${index}`,artistName:'Plus artist',genre:'Pop',releaseDate:new Date(),status:'LIVE',tracks:{create:{title:`Plus track ${index}`}}},include:{tracks:true}}));
+  const pitch=(index:number, listingId=hymn.id)=>createReviewCheckout(member.id,{...input,listingId,requestKey:crypto.randomUUID(),trackId:releases[index].tracks[0].id});
+  await assert.rejects(createReviewCheckout(member.id,{...input,listingId:hymn.id,requestKey:crypto.randomUUID(),trackId:releases[0].tracks[0].id,expectedAmountMinor:5000}),/price changed/);
+  const first=await pitch(0);assert.equal(first.amount,2500,'HYMN review is half price');
+  assert.equal((await pitch(0)).amount,5000,'A second pitch for the same release is full price');
+  const independent=await pitch(1,listing.id);assert.equal(independent.amount,12000,'Yearly+ waives 20% of the updated Rs150 fee');
+  const independentQuote=await prisma.auditLog.findFirstOrThrow({where:{entity:'playlist_review',entityId:String(independent.reviewId),action:'PLAYLIST_REVIEW_CHECKOUT_CREATED'}});
+  assert.equal((independentQuote.metadata as any).curatorMinor,12000);assert.equal((independentQuote.metadata as any).hymnMinor,0);
+  const races=await Promise.all([pitch(2),pitch(2)]);assert.deepEqual(races.map(row=>row.amount).sort(),[2500,5000],'Concurrent duplicate release pitches receive one discount');
+  await Promise.all([pitch(3),pitch(4),pitch(5)]);
+  assert.equal((await pitch(6)).amount,5000,'Seventh release is full price');
+  assert.equal((await playlistReviewSnapshot(member.id)).yearlyPlusPitch.remaining,0);
+  await cancelScheduledPlaylistReview(member.id,first.reviewId);
+  assert.equal((await playlistReviewSnapshot(member.id)).yearlyPlusPitch.remaining,1);
+  assert.equal((await pitch(6)).amount,2500);
+  payments.set('pay_cancelled_plus',{id:'pay_cancelled_plus',order_id:first.orderId!,status:'captured',amount:2500,currency:'INR',created_at:Math.floor(Date.now()/1000)});
+  assert.equal((await confirmReviewPayment(first.orderId!,'pay_cancelled_plus',member.id)).status,'REFUND_PENDING','Late payment on cancelled reservation is refunded');
+  await prisma.subscription.update({where:{userId:member.id},data:{currentPeriodStart:new Date('2027-01-01T00:00:00Z')}});
+  assert.equal((await pitch(7)).amount,2500,'A new term restores the allowance');
+  await prisma.subscription.update({where:{userId:member.id},data:{status:'cancelled'}});
+  assert.equal((await pitch(7)).amount,5000,'Inactive members pay normal price');
+  console.log("PASS Yearly+ pricing/6-release concurrency/renewal/cancellation/late-payment refunds/80-20 splits/legacy payouts and real PostgreSQL: migration/seeds, ₹50/custom fees, moderated listings, ownership, checkout idempotency, captured-payment amount checks, deadline, required constructive feedback, duplicate decisions, disputes, one-time refunds, expiry, email outbox and data isolation. All gateway calls mocked.");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => prisma.$disconnect());

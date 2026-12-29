@@ -40,6 +40,9 @@ export function getReleaseRoyaltyCommissionPercent(metadata: unknown, planFallba
   return getDistributionRoyaltyCommissionPercent(values.royaltyPlanSnapshot ?? values.distributionPlan ?? values.plan ?? values.paymentModel ?? planFallback);
 }
 
+export const QUICK_RELEASE_TIMING = "Quick release: typically 2–7 days after approval; store processing and holiday closures apply.";
+export const YEARLY_PLUS_PITCH_COPY = "6 discounted playlist pitches per term: one per HYMN release. HYMN reviews 50% off; HYMN’s 20% share waived on independent reviews.";
+
 export const distributionPlanCards = [
   {
     key: "one_time",
@@ -51,6 +54,7 @@ export const distributionPlanCards = [
     royaltyCommissionPercent: 10,
     cta: "Choose Quick Release",
     featureList: [
+      QUICK_RELEASE_TIMING,
       "Single release submission",
       "5 artist profiles",
       "Metadata review",
@@ -70,6 +74,7 @@ export const distributionPlanCards = [
     royaltyCommissionPercent: 5,
     cta: "Choose 6 Months",
     featureList: [
+      QUICK_RELEASE_TIMING,
       "5 artist profiles",
       "Distribution to all stores",
       "Metadata, artwork, and audio review",
@@ -90,6 +95,7 @@ export const distributionPlanCards = [
     royaltyCommissionPercent: 0,
     cta: "Choose Annual",
     featureList: [
+      QUICK_RELEASE_TIMING,
       "7 artist profiles",
       "Everything in Half-Yearly",
       "Faster support response",
@@ -110,7 +116,9 @@ export const distributionPlanCards = [
     royaltyCommissionPercent: 0,
     cta: "Choose Yearly+ / Label",
     featureList: [
+      QUICK_RELEASE_TIMING,
       "15 artist profiles",
+      YEARLY_PLUS_PITCH_COPY,
       "Custom Label Name",
       "Everything in Yearly",
       "Custom branding on releases",

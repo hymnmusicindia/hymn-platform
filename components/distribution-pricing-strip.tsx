@@ -1,7 +1,7 @@
 import { DetailPeek } from './detail-peek';
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Check, Minus, RefreshCcw, Zap } from "lucide-react";
-import { distributionPlanCards } from "@/lib/distribution-plans";
+import { distributionPlanCards, QUICK_RELEASE_TIMING, YEARLY_PLUS_PITCH_COPY } from "@/lib/distribution-plans";
 import type { DistributionPlanOption } from "@/lib/distribution-plans";
 
 // Show only subscription plans: half_yearly, yearly, yearly_plus
@@ -26,6 +26,7 @@ export const planPerks = {
     { label: "Priority support", included: false }
   ],
   half_yearly: [
+    { label: QUICK_RELEASE_TIMING, included: true },
     { label: "Unlimited releases", included: true },
     { label: "Audio library storage up to 500 MB", included: true },
     { label: "5 artist profiles", included: true },
@@ -36,6 +37,7 @@ export const planPerks = {
     { label: "Custom label support", included: false }
   ],
   yearly: [
+    { label: QUICK_RELEASE_TIMING, included: true },
     { label: "Unlimited releases", included: true },
     { label: "Audio library storage up to 1 GB", included: true },
     { label: "7 artist profiles", included: true },
@@ -46,13 +48,15 @@ export const planPerks = {
     { label: "Release planning guidance", included: true }
   ],
   yearly_plus: [
+    { label: QUICK_RELEASE_TIMING, included: true },
+    { label: YEARLY_PLUS_PITCH_COPY, included: true },
     { label: "Unlimited releases", included: true },
     { label: "Audio library storage up to 10 GB", included: true },
     { label: "15 artist profiles", included: true },
     { label: "Custom label/imprint name", included: true },
     { label: "Release tracking dashboard", included: true },
     { label: "Distribution to 100+ stores", included: true },
-    { label: "24/7 priority support", included: true },
+    { label: "Priority support", included: true },
     { label: "Early access to new features", included: true }
   ]
 } as const;

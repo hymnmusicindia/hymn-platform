@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const REVIEW_TERMS_VERSION = "playlist-review-2026-10-15-v3";
+export const REVIEW_TERMS_VERSION = "playlist-review-2026-12-29-v4";
 export const HYMN_REVIEW_FEE_MINOR = 5000;
 export const PLAYLIST_CATALOGUE_STATUSES = ["UNDER_REVIEW", "APPROVED", "QUEUED_FOR_DISTRIBUTION", "SUBMITTING_TO_DISTRIBUTOR", "SENT_TO_DISTRIBUTOR", "DISTRIBUTOR_PROCESSING", "SCHEDULED", "PROCESSING", "AWAITING_LIVE_CONFIRMATION", "PARTIALLY_LIVE", "DELIVERED", "SENT", "LIVE", "DISTRIBUTED"] as const;
 export function playlistCatalogueStatus(status: string) {
@@ -30,7 +30,12 @@ export const playlistProfileSchema = z.object({
   audience: z.string().trim().min(10).max(240),
 });
 export const listingSchema = z.object({ name: z.string().trim().min(3).max(90), playlistUrl: playlistUrlSchema, description: z.string().trim().min(30).max(800), genres: z.string().trim().min(3).max(160), feeRupees: z.number().int().min(10).max(10000), capacity: z.number().int().min(1).max(100), ownershipConfirmed: z.literal(true), termsVersion: z.literal(REVIEW_TERMS_VERSION) }).extend(playlistProfileSchema.shape);
-export const reviewSubmissionSchema = z.object({ trackId: z.number().int().positive().optional(), listingId: z.number().int().positive(), requestKey: z.string().uuid(), trackTitle: z.string().trim().min(1).max(200), artistName: z.string().trim().min(1).max(120), trackUrl: z.union([trackUrlSchema, z.literal("")]), pitch: z.string().trim().min(20).max(1500), termsVersion: z.literal(REVIEW_TERMS_VERSION), accepted: z.literal(true) }).refine(value => Boolean(value.trackId) || trackUrlSchema.safeParse(value.trackUrl).success, { message: "External tracks need a Spotify track link.", path: ["trackUrl"] });
+export const reviewSubmissionSchema = z.object({ expectedAmountMinor: z.number().int().positive().optional(), trackId: z.number().int().positive().optional(), listingId: z.number().int().positive(), requestKey: z.string().uuid(), trackTitle: z.string().trim().min(1).max(200), artistName: z.string().trim().min(1).max(120), trackUrl: z.union([trackUrlSchema, z.literal("")]), pitch: z.string().trim().min(20).max(1500), termsVersion: z.literal(REVIEW_TERMS_VERSION), accepted: z.literal(true) }).refine(value => Boolean(value.trackId) || trackUrlSchema.safeParse(value.trackUrl).success, { message: "External tracks need a Spotify track link.", path: ["trackUrl"] });
 export const reviewDecisionSchema = z.object({ status: z.enum(["SHORTLISTED", "NOT_A_FIT"]), remark: z.string().trim().min(30, "Please leave specific, constructive feedback (at least 30 characters).").max(2000), nextStep: z.string().trim().min(10, "Suggest a practical next step for the artist.").max(600) });
 export function reviewDeadline(paidAt: Date) { return new Date(paidAt.getTime() + REVIEW_WINDOW_DAYS * 86400000); }
 export function mayReview(row: { status: string; dueAt: Date | null }, now = new Date()) { return row.status === "IN_REVIEW" && Boolean(row.dueAt && row.dueAt > now); }
+
+export function yearlyPlusPitchPrice(standardMinor: number, isHymn: boolean, eligible: boolean, hymnShareMinor = Math.floor(standardMinor * 0.2)) {
+  const discountMinor = eligible ? isHymn ? Math.floor(standardMinor / 2) : Math.min(standardMinor, Math.max(0, hymnShareMinor)) : 0;
+  return { standardMinor, discountMinor, amountMinor: standardMinor - discountMinor };
+}

@@ -1,10 +1,12 @@
 import EmbeddedPostgres from "embedded-postgres";
 import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 
-const fixture = mkdtempSync(path.join(os.tmpdir(), "hymn-playlist-reviews-"));
+const fixtureRoot = path.resolve(".cache");
+mkdirSync(fixtureRoot, { recursive: true });
+const fixture = mkdtempSync(path.join(fixtureRoot, "hymn-playlist-reviews-"));
 const databaseDir = path.join(fixture, "pg"); const port = 55700 + Math.floor(Math.random() * 150);
 const env = { ...process.env, DATABASE_URL: `postgresql://fixture:fixture@127.0.0.1:${port}/playlist_fixture`, EMAIL_ENABLED: "false", RAZORPAY_KEY_ID: "fixture", RAZORPAY_KEY_SECRET: "fixture", NEXT_PUBLIC_APP_URL: "https://hymn.fixture" };
 const run = (args: string[], executable = process.execPath) => new Promise<void>((resolve, reject) => {
@@ -25,7 +27,7 @@ async function main() {
     // This URL belongs only to the newly created fixture database above.
     await run(["node_modules/prisma/build/index.js", "db", "push", "--schema", "prisma/schema.prisma", "--skip-generate", "--accept-data-loss"]);
     await run(["--conditions=react-server", "--import", "tsx", "scripts/verify-playlist-reviews-integration.ts"]);
-    await run(["--conditions=react-server", "--import", "tsx", "scripts/verify-release-playlist-recommendations.ts"]);
+    if (!process.argv.includes("--pricing-only")) await run(["--conditions=react-server", "--import", "tsx", "scripts/verify-release-playlist-recommendations.ts"]);
     if(process.argv.includes("--workspace"))await run(["--conditions=react-server", "--import", "tsx", "scripts/verify-playlist-review-drafts.ts"]);
   } finally {
     if (process.platform === "win32") await run(["-D", databaseDir, "-m", "fast", "-w", "stop"], path.resolve("node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe")); else await pg.stop();

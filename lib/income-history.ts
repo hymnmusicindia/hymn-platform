@@ -1,3 +1,4 @@
+import { playlistCuratorAmounts } from './playlist-review-finance';
 import 'server-only';
 import { prisma } from './prisma';
 import type { IncomeHistory, IncomeHistoryEntry, IncomeSourceKey } from './income-explorer';
@@ -18,7 +19,8 @@ export async function getIncomeHistory(userId: number, source: IncomeSourceKey, 
     withdrawals = payouts.map(row => ({ id: row.id, date: row.createdAt.toISOString(), label: `Withdrawal #${row.id}`, amount: row.amountMinor / 100, status: row.status }));
   } else if (source === 'curator') {
     const rows = await prisma.playlistReviewRequest.findMany({ where: { listing: { ownerId: userId, isHymn: false }, payoutStatus: { in: ['HELD', 'PAID', 'FROZEN'] }, ...cursor }, orderBy: { id: 'desc' }, take: pageSize + 1, select: { id: true, reviewedAt: true, createdAt: true, amountMinor: true, payoutStatus: true } });
-    entries = rows.map(row => ({ id: row.id, date: (row.reviewedAt ?? row.createdAt).toISOString(), label: 'Playlist review', amount: row.amountMinor / 100, status: row.payoutStatus }));
+    const curatorAmounts = await playlistCuratorAmounts(prisma, rows);
+    entries = rows.map(row => ({ id: row.id, date: (row.reviewedAt ?? row.createdAt).toISOString(), label: 'Playlist review, after HYMN share', amount: (curatorAmounts.get(row.id) || 0) / 100, status: row.payoutStatus }));
   } else {
     const type = source === 'studio' ? { startsWith: 'studio_service_' } : source === 'producer_beat_sales' ? { startsWith: 'beat_sale_' } : source === 'other' ? { equals: 'manual_adjustment' } : { in: ['royalty_credit', 'royalty_adjustment', 'earning_credit', 'payout_reversal'] };
     const [rows, payouts] = await Promise.all([

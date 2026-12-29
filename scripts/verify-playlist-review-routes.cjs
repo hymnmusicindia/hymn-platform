@@ -38,6 +38,7 @@ const request = body => new Request('https://hymn.fixture/api/playlist-reviews',
   const moderation=await admin.POST(request({ action:'moderate',id:1,status:'APPROVED',note:'Verified ownership evidence.' }));assert.equal(moderation.status,200);assert.equal(calls.at(-1)[1],null);
   payoutAllowed=true;assert.equal((await admin.POST(request({ action:'settle',id:1,reference:'real_transfer_123' }))).status,400,'A settlement must include the amount actually paid');
   assert.equal((await admin.POST(request({ action:'settle',id:1,reference:'real_transfer_123',paidAmount:1500 }))).status,200);
+  if (process.argv.includes('--playlist-only')) { console.log('PASS playlist customer/admin routes: authentication, origin, payment signature, server-derived actor and separate settlement permission.'); return; }
   let known=true, legacy=0;
   mocks['@/lib/playlist-review-webhook']={ processPlaylistReviewWebhook: async () => known };
   mocks['@/lib/payment-webhooks']={ receiveRazorpayEvent:async()=>{legacy++;return{id:1}},processRazorpayEvent:async()=>{} };

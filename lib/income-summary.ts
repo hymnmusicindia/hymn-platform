@@ -1,3 +1,4 @@
+import { playlistCuratorAmounts } from './playlist-review-finance';
 import { prisma } from "@/lib/prisma";
 import { INCOME_MINIMUM_INR, WALLET_SOURCES, walletIncomeBalances } from "@/lib/income-policy";
 import { partnershipMinimumPayout } from "@/lib/partnerships";
@@ -12,7 +13,7 @@ export async function getIncomeSummary(userId:number): Promise<IncomeSummary> {
     prisma.referralCommission.groupBy({by:["status"],where:{referral:{userId}},_sum:{netMinor:true}}),
     prisma.referralCommissionPayout.findMany({where:{userId},select:{amountMinor:true,status:true}}),
     prisma.$transaction(tx=>clearedReferralMinor(tx,userId)),
-    prisma.playlistReviewRequest.findMany({where:{listing:{ownerId:userId,isHymn:false},payoutStatus:{in:["HELD","PAID","FROZEN"]}},select:{amountMinor:true,payoutStatus:true,reviewedAt:true,status:true}}),
+    prisma.playlistReviewRequest.findMany({where:{listing:{ownerId:userId,isHymn:false},payoutStatus:{in:["HELD","PAID","FROZEN"]}},select:{id:true,amountMinor:true,payoutStatus:true,reviewedAt:true,status:true}}),
     prisma.user.findUnique({where:{id:userId},select:{referralCredits:true}}),
     prisma.routeTransfer.findMany({where:{userId,status:{not:"cancelled"}},select:{sourceKey:true,amountMinor:true,status:true}})
   ]);
@@ -25,8 +26,9 @@ export async function getIncomeSummary(userId:number): Promise<IncomeSummary> {
   const referralPaid=referralPayouts.filter(row=>row.status==="PAID").reduce((sum,row)=>sum+row.amountMinor/100,0);
   const referralHeld=referralPayouts.filter(row=>row.status==="REQUESTED").reduce((sum,row)=>sum+row.amountMinor/100,0);
   const earned=commissions.filter(row=>row.status!=="EXCLUDED").reduce((sum,row)=>sum+(row._sum.netMinor??0)/100,0);
-  const curatorAvailable=reviews.filter(row=>row.payoutStatus==="HELD"&&["NOT_A_FIT","SHORTLISTED"].includes(row.status)&&row.reviewedAt&&row.reviewedAt.getTime()<Date.now()-7*86400000).reduce((sum,row)=>sum+row.amountMinor/100,0);
+  const curatorAmounts = await playlistCuratorAmounts(prisma, reviews);
+  const curatorAvailable=reviews.filter(row=>row.payoutStatus==="HELD"&&["NOT_A_FIT","SHORTLISTED"].includes(row.status)&&row.reviewedAt&&row.reviewedAt.getTime()<Date.now()-7*86400000).reduce((sum,row)=>sum+(curatorAmounts.get(row.id) || 0)/100,0);
   sources.push({key:"referral",label:"Referral commissions",earned,available:Math.max(0,cleared/100-referralPaid-referralHeld),held:Math.max(0,earned-cleared/100)+referralHeld,paid:referralPaid,minimum:await partnershipMinimumPayout(prisma,userId)/100,currency:"INR",route:"referral",requestPending:referralHeld>0});
-  sources.push({key:"curator",label:"Playlist curator reviews",earned:reviews.reduce((sum,row)=>sum+row.amountMinor/100,0),available:curatorAvailable,held:reviews.filter(row=>row.payoutStatus!=="PAID").reduce((sum,row)=>sum+row.amountMinor/100,0)-curatorAvailable,paid:reviews.filter(row=>row.payoutStatus==="PAID").reduce((sum,row)=>sum+row.amountMinor/100,0),minimum:INCOME_MINIMUM_INR.curator,currency:"INR",route:"curator"});
+  sources.push({key:"curator",label:"Playlist curator reviews",earned:reviews.reduce((sum,row)=>sum+(curatorAmounts.get(row.id) || 0)/100,0),available:curatorAvailable,held:reviews.filter(row=>row.payoutStatus!=="PAID").reduce((sum,row)=>sum+(curatorAmounts.get(row.id) || 0)/100,0)-curatorAvailable,paid:reviews.filter(row=>row.payoutStatus==="PAID").reduce((sum,row)=>sum+(curatorAmounts.get(row.id) || 0)/100,0),minimum:INCOME_MINIMUM_INR.curator,currency:"INR",route:"curator"});
   return {sources,checkoutCredit:Number(credit?.referralCredits??0),reconciliationRequired:wallet.unresolved};
 }

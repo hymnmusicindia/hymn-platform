@@ -1,4 +1,6 @@
+import { playlistCuratorAmounts } from './playlist-review-finance';
 import "server-only";
+import { yearlyPlusPitchAllowance, yearlyPlusPitchPrice } from "./yearly-plus-playlist";
 import { INCOME_MINIMUM_INR } from "@/lib/income-policy";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
@@ -84,7 +86,7 @@ export async function cancelScheduledPlaylistReview(userId: number, id: number) 
   return prisma.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422061, ${id}::integer)`;
     const row = await tx.playlistReviewRequest.findUniqueOrThrow({ where: { id } });
-    if (row.customerId !== userId || !['WAITING_FOR_RELEASE', 'WAITING_FOR_LINK'].includes(row.status)) throw Error('Only your not-yet-started review can be cancelled here.');
+    if (row.customerId !== userId || !['AWAITING_PAYMENT', 'WAITING_FOR_RELEASE', 'WAITING_FOR_LINK'].includes(row.status)) throw Error('Only your not-yet-started review can be cancelled here.');
     await audit(tx, userId, 'PLAYLIST_SCHEDULE_CANCELLED', id);
     return tx.playlistReviewRequest.update({ where: { id }, data: { status: 'REFUND_PENDING', refundReason: 'Artist cancelled before the review started.', payoutStatus: 'NOT_EARNED' } });
   });
@@ -109,10 +111,12 @@ export async function playlistReviewSnapshot(userId: number, admin = false) {
     prisma.track.findMany({ where: { release: { userId, status: { in: [...PLAYLIST_CATALOGUE_STATUSES] } } }, select: { id: true, title: true, primaryArtist: true, isrc: true, release: { select: { id: true, title: true, artistName: true, artworkUrl: true, status: true } } }, orderBy: [{ releaseId: "desc" }, { trackNumber: "asc" }] }),
   ]);
   // Never expose provider payment identifiers to another curator or the catalogue.
-  const safe = (rows: typeof requests) => rows.map(({ razorpayPaymentId: _payment, razorpayOrderId: _order, requestKey: _key, ...row }) => row);
+  const curatorAmounts = await playlistCuratorAmounts(prisma, [...requests, ...inbox]);
+  const safe = (rows: typeof requests) => rows.map(({ razorpayPaymentId: _payment, razorpayOrderId: _order, requestKey: _key, ...row }) => ({ ...row, curatorMinor: row.listing.isHymn ? 0 : curatorAmounts.get(row.id) ?? row.amountMinor }));
   const owners = admin ? await prisma.user.findMany({ where: { id: { in: ownListings.flatMap(row => row.ownerId ? [row.ownerId] : []) } }, select: { id: true, name: true, email: true } }) : [];
   const profiles = await playlistListingProfiles([...listings, ...ownListings].map(row => row.id));
-  return { releasedTracks, listings: listings.map(({ moderationNote: _note, ...row }) => ({ ...row, ...profiles.get(row.id) })), requests: safe(requests), ownListings: ownListings.map(row => ({ ...row, ...profiles.get(row.id), ...(admin ? { curator: owners.find(owner => owner.id === row.ownerId) || null } : {}) })), inbox: safe(inbox), termsVersion: REVIEW_TERMS_VERSION, checkoutAvailable: Boolean(razorpay) };
+  const yearlyPlusPitch = await prisma.$transaction(tx => yearlyPlusPitchAllowance(tx, userId));
+  return { yearlyPlusPitch, releasedTracks, listings: listings.map(({ moderationNote: _note, ...row }) => ({ ...row, ...profiles.get(row.id) })), requests: safe(requests), ownListings: ownListings.map(row => ({ ...row, ...profiles.get(row.id), ...(admin ? { curator: owners.find(owner => owner.id === row.ownerId) || null } : {}) })), inbox: safe(inbox), termsVersion: REVIEW_TERMS_VERSION, checkoutAvailable: Boolean(razorpay) };
 }
 export async function applyCuratorListing(userId: number, input: unknown) {
   const value = listingSchema.parse(input);
@@ -152,6 +156,8 @@ export async function createReviewCheckout(userId: number, input: unknown) {
   if (!razorpay) throw new Error("Review checkout is not configured. No payment has been taken.");
   const value = reviewSubmissionSchema.parse(input);
   return prisma.$transaction(async tx => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422062, ${userId}::integer)`;
+    await tx.$queryRaw`SELECT id FROM subscriptions WHERE user_id = ${userId} FOR UPDATE`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422060, ${value.listingId}::integer)`;
     const listing = await tx.playlistReviewListing.findUniqueOrThrow({ where: { id: value.listingId } });
     if (listing.status !== "APPROVED") throw new Error("This curator is not accepting submissions.");
@@ -166,12 +172,18 @@ export async function createReviewCheckout(userId: number, input: unknown) {
       if (previousTrackId !== (value.trackId || null)) throw new Error("Track source changed. Start a new submission before paying.");
     }
     if (row && (row.customerId !== userId || row.listingId !== value.listingId || row.trackUrl !== value.trackUrl || row.trackTitle !== value.trackTitle || row.pitch !== value.pitch || row.artistName !== value.artistName)) throw new Error("This checkout key belongs to different submission details. Start a new submission.");
+    if (row && value.expectedAmountMinor !== undefined && row.amountMinor !== value.expectedAmountMinor) throw new Error("The price changed. Cancel the saved unpaid request or refresh before paying.");
     if (row && row.status !== "AWAITING_PAYMENT") throw new Error("This review has already been paid or closed. Check My submissions.");
     if (!row) {
       const active = await tx.playlistReviewRequest.count({ where: { listingId: listing.id, OR: [{ status: { in: ["IN_REVIEW", "WAITING_FOR_RELEASE", "WAITING_FOR_LINK"] } }, { status: "AWAITING_PAYMENT", createdAt: { gt: new Date(Date.now() - 30 * 60000) } }] } });
       if (active >= listing.capacity) throw new Error("This curator’s review queue is full. Please try another curator or return later.");
-      row = await tx.playlistReviewRequest.create({ data: { requestKey: value.requestKey, listingId: listing.id, customerId: userId, trackTitle: value.trackTitle, artistName: value.artistName, trackUrl: value.trackUrl, pitch: value.pitch, termsVersion: value.termsVersion, amountMinor: reviewFeeMinor(listing.isHymn, listing.feeMinor, Boolean(linkedTrack)) } });
-      await audit(tx, userId, "PLAYLIST_REVIEW_CHECKOUT_CREATED", row.id, { amountMinor: row.amountMinor, termsVersion: value.termsVersion, accepted: true, trackId: linkedTrack?.id || null, releaseId: linkedTrack?.releaseId || null, trackSource: linkedTrack ? "hymn_catalogue" : "external" });
+      const allowance = await yearlyPlusPitchAllowance(tx, userId);
+      const eligible = Boolean(linkedTrack && allowance.active && allowance.remaining > 0 && !allowance.releaseIds.includes(linkedTrack.releaseId));
+      // Preserve the independent curator’s 80% payout when Yearly+ waives HYMN’s 20% share.
+      const quote = yearlyPlusPitchPrice(reviewFeeMinor(listing.isHymn, listing.feeMinor, Boolean(linkedTrack)), listing.isHymn, eligible);
+      if (value.expectedAmountMinor !== undefined && quote.amountMinor !== value.expectedAmountMinor) throw new Error("The price changed. Refresh and check the updated price before paying.");
+      row = await tx.playlistReviewRequest.create({ data: { requestKey: value.requestKey, listingId: listing.id, customerId: userId, trackTitle: value.trackTitle, artistName: value.artistName, trackUrl: value.trackUrl, pitch: value.pitch, termsVersion: value.termsVersion, amountMinor: quote.amountMinor } });
+      await audit(tx, userId, "PLAYLIST_REVIEW_CHECKOUT_CREATED", row.id, { amountMinor: row.amountMinor, curatorMinor: listing.isHymn ? 0 : quote.standardMinor - Math.floor(quote.standardMinor * 0.2), hymnMinor: listing.isHymn ? quote.amountMinor : quote.amountMinor - (quote.standardMinor - Math.floor(quote.standardMinor * 0.2)), standardMinor: quote.standardMinor, discountMinor: quote.discountMinor, benefitTerm: quote.discountMinor > 0 ? allowance.termKey : null, termsVersion: value.termsVersion, accepted: true, trackId: linkedTrack?.id || null, releaseId: linkedTrack?.releaseId || null, trackSource: linkedTrack ? "hymn_catalogue" : "external" });
     }
     if (!row.razorpayOrderId) {
       const order = await playlistGatewayCall(razorpay!.orders.create({ amount: row.amountMinor, currency: "INR", receipt: `playlist_review_${row.id}`, notes: { product: "playlist_review", reviewId: String(row.id), customerId: String(userId) } }));
@@ -189,6 +201,7 @@ export async function confirmReviewPayment(orderId: string, paymentId: string, c
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422061, ${initial.id}::integer)`;
     const row = await tx.playlistReviewRequest.findUniqueOrThrow({ where: { id: initial.id } });
     if (row.razorpayPaymentId && row.razorpayPaymentId !== paymentId) throw new Error("Conflicting payment identifier.");
+    if (row.status === 'REFUND_PENDING' && !row.razorpayPaymentId) return tx.playlistReviewRequest.update({ where: { id: row.id }, data: { status: 'REFUND_PENDING', razorpayPaymentId: paymentId, paidAt, refundReason: 'Payment received after the artist cancelled; refund the full fee.', payoutStatus: 'NOT_EARNED' } });
     if (row.status !== "AWAITING_PAYMENT") return row;
     const readiness = await reviewReadiness(tx, row);
     const result = await tx.playlistReviewRequest.update({ where: { id: row.id }, data: { status: readiness.status, ...(readiness.trackUrl ? { trackUrl: readiness.trackUrl } : {}), razorpayPaymentId: paymentId, paidAt, dueAt: readiness.status === "IN_REVIEW" ? reviewDeadline(paidAt) : null, ...(readiness.status === "REFUND_PENDING" ? { refundReason: "The linked release is no longer eligible." } : {}) } });
@@ -261,7 +274,8 @@ export async function recordCuratorSettlement(actorId: number | null, id: number
     if(!row.listing.ownerId) throw new Error("Curator account is missing.");
     await tx.$queryRaw`SELECT id FROM users WHERE id=${row.listing.ownerId} FOR UPDATE`;
     const eligible=await tx.playlistReviewRequest.findMany({where:{listing:{ownerId:row.listing.ownerId,isHymn:false},status:{in:["NOT_A_FIT","SHORTLISTED"]},payoutStatus:"HELD",reviewedAt:{lt:new Date(Date.now()-7*86400000)}}});
-    const totalMinor=eligible.reduce((sum,item)=>sum+item.amountMinor,0);
+    const curatorAmounts = await playlistCuratorAmounts(tx, eligible);
+    const totalMinor = eligible.reduce((sum, item) => sum + (curatorAmounts.get(item.id) || 0), 0);
     if(!Number.isFinite(paidAmount) || Math.round(paidAmount! * 100)!==totalMinor) throw new Error(`Confirm the actual payment matches the full cleared batch: Rs ${totalMinor/100}.`);
     if(totalMinor<INCOME_MINIMUM_INR.curator*100) throw new Error(`Curator settlements require at least Rs ${INCOME_MINIMUM_INR.curator} in cleared reviews.`);
     const credential = row.listing.ownerId ? await tx.payoutCredential.findUnique({ where: { userId: row.listing.ownerId } }) : null;
@@ -278,7 +292,7 @@ export async function runPlaylistReviewAutomation() {
   const result = { reconciled: 0, expired: 0, refunded: 0, reminders: 0, sent: 0, errors: [] as string[] };
   const stopAt = Date.now() + 240000;
   // Reconcile even when a browser closes before payment verification.
-  if (razorpay) for (const row of await prisma.playlistReviewRequest.findMany({ where: { status: "AWAITING_PAYMENT", razorpayOrderId: { not: null } }, orderBy: { updatedAt: "asc" }, take: 30 })) {
+  if (razorpay) for (const row of await prisma.playlistReviewRequest.findMany({ where: { OR: [{ status: "AWAITING_PAYMENT" }, { status: "REFUND_PENDING", paidAt: null }], razorpayOrderId: { not: null } }, orderBy: { updatedAt: "asc" }, take: 30 })) {
     if (Date.now() > stopAt) { result.errors.push("Automation budget reached; remaining work is deferred."); return result; }
     try { const payments = await playlistGatewayCall(razorpay.orders.fetchPayments(row.razorpayOrderId!)); const captured = payments.items.find(p => p.status === "captured"); if (captured) { await confirmReviewPayment(row.razorpayOrderId!, captured.id); result.reconciled++; } } catch { result.errors.push(`Payment reconciliation failed for review ${row.id}`); }
     finally { await prisma.playlistReviewRequest.updateMany({ where: { id: row.id }, data: { updatedAt: new Date() } }); }

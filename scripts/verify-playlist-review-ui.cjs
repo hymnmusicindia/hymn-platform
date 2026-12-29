@@ -13,7 +13,7 @@ const { chromium, expect } = require('@playwright/test');
   const snapshot = { releasedTracks: [{ id: 10, title: 'Released song', primaryArtist: 'Catalogue artist', isrc: 'INDN22602938', release: { id: 2, title: 'Released single', artistName: 'Catalogue artist', artworkUrl: '/assets/playlist-images/previews/dusk-till-dawn-playlist-cover.webp' } }], listings: [hymn, independent], requests: [review], ownListings: [independent], inbox: [{ ...review, id: 2, listing: independent, status: 'IN_REVIEW',dueAt:new Date(Date.now()+86400000).toISOString() }], checkoutAvailable: true };
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({ reducedMotion: 'reduce' }); const errors = [];page.on('pageerror', e => errors.push(e.message));
+    const page = await browser.newPage({ reducedMotion: 'reduce' }); await page.addInitScript(() => { window.process = { env: { NODE_ENV: 'production' } }; }); const errors = [];page.on('pageerror', e => { errors.push(e.message); console.error('Fixture browser:',e.message); });
     await page.route('https://hymn.fixture/**', async route => { const url = new URL(route.request().url()); if (url.pathname === '/api/playlist-reviews') return route.fulfill({ json: snapshot }); if (url.pathname.startsWith('/assets/playlist-images/previews/')) return route.fulfill({ body: await fs.readFile(path.join('public', url.pathname)), contentType: 'image/webp' }); return route.fulfill({ body: '<div id="root"></div>', contentType: 'text/html' }); });
     await page.route('https://hymn.fixture/api/playlist-reviews?view=testimonials', route => route.fulfill({ json: { testimonials: [{ id: 101, name: 'Fixture artist', avatar: null, rating: 4.5, quote: 'Specific listening notes helped me choose my next step.', verifiedService: true }] } }));
     await page.route('https://hymn.fixture/api/image-preview?**', async route => { const src = new URL(route.request().url()).searchParams.get('src'); return route.fulfill({ body: await fs.readFile(path.join('public', src)), contentType: 'image/webp' }); });
@@ -84,11 +84,30 @@ const { chromium, expect } = require('@playwright/test');
       await expect(page.getByLabel('Your listening notes')).toHaveAttribute('minlength', '30');
       await expect(page.getByLabel('One practical next step')).toHaveAttribute('required', '');
       await page.getByText('Playlist listings & applications (1)',{exact:true}).click();
-      await expect(page.getByLabel('Review fee (₹)').last()).toBeVisible();
+      await expect(page.getByLabel('Review fee (₹)').first()).toBeVisible();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `No overflow at ${width}`);
       await page.getByRole('button', { name: 'Discover playlists', exact: true }).click();
       await page.screenshot({ path: path.join(output, `marketplace-${width}.png`), fullPage: true });
     }
+    snapshot.yearlyPlusPitch = { active: true, remaining: 6, used: 0, releaseIds: [] };
+    await page.evaluate(() => window.renderPlaylistPage(false));
+    await expect(page.getByRole('button', { name: 'Explore playlists', exact: true })).toBeVisible();
+    await page.evaluate(() => window.renderPlaylistPage(true));
+    await expect(page.getByRole('heading', { name: '6 of 6 release pitches available' })).toBeVisible();
+    for (const width of [1440,390,320]) {
+      await page.setViewportSize({width,height:900});
+      await page.getByRole('button',{name:/Send a track/}).first().click();
+      await page.getByRole('button',{name:'Select Released song by Catalogue artist'}).click();
+      await expect(page.getByRole('heading',{name:'Yearly+ price: ₹25'})).toBeVisible();
+      await expect(page.getByRole('button',{name:'Continue to payment · ₹25',exact:true})).toBeVisible();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await page.screenshot({path:path.join(output,`yearly-plus-${width}.png`),fullPage:true});
+      await page.keyboard.press('Escape');
+    }
+    await page.getByRole('button',{name:/Send a track/}).nth(1).click();
+    await page.getByRole('button',{name:'Select Released song by Catalogue artist'}).click();
+    await expect(page.getByRole('heading',{name:'Yearly+ price: ₹100'})).toBeVisible();
+    await page.keyboard.press('Escape');
     assert.deepEqual(errors, []);
     await page.evaluate(() => window.renderPlaylistPage(false));
     await expect(page.getByRole('dialog')).toHaveCount(0);

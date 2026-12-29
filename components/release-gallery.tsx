@@ -9,7 +9,7 @@ import type { Release } from '@/lib/types';
 import { artworkPreviewUrl } from '@/lib/artwork-preview';
 import { canRemoveLibraryRelease, recentlyEditedReleaseFirst, releaseEncouragement, showReleaseSuggestions } from '@/lib/release-gallery';
 import { getReleasePortalStage, getReleasePortalStageLabel } from '@/lib/release-portal';
-import { distributionPlanCards } from '@/lib/distribution-plans';
+import { distributionPlanCards, QUICK_RELEASE_TIMING, YEARLY_PLUS_PITCH_COPY } from '@/lib/distribution-plans';
 import { customerMessage } from '@/lib/customer-message';
 import { releaseHaptic } from '@/lib/release-haptics';
 import { CustomerDialog } from './customer-dialog';
@@ -30,7 +30,7 @@ function PlanCollection({ singleReleasePrice, empty = false }: { singleReleasePr
         <div className={s.planName}><h3>{plan.title}</h3>{plan.featured && <span>Popular</span>}</div>
         <p className={s.planPrice}>{money(plan.price)}<span> / {plan.cadence}</span></p>
         <p className={s.planIntro}>{plan.key === 'half_yearly' ? 'Build your release rhythm.' : plan.key === 'yearly' ? 'Make space for a year of music.' : 'Bring your artists together.'}</p>
-        <ul><li><Check size={14}/>{plan.artistLimit} artist profiles</li><li><Check size={14}/>Distribution to all available stores</li><li><Check size={14}/>Artwork, audio and metadata review</li><li><Check size={14}/>{plan.label_editable ? 'Custom label name' : 'HYMN label name'}</li><li><Check size={14}/>{plan.key === 'yearly_plus' ? 'Priority support' : plan.key === 'yearly' ? 'Faster support response' : 'Standard support'}</li></ul>
+        <ul><li><Check size={14}/>{QUICK_RELEASE_TIMING}</li>{plan.key === 'yearly_plus' && <li><Check size={14}/>{YEARLY_PLUS_PITCH_COPY}</li>}<li><Check size={14}/>{plan.artistLimit} artist profiles</li><li><Check size={14}/>Distribution to all available stores</li><li><Check size={14}/>Artwork, audio and metadata review</li><li><Check size={14}/>{plan.label_editable ? 'Custom label name' : 'HYMN label name'}</li><li><Check size={14}/>{plan.key === 'yearly_plus' ? 'Priority support' : plan.key === 'yearly' ? 'Faster support response' : 'Standard support'}</li></ul>
         <div className={s.planTerms}><span>{plan.royaltyCommissionPercent}% distribution partner share</span><span>0% additional HYMN royalty commission</span></div>
         <Link href={`/checkout?product=subscription-${plan.key}`} className={s.planAction}>Choose {plan.title}<ArrowRight size={16}/></Link>
       </article>)}
