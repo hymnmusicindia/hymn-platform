@@ -1,3 +1,4 @@
+import { listPlatformRevenue } from '../lib/platform-revenue';
 import { playlistCuratorAmounts } from '../lib/playlist-review-finance';
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -43,6 +44,7 @@ async function main() {
   await assert.rejects(confirmReviewPayment(checkout.orderId!, paymentId, stranger.id), /customer/);
   payments.get(paymentId)!.amount = 50; await assert.rejects(confirmReviewPayment(checkout.orderId!, paymentId, customer.id), /amount/); payments.get(paymentId)!.amount = 12500;
   const paid = await confirmReviewPayment(checkout.orderId!, paymentId, customer.id); assert.equal(paid.status, "IN_REVIEW"); assert.equal(paid.dueAt!.getTime(), reviewDeadline(paid.paidAt!).getTime());
+  const independentRevenue=(await listPlatformRevenue([],[],[])).find(row=>row.id===`playlist-review:${paid.id}`)!;assert.equal(independentRevenue.receipt,125);assert.equal(independentRevenue.hymn,25,'Captured independent pitch recognises agreed HYMN share before completion');assert.equal(independentRevenue.receipt-independentRevenue.hymn!,100,'Rest belongs to curator');
   await confirmReviewPayment(checkout.orderId!, paymentId, customer.id); assert.equal(await prisma.playlistReviewMail.count({ where: { eventKey: { in: [`review:${paid.id}:paid:curator`, `review:${paid.id}:ready:artist`] } } }), 2);
   assert.equal(reviewDecisionSchema.safeParse({ status: "NOT_A_FIT", remark: "No", nextStep: "" }).success, false);
   assert.equal(trackUrlSchema.safeParse("https://evil.example/track/1234567890123456789012").success, false);
@@ -82,6 +84,7 @@ async function main() {
   payments.set('pay_scheduled', { id: 'pay_scheduled', order_id: scheduledCheckout.orderId!, status: 'captured', amount: 5000, currency: 'INR', created_at: Math.floor(Date.now() / 1000) });
   const reserved = await confirmReviewPayment(scheduledCheckout.orderId!, 'pay_scheduled', customer.id);
   assert.equal(reserved.status, 'WAITING_FOR_RELEASE'); assert.equal(reserved.dueAt, null);
+  const reservedRevenue=(await listPlatformRevenue([],[],[])).find(row=>row.id===`playlist-review:${reserved.id}`)!;assert.equal(reservedRevenue.hymn,50,'Paid HYMN playlist pitch is 100% HYMN revenue while waiting for release');
   assert.equal(await prisma.playlistReviewMail.count({ where: { eventKey: `review:${reserved.id}:paid:curator` } }), 0);
   await assert.rejects(decideReview(curator.id, reserved.id, decision, true), /unpaid|already completed/);
   await prisma.release.update({ where: { id: liveRelease.id }, data: { status: 'LIVE' } });
@@ -101,6 +104,7 @@ async function main() {
   await prisma.playlistReviewRequest.update({ where: { id: hymnCheckout.reviewId }, data: { dueAt: new Date(Date.now() - 1000) } });
   await assert.rejects(decideReview(curator.id, hymnCheckout.reviewId, decision, true), /past its deadline/);
   refundRows.length = 0; await runPlaylistReviewAutomation(); assert.equal((await prisma.playlistReviewRequest.findUniqueOrThrow({ where: { id: hymnCheckout.reviewId } })).status, "REFUNDED");
+  const refundedRevenue=(await listPlatformRevenue([],[],[])).find(row=>row.id===`playlist-review:${hymnCheckout.reviewId}`)!;assert.equal(refundedRevenue.receipt,0);assert.equal(refundedRevenue.hymn,0,'Refund removes HYMN playlist revenue');
   refundRows.length = 0; refundRows.push({ id: "rfnd_fixture_1", amount: 12500, status: "processed" });
   assert.equal(await processPlaylistReviewWebhook({ event: "refund.processed", payload: { refund: { entity: { payment_id: paymentId, id: "rfnd_fixture_1" } } } }), true);
   await processPlaylistReviewWebhook({ event: "payment.dispute.created", payload: { dispute: { entity: { payment_id: paymentId } } } });
@@ -135,6 +139,9 @@ async function main() {
   const independent=await pitch(1,listing.id);assert.equal(independent.amount,12000,'Yearly+ waives 20% of the updated Rs150 fee');
   const independentQuote=await prisma.auditLog.findFirstOrThrow({where:{entity:'playlist_review',entityId:String(independent.reviewId),action:'PLAYLIST_REVIEW_CHECKOUT_CREATED'}});
   assert.equal((independentQuote.metadata as any).curatorMinor,12000);assert.equal((independentQuote.metadata as any).hymnMinor,0);
+  payments.set('pay_plus_revenue',{id:'pay_plus_revenue',order_id:independent.orderId!,status:'captured',amount:12000,currency:'INR',created_at:Math.floor(Date.now()/1000)});
+  await confirmReviewPayment(independent.orderId!,'pay_plus_revenue',member.id);
+  const waivedRevenue=(await listPlatformRevenue([],[],[])).find(row=>row.id===`playlist-review:${independent.reviewId}`)!;assert.equal(waivedRevenue.receipt,120);assert.equal(waivedRevenue.hymn,0,'Yearly+ waiver preserves zero HYMN share and full quoted curator payment');
   const races=await Promise.all([pitch(2),pitch(2)]);assert.deepEqual(races.map(row=>row.amount).sort(),[2500,5000],'Concurrent duplicate release pitches receive one discount');
   await Promise.all([pitch(3),pitch(4),pitch(5)]);
   assert.equal((await pitch(6)).amount,5000,'Seventh release is full price');
