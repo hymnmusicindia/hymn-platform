@@ -9,11 +9,19 @@ import { sendTransactionalEmail } from './email/send-transactional-email';
 import { getEmailConfig } from './email/email-client';
 import { emailLayout } from './email/email-templates';
 import { getPublicAppUrl } from './public-app-url';
+import { supportService } from './support-catalogue';
 
 export class SupportError extends Error { constructor(message: string, public status = 400) { super(message); } }
 export const supportDetails = (value: unknown): SupportDetails => value && typeof value === 'object' && !Array.isArray(value) ? value as SupportDetails : {};
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 const email = z.string().trim().email().max(320);
+async function cancelLinkedCallbacks(tx: Prisma.TransactionClient, ticketId: number, reason: string) {
+  const tasks = await tx.teamTask.findMany({ where: { status: { notIn: ['COMPLETED', 'CANCELLED'] }, followUpContext: { path: ['kind'], equals: 'SUPPORT_CALLBACK' }, OR: [{ recordType: 'support', recordId: ticketId }, { eventKey: { startsWith: 'support-call:' }, AND: [{ followUpContext: { path: ['referenceId'], equals: String(ticketId) } }] }] }, select: { id: true } });
+  if (!tasks.length) return;
+  const ids = tasks.map(task => task.id);
+  await tx.teamCalendarEvent.updateMany({ where: { followUpTaskId: { in: ids }, status: 'SCHEDULED' }, data: { status: 'CANCELLED', version: { increment: 1 }, scheduleRevision: { increment: 1 } } });
+  await tx.teamTask.updateMany({ where: { id: { in: ids }, status: { notIn: ['COMPLETED', 'CANCELLED'] } }, data: { status: 'CANCELLED', blocker: reason, version: { increment: 1 } } });
+}
 export async function validateSupportDetails(body: Record<string, unknown>, user: {id:number; email:string}) {
   const parsed = email.safeParse(body.email === undefined ? user.email : body.email);
   if (!parsed.success) throw new SupportError('Enter a valid contact email address.');
@@ -23,8 +31,74 @@ export async function validateSupportDetails(body: Record<string, unknown>, user
   if (!ids.success || new Set(ids.data).size !== ids.data.length) throw new SupportError('Attach up to three screenshots.');
   if (ids.data.length && await prisma.storedAsset.count({ where: { id: { in: ids.data }, ownerUserId:user.id, assetType:'private_support_screenshot', deletedAt:null } }) !== ids.data.length) throw new SupportError('One of the screenshots is unavailable or does not belong to you.');
   const details: SupportDetails = { email:parsed.data.toLowerCase(), upc, screenshotIds:ids.data };
+  if (body.serviceKey !== undefined) {
+    const service = supportService(String(body.serviceKey));
+    if (service.id !== body.serviceKey || !service.issues.some(issue => issue[0] === body.issueKey)) throw new SupportError('Choose a service and an issue belonging to it.');
+    details.serviceKey = service.id; details.issueKey = String(body.issueKey);
+    if (!['English', 'Hindi', 'Other'].includes(String(body.language || 'English'))) throw new SupportError('Choose a supported language preference.');
+    details.language = String(body.language || 'English');
+  }
+  const id = (key: string) => { const raw = body[key]; if (raw === undefined || raw === null || raw === '') return null; const value = Number(raw); if (!Number.isSafeInteger(value) || value < 1 || value > 2147483647) throw new SupportError('Choose a valid related record.'); return value; };
+  const releaseId = id('relatedReleaseId'), trackId = id('trackId');
+  if (trackId && !releaseId) throw new SupportError('Select the release before selecting its track.');
+  if (releaseId) {
+    const release = await prisma.release.findFirst({ where: { id: releaseId, OR: [{ ownerUserId: user.id }, { ownerUserId: null, userId: user.id, releaseSource: { not: 'ADMIN_MANUAL' } }] }, select: { title: true, upc: true, tracks: { select: { id: true, title: true, trackNumber: true } } } });
+    if (!release) throw new SupportError('Release not found.', 404);
+    details.releaseTitle = release.title; if (!upc && release.upc) details.upc = release.upc;
+    if (trackId) { const track = release.tracks.find(track => track.id === trackId); if (!track) throw new SupportError('This track does not belong to the selected release.', 404); details.trackId = track.id; details.trackTitle = track.title; details.trackNumber = track.trackNumber; }
+  }
+  const orderId = id('relatedOrderId'), projectId = id('relatedStudioOrderId');
+  if (orderId) { const order = await prisma.checkoutOrder.findFirst({ where: { id: orderId, userId: user.id }, select: { id: true, productId: true } }); if (!order) throw new SupportError('Order not found.', 404); details.relatedOrderId = order.id; details.orderLabel = `${order.productId} · Order #${order.id}`; }
+  if (projectId) { const project = await prisma.studioServiceOrder.findFirst({ where: { id: projectId, customerId: user.id }, select: { id: true, publicId: true, projectTitle: true } }); if (!project) throw new SupportError('Studio project not found.', 404); details.relatedStudioOrderId = project.id; details.projectTitle = project.projectTitle; details.projectPublicId = project.publicId; }
   if (body.callbackRequested === true) Object.assign(details, callbackDetails(body));
   return details;
+}
+
+/** Customer messages are durable in-app records, never outbound email jobs. */
+export async function supportCustomerAction(ticketId: number, userId: number, body: Record<string, unknown>) {
+  const input = z.object({ requestKey: z.string().uuid(), action: z.enum(['customer-reply', 'customer-follow-up', 'customer-close']), message: z.string().trim().max(10000).optional() }).safeParse(body);
+  if (!input.success) throw new SupportError('Check your message and retry.');
+  const value = input.data;
+  if (value.action === 'customer-reply' && (value.message?.length || 0) < 10) throw new SupportError('Add at least 10 characters to your reply.');
+  const message = value.action === 'customer-close' ? 'The customer closed this request.' : value.action === 'customer-follow-up' ? value.message || 'The customer requested an update on this request.' : value.message!;
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM support_tickets WHERE id = ${ticketId} FOR UPDATE`;
+    const ticket = await tx.supportTicket.findUnique({ where: { id: ticketId } });
+    if (!ticket || ticket.userId !== userId) throw new SupportError('Ticket not found.', 404);
+    const key = `support-customer:${userId}:${ticketId}:${value.requestKey}`;
+    const prior = await tx.supportReply.findUnique({ where: { requestKey: key } });
+    if (prior) { if (prior.body !== message || prior.kind !== value.action) throw new SupportError('This request was already recorded. Refresh the conversation.', 409); return readSupportTicketIn(tx, ticketId); }
+    if (ticket.status === 'CLOSED') { if (value.action === 'customer-close') return readSupportTicketIn(tx, ticketId); throw new SupportError('This request is closed. Please start a new request.', 409); }
+    await tx.supportReply.create({ data: { ticketId, authorId: userId, requestKey: key, kind: value.action, subject: ticket.subject, recipient: '', body: message, status: 'RECEIVED' } });
+    await tx.supportTicket.update({ where: { id: ticketId }, data: { status: value.action === 'customer-close' ? 'CLOSED' : ticket.status === 'RESOLVED' ? 'OPEN' : ticket.status, updatedAt: new Date(Math.max(Date.now(), ticket.updatedAt.getTime() + 1)) } });
+    if (value.action !== 'customer-close') await tx.adminTask.upsert({ where: { eventKey: `support:${ticketId}:customer:${value.requestKey}` }, create: { eventKey: `support:${ticketId}:customer:${value.requestKey}`, type: 'Support follow-up', priority: ticket.priority === 'high' ? 'high' : 'normal', title: ticket.subject, body: 'The customer added a message or requested an update.', href: `/admin?tab=support&ticketId=${ticketId}`, entityType: 'support_ticket', entityId: String(ticketId) }, update: {} });
+    if (value.action === 'customer-close') {
+      await tx.adminTask.updateMany({ where: { entityType: 'support_ticket', entityId: String(ticketId), type: { in: ['Support Ticket Open', 'Support follow-up', 'Support callback'] }, status: { not: 'resolved' } }, data: { status: 'resolved', resolvedAt: new Date(), resolutionNote: 'Customer closed the request.' } });
+      await cancelLinkedCallbacks(tx, ticketId, 'Customer closed the support request; do not place another callback.');
+      const details = supportDetails(ticket.details); if (['REQUESTED', 'ASSIGNED'].includes(details.callbackStatus || '')) await tx.supportTicket.update({ where: { id: ticketId }, data: { details: json({ ...details, callbackStatus: 'CANCELLED' }) } });
+    }
+    await tx.auditLog.create({ data: { actorType: 'user', actorId: userId, action: `support.${value.action}`, entity: 'support_ticket', entityId: String(ticketId) } });
+    return readSupportTicketIn(tx, ticketId);
+  });
+}
+
+export async function updateSupportOperations(ticketId: number, body: Record<string, unknown>) {
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM support_tickets WHERE id = ${ticketId} FOR UPDATE`;
+    const ticket = await tx.supportTicket.findUnique({ where: { id: ticketId } });
+    if (!ticket) throw new SupportError('Ticket not found.', 404);
+    if (body.expectedUpdatedAt !== undefined && String(body.expectedUpdatedAt) !== ticket.updatedAt.toISOString()) throw new SupportError('This request changed. Refresh before updating it.', 409);
+    const data: Prisma.SupportTicketUpdateInput = { updatedAt: new Date(Math.max(Date.now(), ticket.updatedAt.getTime() + 1)) };
+    if (body.action === 'update-priority') { if (!['normal', 'high'].includes(String(body.priority))) throw new SupportError('Choose a valid priority.'); data.priority = String(body.priority); }
+    else { if (!['open', 'in_progress', 'resolved', 'closed'].includes(String(body.status))) throw new SupportError('Choose a valid status.'); data.status = String(body.status).toUpperCase() as 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED'; }
+    await tx.supportTicket.update({ where: { id: ticketId }, data });
+    if (['resolved', 'closed'].includes(String(body.status))) {
+      await tx.adminTask.updateMany({ where: { entityType: 'support_ticket', entityId: String(ticketId), type: { in: ['Support Ticket Open', 'Support follow-up', 'Support callback'] }, status: { not: 'resolved' } }, data: { status: 'resolved', resolvedAt: new Date(), resolutionNote: `Support request ${String(body.status)}.` } });
+      await cancelLinkedCallbacks(tx, ticketId, 'Support request resolved or closed; any further callback needs a new request.');
+      const details = supportDetails(ticket.details); if (['REQUESTED', 'ASSIGNED'].includes(details.callbackStatus || '')) await tx.supportTicket.update({ where: { id: ticketId }, data: { details: json({ ...details, callbackStatus: 'CANCELLED' }) } });
+    }
+    return readSupportTicketIn(tx, ticketId);
+  });
 }
 export function callbackDetails(body: Record<string, unknown>): SupportDetails {
   const phone = String(body.callbackPhone || '').replace(/[\s().-]/g, '');
@@ -51,6 +125,7 @@ export async function changeSupportCallback(id:number, userId:number | null, bod
       Object.assign(details, callbackDetails(body));
     }
     await tx.supportTicket.update({where:{id},data:{details:json(details)}});
+    if (body.action === 'callback-contacted') await cancelLinkedCallbacks(tx, id, 'Support recorded customer contact; the duplicate pending callback is no longer needed.');
     return readSupportTicketIn(tx,id);
   });
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../lib/prisma';
-import { validateSupportDetails, changeSupportCallback, queueSupportReply, retrySupportReply, processSupportMail, readSupportTicket } from '../lib/support';
+import { validateSupportDetails, changeSupportCallback, queueSupportReply, retrySupportReply, processSupportMail, readSupportTicket, supportCustomerAction, updateSupportOperations } from '../lib/support';
 import { createSupportTicket } from '../lib/db';
 import { validatePrivateUpload } from '../lib/private-storage';
 import { supportTemplate } from '../lib/support-content';
@@ -80,6 +80,26 @@ async function main() {
   const legacyAdminReply=await queueSupportReply(ticket.id,0,{requestKey:randomUUID(),kind:'solution',subject:'Legacy admin response',body:'This reply supports the separately authenticated administrator session.',reviewed:true});
   assert.equal(legacyAdminReply.authorId,0);
   assert.equal((await prisma.auditLog.findFirstOrThrow({where:{action:'support.email_queued',newValue:{path:['replyId'],equals:legacyAdminReply.id}}})).actorId,null);
+  const release=await prisma.release.create({data:{userId:customer.id,title:'Selected release',artistName:'Support artist',genre:'Pop',releaseDate:new Date(),tracks:{create:{title:'Selected track',trackNumber:1}}},include:{tracks:true}});
+  const foreign=await prisma.release.create({data:{userId:reviewer.id,title:'Other account',artistName:'Other artist',genre:'Pop',releaseDate:new Date(),tracks:{create:{title:'Other track',trackNumber:1}}},include:{tracks:true}});
+  await assert.rejects(validateSupportDetails({serviceKey:'distribution',issueKey:'not-real'},customer),/Choose a service/);
+  await assert.rejects(validateSupportDetails({relatedReleaseId:foreign.id},customer),/Release not found/);
+  await assert.rejects(validateSupportDetails({relatedReleaseId:release.id,trackId:foreign.tracks[0].id},customer),/does not belong/);
+  await assert.rejects(validateSupportDetails({trackId:release.tracks[0].id},customer),/Select the release/);
+  const context=await validateSupportDetails({serviceKey:'distribution',issueKey:'delivery',language:'Hindi',relatedReleaseId:release.id,trackId:release.tracks[0].id,releaseTitle:'Spoofed title'},customer);
+  assert.equal(context.releaseTitle,'Selected release');assert.equal(context.trackTitle,'Selected track');assert.equal(context.language,'Hindi');
+  const thread=await createSupportTicket({userId:customer.id,subject:'New conversation',message:'The selected release needs more information.',details:context,relatedReleaseId:release.id});
+  const request={action:'customer-reply',requestKey:randomUUID(),message:'Please check the selected track for me.'};
+  await assert.rejects(supportCustomerAction(thread.id,reviewer.id,request),/not found/);
+  await Promise.all([supportCustomerAction(thread.id,customer.id,request),supportCustomerAction(thread.id,customer.id,request)]);
+  assert.equal(await prisma.supportReply.count({where:{ticketId:thread.id}}),1,'Concurrent retries produce one customer message.');
+  const customerReply=await prisma.supportReply.findFirstOrThrow({where:{ticketId:thread.id}});assert.equal(customerReply.status,'RECEIVED');
+  await processSupportMail(customerReply.id,async()=>{throw Error('Customer messages must never become outbound mail.');});
+  const before=await readSupportTicket(thread.id);await updateSupportOperations(thread.id,{action:'update-status',status:'resolved',expectedUpdatedAt:before!.updatedAt});
+  await assert.rejects(updateSupportOperations(thread.id,{action:'update-priority',priority:'high',expectedUpdatedAt:before!.updatedAt}),/changed/);
+  const reopened=await supportCustomerAction(thread.id,customer.id,{action:'customer-follow-up',requestKey:randomUUID()});assert.equal(reopened.status,'open');
+  const closed=await supportCustomerAction(thread.id,customer.id,{action:'customer-close',requestKey:randomUUID()});assert.equal(closed.status,'closed');
+  await assert.rejects(supportCustomerAction(thread.id,customer.id,{action:'customer-reply',requestKey:randomUUID(),message:'Trying to reply to a closed conversation.'}),/closed/);
   console.log('PASS support workflow: real SQL migration, required email, optional UPC, private screenshots, callbacks/Team OS, outcomes, customer rescheduling, templates, idempotency, concurrent outbox claims, escaping, delivery review and safe retry. No real mail was sent.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>prisma.$disconnect());

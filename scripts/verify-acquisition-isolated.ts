@@ -244,6 +244,8 @@ async function main() {
       await run(['node_modules/prisma/build/index.js','db','execute','--file','prisma/migrations/20261023210000_support_callbacks_and_replies/migration.sql','--schema','prisma/schema.prisma']);
       await run(['node_modules/prisma/build/index.js','migrate','diff','--from-url',env.DATABASE_URL,'--to-schema-datamodel','prisma/schema.prisma','--script','--output',path.join(fixture,'support-diff.sql')]);
       if (/support_replies|support_tickets/.test(readFileSync(path.join(fixture,'support-diff.sql'),'utf8'))){console.log(readFileSync(path.join(fixture,'support-diff.sql'),'utf8'));throw new Error('Support migration does not match schema.');}
+      // The workflow also exercises current Team contact logic added after this migration baseline.
+      await run(['node_modules/prisma/build/index.js','db','push','--schema','prisma/schema.prisma','--skip-generate','--accept-data-loss']);
       await run(['--conditions=react-server','--import','tsx','scripts/verify-support-workflow.ts'],process.execPath,{...env,JWT_SECRET:'support-fixture-secret-must-be-long-enough',APP_URL:'https://hymn.fixture'});
       return;
     }

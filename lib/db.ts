@@ -841,6 +841,8 @@ function prismaTicketStatus(status: SupportTicketStatus) {
 
 export function mapSupportTicket(row: any): SupportTicket {
   return {
+    customerName: row.user?.name || row.customerName,
+    customerAvatar: row.user?.avatar || row.customerAvatar || null,
     id: Number(row.id),
     userId: Number(row.userId ?? row.user_id),
     details: row.details || {},
@@ -881,7 +883,7 @@ export async function listSupportTicketsByUser(userId: number) {
 
 export async function listAllSupportTickets() {
   if (usesPostgresPrisma()) {
-    const tickets = await (prisma as any).supportTicket.findMany({ include: { user: { select: { email: true } }, replies: { orderBy: { createdAt: "asc" } } }, orderBy: { createdAt: "desc" } });
+    const tickets = await (prisma as any).supportTicket.findMany({ include: { user: { select: { email: true, name: true, avatar: true } }, replies: { orderBy: { createdAt: "asc" } } }, orderBy: { createdAt: "desc" } });
     return tickets.map((row: any) => {
       const ticket = mapSupportTicket(row);
       return { ...ticket, details: { ...ticket.details, email: ticket.details?.email || row.user.email } };

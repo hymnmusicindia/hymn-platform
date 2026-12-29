@@ -2,7 +2,7 @@ import { requireSupportAccess } from "@/lib/support-access";
 import { isSameAppOrigin } from "@/lib/request-origin";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { SupportError, validateSupportDetails, changeSupportCallback, queueSupportReply, retrySupportReply, processSupportMail, readSupportTicket } from "@/lib/support";
+import { SupportError, validateSupportDetails, changeSupportCallback, queueSupportReply, retrySupportReply, processSupportMail, readSupportTicket, supportCustomerAction, updateSupportOperations } from "@/lib/support";
 import { after, NextResponse } from "next/server";
 import { createSupportTicket, listAllSupportTickets, listSupportTicketsByUser, updateSupportTicketStatus } from "@/lib/db";
 import { requireUser } from "@/lib/access";
@@ -37,7 +37,7 @@ async function post(request: Request) {
   if(!body||typeof body!=="object"||Array.isArray(body))throw new SupportError("Invalid request.");
   const action = String(body.action || "create");
 
-  if (["update-status", "send-reply", "retry-reply", "callback-no-answer", "callback-contacted"].includes(action)) {
+  if (["update-status", "update-priority", "send-reply", "retry-reply", "callback-no-answer", "callback-contacted"].includes(action)) {
     const access = await requireSupportAccess();
     if ("error" in access) return access.error;
     const actorId = "sub" in access ? Number(access.sub) : 0;
@@ -55,17 +55,25 @@ async function post(request: Request) {
       await logAuditEvent({actorType:"admin",actorId:actorId || null,entityType:"support_ticket",entityId:ticketId,action:`support.${action}`,newValue:{notes:String(body.notes).slice(0,2000)}});
       return NextResponse.json({ticket});
     }
+    if (action === 'update-priority') { const ticket = await updateSupportOperations(ticketId, body); await logAuditEvent({ actorType: 'admin', actorId: actorId || null, entityType: 'support_ticket', entityId: ticketId, action: 'support.priority_updated', newValue: { priority: body.priority } }); return NextResponse.json({ ticket }); }
     const status = parseStatus(body.status);
     if (!status) throw new SupportError("A valid ticket status is required.");
-    await prisma.supportTicket.findUniqueOrThrow({where:{id:ticketId}}).catch(()=>{throw new SupportError("Ticket not found.",404);});
-    await updateSupportTicketStatus(ticketId,status);
+    const updatedTicket = await updateSupportOperations(ticketId, body);
     if (status === "resolved" || status === "closed") await resolveAdminTask(`support:${ticketId}:open`, `Support ticket ${status}.`);
     await logAuditEvent({actorType:"admin",actorId:actorId || null,entityType:"support_ticket",entityId:ticketId,action:`support.${status}`});
-    return NextResponse.json({ticket:await readSupportTicket(ticketId)});
+    return NextResponse.json({ticket:updatedTicket});
   }
   const result = await requireUser();
   if ("error" in result) return result.error;
   if (!await prisma.user.count({where:{id:result.user.id,status:"ACTIVE"}})) throw new SupportError("Your account is not active.",403);
+  if (['customer-reply', 'customer-follow-up', 'customer-close'].includes(action)) {
+    const id = Number(body.ticketId); if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) throw new SupportError('Invalid ticket.');
+    const rate = await consumeRateLimit({ scope: 'support-customer-update', identity: String(result.user.id), limit: 15, windowSeconds: 3600 });
+    if (!rate.allowed) throw new SupportError('Update limit reached. Please try again later.', 429);
+    const ticket = await supportCustomerAction(id, result.user.id, body);
+    if (action === 'customer-close') await resolveAdminTask(`support:${id}:open`, 'Customer closed the request.');
+    return NextResponse.json({ ticket }, { headers: { 'Cache-Control': 'private, no-store' } });
+  }
   if (action === "request-callback") {
     if(!Number.isSafeInteger(Number(body.ticketId))||Number(body.ticketId)<1)throw new SupportError("Invalid ticket.");
     const rate=await consumeRateLimit({scope:"support-callback",identity:String(result.user.id),limit:5,windowSeconds:3600});

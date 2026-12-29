@@ -38,6 +38,8 @@ export interface Notification {
 }
 
 export interface SupportTicket {
+  customerName?: string;
+  customerAvatar?: string | null;
   id: number;
   userId: number;
   subject: string;
@@ -55,6 +57,14 @@ export interface SupportTicket {
 }
 
 export interface SupportDetails {
+  serviceKey?: string;
+  issueKey?: string;
+  language?: string;
+  relatedOrderId?: number;
+  relatedStudioOrderId?: number;
+  projectTitle?: string;
+  projectPublicId?: string;
+  orderLabel?: string;
   contactPhone?: string;
   contactSaved?: boolean;
   source?: string;
