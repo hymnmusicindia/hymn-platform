@@ -57,6 +57,8 @@ export interface SupportTicket {
 }
 
 export interface SupportDetails {
+  messageAttachments?: Record<string, number[]>;
+  review?: { stars: number; remarks: string; createdAt: string };
   serviceKey?: string;
   issueKey?: string;
   language?: string;

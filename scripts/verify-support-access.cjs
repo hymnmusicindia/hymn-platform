@@ -16,7 +16,7 @@ const mocks={
   '@/lib/rate-limit':{consumeRateLimit:async()=>({allowed:true})},
   '@/lib/db':{listAllSupportTickets:async()=>[{id:10,userId:8}],listSupportTicketsByUser:async userId=>[{id:11,userId}]},
   '@/lib/task-queue':{}, '@/lib/audit-log':{},
-  '@/lib/support':{SupportError:class extends Error{},queueSupportReply:async(id,authorId)=>{queued++;return {id,authorId}},readSupportTicket:async id=>({id})}
+  '@/lib/support':{SupportError:class extends Error{},queueSupportReply:async(id,authorId)=>{queued++;return {id,authorId}},supportStaffMessage:async id=>({id}),readSupportTicket:async id=>({id})}
 };
 function load(file){const box={exports:{},require:name=>{assert.ok(name in mocks,name);return mocks[name]},Response,Request,URL,console};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,box);return box.exports;}
 (async()=>{
@@ -24,9 +24,12 @@ function load(file){const box={exports:{},require:name=>{assert.ok(name in mocks
   const route=load('app/api/support-tickets/route.ts');
   let response=await route.GET();assert.equal((await response.json()).tickets[0].userId,3);
   const reply=()=>route.POST(new Request('https://hymn.fixture/api/support-tickets',{method:'POST',body:JSON.stringify({action:'send-reply',ticketId:10})}));
+  const chat=()=>route.POST(new Request('https://hymn.fixture/api/support-tickets',{method:'POST',body:JSON.stringify({action:'staff-chat',ticketId:10})}));
+  assert.equal((await chat()).status,403);
   assert.equal((await reply()).status,403);assert.equal(queued,0);
   member=true;assert.equal((await reply()).status,403);
   granted=true;response=await route.GET();assert.equal((await response.json()).reviewer,true);assert.match(response.headers.get('cache-control'),/private, no-store/);
+  assert.equal((await chat()).status,200);
   assert.equal((await reply()).status,200);assert.equal(queued,1);
   active=false;assert.equal((await reply()).status,403);
   admin=true;assert.equal((await reply()).status,200);

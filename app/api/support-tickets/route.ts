@@ -2,7 +2,7 @@ import { requireSupportAccess } from "@/lib/support-access";
 import { isSameAppOrigin } from "@/lib/request-origin";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { SupportError, validateSupportDetails, changeSupportCallback, queueSupportReply, retrySupportReply, processSupportMail, readSupportTicket, supportCustomerAction, updateSupportOperations } from "@/lib/support";
+import { supportStaffMessage, reviewSupportTicket, SupportError, validateSupportDetails, changeSupportCallback, queueSupportReply, retrySupportReply, processSupportMail, readSupportTicket, supportCustomerAction, updateSupportOperations } from "@/lib/support";
 import { after, NextResponse } from "next/server";
 import { createSupportTicket, listAllSupportTickets, listSupportTicketsByUser, updateSupportTicketStatus } from "@/lib/db";
 import { requireUser } from "@/lib/access";
@@ -37,12 +37,17 @@ async function post(request: Request) {
   if(!body||typeof body!=="object"||Array.isArray(body))throw new SupportError("Invalid request.");
   const action = String(body.action || "create");
 
-  if (["update-status", "update-priority", "send-reply", "retry-reply", "callback-no-answer", "callback-contacted"].includes(action)) {
+  if (["staff-chat", "update-status", "update-priority", "send-reply", "retry-reply", "callback-no-answer", "callback-contacted"].includes(action)) {
     const access = await requireSupportAccess();
     if ("error" in access) return access.error;
     const actorId = "sub" in access ? Number(access.sub) : 0;
     const ticketId = Number(body.ticketId);
     if (!Number.isInteger(ticketId) || ticketId <= 0) throw new SupportError("Invalid ticket.");
+    if (action === "staff-chat") {
+      const rate = await consumeRateLimit({ scope: 'support-staff-chat', identity: String(actorId || 'admin-session'), limit: 60, windowSeconds: 3600 });
+      if (!rate.allowed) throw new SupportError('Message limit reached. Please try later.', 429);
+      return NextResponse.json({ ticket: await supportStaffMessage(ticketId, actorId, body) }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     if (action === "send-reply" || action === "retry-reply") {
       const rate = await consumeRateLimit({scope:"support-reply",identity:String(actorId || "admin-session"),limit:30,windowSeconds:3600});
       if (!rate.allowed) throw new SupportError("Email limit reached. Try later.",429);
@@ -66,11 +71,11 @@ async function post(request: Request) {
   const result = await requireUser();
   if ("error" in result) return result.error;
   if (!await prisma.user.count({where:{id:result.user.id,status:"ACTIVE"}})) throw new SupportError("Your account is not active.",403);
-  if (['customer-reply', 'customer-follow-up', 'customer-close'].includes(action)) {
+  if (['customer-review', 'customer-reply', 'customer-follow-up', 'customer-close'].includes(action)) {
     const id = Number(body.ticketId); if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) throw new SupportError('Invalid ticket.');
     const rate = await consumeRateLimit({ scope: 'support-customer-update', identity: String(result.user.id), limit: 15, windowSeconds: 3600 });
     if (!rate.allowed) throw new SupportError('Update limit reached. Please try again later.', 429);
-    const ticket = await supportCustomerAction(id, result.user.id, body);
+    const ticket = action === 'customer-review' ? await reviewSupportTicket(id, result.user.id, body) : await supportCustomerAction(id, result.user.id, body);
     if (action === 'customer-close') await resolveAdminTask(`support:${id}:open`, 'Customer closed the request.');
     return NextResponse.json({ ticket }, { headers: { 'Cache-Control': 'private, no-store' } });
   }

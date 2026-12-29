@@ -56,10 +56,11 @@ export async function validateSupportDetails(body: Record<string, unknown>, user
 
 /** Customer messages are durable in-app records, never outbound email jobs. */
 export async function supportCustomerAction(ticketId: number, userId: number, body: Record<string, unknown>) {
-  const input = z.object({ requestKey: z.string().uuid(), action: z.enum(['customer-reply', 'customer-follow-up', 'customer-close']), message: z.string().trim().max(10000).optional() }).safeParse(body);
+  const input = z.object({ requestKey: z.string().uuid(), action: z.enum(['customer-reply', 'customer-follow-up', 'customer-close']), message: z.string().trim().max(10000).optional(), screenshotIds: z.array(z.number().int().positive()).max(3).default([]) }).safeParse(body);
   if (!input.success) throw new SupportError('Check your message and retry.');
   const value = input.data;
-  if (value.action === 'customer-reply' && (value.message?.length || 0) < 10) throw new SupportError('Add at least 10 characters to your reply.');
+  if (new Set(value.screenshotIds).size !== value.screenshotIds.length || (value.action !== 'customer-reply' && value.screenshotIds.length)) throw new SupportError('Attach up to three unique files to a reply.');
+  if (value.action === 'customer-reply' && (value.message?.length || 0) < 1) throw new SupportError('Write a message before sending.');
   const message = value.action === 'customer-close' ? 'The customer closed this request.' : value.action === 'customer-follow-up' ? value.message || 'The customer requested an update on this request.' : value.message!;
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM support_tickets WHERE id = ${ticketId} FOR UPDATE`;
@@ -67,9 +68,11 @@ export async function supportCustomerAction(ticketId: number, userId: number, bo
     if (!ticket || ticket.userId !== userId) throw new SupportError('Ticket not found.', 404);
     const key = `support-customer:${userId}:${ticketId}:${value.requestKey}`;
     const prior = await tx.supportReply.findUnique({ where: { requestKey: key } });
-    if (prior) { if (prior.body !== message || prior.kind !== value.action) throw new SupportError('This request was already recorded. Refresh the conversation.', 409); return readSupportTicketIn(tx, ticketId); }
+    if (prior) { if (prior.body !== message || prior.kind !== value.action || JSON.stringify(supportDetails(ticket.details).messageAttachments?.[prior.id] || []) !== JSON.stringify(value.screenshotIds)) throw new SupportError('This request was already recorded. Refresh the conversation.', 409); return readSupportTicketIn(tx, ticketId); }
     if (ticket.status === 'CLOSED') { if (value.action === 'customer-close') return readSupportTicketIn(tx, ticketId); throw new SupportError('This request is closed. Please start a new request.', 409); }
-    await tx.supportReply.create({ data: { ticketId, authorId: userId, requestKey: key, kind: value.action, subject: ticket.subject, recipient: '', body: message, status: 'RECEIVED' } });
+    if (value.screenshotIds.length && await tx.storedAsset.count({ where: { id: { in: value.screenshotIds }, ownerUserId: userId, assetType: 'private_support_screenshot', deletedAt: null } }) !== value.screenshotIds.length) throw new SupportError('Attachment unavailable.', 404);
+    const reply = await tx.supportReply.create({ data: { ticketId, authorId: userId, requestKey: key, kind: value.action, subject: ticket.subject, recipient: '', body: message, status: 'RECEIVED' } });
+    if (value.screenshotIds.length) { const details = supportDetails(ticket.details); await tx.supportTicket.update({ where: { id: ticketId }, data: { details: json({ ...details, screenshotIds: [...new Set([...(details.screenshotIds || []), ...value.screenshotIds])], messageAttachments: { ...details.messageAttachments, [reply.id]: value.screenshotIds } }) } }); }
     await tx.supportTicket.update({ where: { id: ticketId }, data: { status: value.action === 'customer-close' ? 'CLOSED' : ticket.status === 'RESOLVED' ? 'OPEN' : ticket.status, updatedAt: new Date(Math.max(Date.now(), ticket.updatedAt.getTime() + 1)) } });
     if (value.action !== 'customer-close') await tx.adminTask.upsert({ where: { eventKey: `support:${ticketId}:customer:${value.requestKey}` }, create: { eventKey: `support:${ticketId}:customer:${value.requestKey}`, type: 'Support follow-up', priority: ticket.priority === 'high' ? 'high' : 'normal', title: ticket.subject, body: 'The customer added a message or requested an update.', href: `/admin?tab=support&ticketId=${ticketId}`, entityType: 'support_ticket', entityId: String(ticketId) }, update: {} });
     if (value.action === 'customer-close') {
@@ -199,4 +202,38 @@ export async function processSupportMail(id?:string, deliver = sendTransactional
     } catch { await prisma.supportReply.updateMany({where:{id:job.id,status:'SENDING'},data:{status:'REVIEW',error:'Delivery could not be confirmed. Inspect email logs before resending.'}}); }
   }
   return {processed,configured:true};
+}
+
+/** Direct chat messages are delivered in-app, independently of the email outbox. */
+export async function supportStaffMessage(ticketId: number, authorId: number, body: Record<string, unknown>) {
+  const input = z.object({ requestKey: z.string().uuid(), message: z.string().trim().min(1).max(10000) }).safeParse(body);
+  if (!input.success) throw new SupportError('Write a message before sending.');
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM support_tickets WHERE id = ${ticketId} FOR UPDATE`;
+    const ticket = await tx.supportTicket.findUnique({ where: { id: ticketId } });
+    if (!ticket) throw new SupportError('Ticket not found.', 404);
+    const requestKey = `support-chat:${authorId}:${ticketId}:${input.data.requestKey}`;
+    const prior = await tx.supportReply.findUnique({ where: { requestKey } });
+    if (prior) { if (prior.body !== input.data.message) throw new SupportError('Message already recorded.', 409); return readSupportTicketIn(tx, ticketId); }
+    if (ticket.status === 'CLOSED') throw new SupportError('Reopen the request before replying.', 409);
+    await tx.supportReply.create({ data: { ticketId, authorId, requestKey, kind: 'staff-chat', recipient: '', subject: ticket.subject, body: input.data.message, status: 'DELIVERED' } });
+    await tx.supportTicket.update({ where: { id: ticketId }, data: { status: 'IN_PROGRESS', updatedAt: new Date(Math.max(Date.now(), ticket.updatedAt.getTime() + 1)) } });
+    await tx.auditLog.create({ data: { actorType: 'admin', actorId: authorId || null, action: 'support.chat_reply', entity: 'support_ticket', entityId: String(ticketId) } });
+    return readSupportTicketIn(tx, ticketId);
+  });
+}
+export async function reviewSupportTicket(ticketId: number, userId: number, body: Record<string, unknown>) {
+  const input = z.object({ stars: z.number().int().min(1).max(5), remarks: z.string().trim().max(2000).default('') }).safeParse(body);
+  if (!input.success) throw new SupportError('Choose one to five stars and keep remarks under 2,000 characters.');
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM support_tickets WHERE id = ${ticketId} FOR UPDATE`;
+    const ticket = await tx.supportTicket.findUnique({ where: { id: ticketId } });
+    if (!ticket || ticket.userId !== userId) throw new SupportError('Ticket not found.', 404);
+    if (ticket.status !== 'CLOSED') throw new SupportError('Close the request before reviewing it.', 409);
+    const details = supportDetails(ticket.details);
+    if (details.review) { if (details.review.stars !== input.data.stars || details.review.remarks !== input.data.remarks) throw new SupportError('A review has already been submitted.', 409); return readSupportTicketIn(tx, ticketId); }
+    await tx.supportTicket.update({ where: { id: ticketId }, data: { details: json({ ...details, review: { ...input.data, createdAt: new Date().toISOString() } }) } });
+    await tx.auditLog.create({ data: { actorType: 'user', actorId: userId, action: 'support.reviewed', entity: 'support_ticket', entityId: String(ticketId), newValue: { stars: input.data.stars } } });
+    return readSupportTicketIn(tx, ticketId);
+  });
 }

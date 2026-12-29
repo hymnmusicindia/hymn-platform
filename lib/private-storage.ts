@@ -21,7 +21,7 @@ export interface PrivateStorageAdapter {
 }
 
 const policies: Record<PrivateAssetType, { max: number; mime: string[] }> = {
-  private_support_screenshot: { max: 5 * 1024 * 1024, mime: ["image/jpeg", "image/png", "image/webp"] },
+  private_support_screenshot: { max: 5 * 1024 * 1024, mime: ["image/jpeg", "image/png", "image/webp", "application/pdf"] },
   private_team_attachment: { max: 25 * 1024 * 1024, mime: ["application/pdf", "image/jpeg", "image/png", "text/plain", "text/csv", "audio/mpeg", "audio/wav", "audio/x-wav", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"] },
   private_audio_master: { max: 500 * 1024 * 1024, mime: ["audio/wav", "audio/x-wav", "audio/mpeg"] },
   private_studio_source: { max: 2 * 1024 * 1024 * 1024, mime: ["audio/wav", "audio/x-wav", "audio/flac", "audio/mpeg", "application/zip"] },

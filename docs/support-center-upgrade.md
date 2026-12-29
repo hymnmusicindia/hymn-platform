@@ -27,3 +27,13 @@ Existing private-asset authorization, support permissions, durable email outbox,
 - Support permission regression, TypeScript and production compile checks accompany the change.
 
 The database fixture first verifies the historical support migration, then aligns its disposable database with the current schema so newer Team contact logic can run. It never targets production. The feature uses existing JSON details and reply records and requires no production schema migration. Test email delivery is mocked.
+
+## In-app conversations and feedback
+
+Tickets now have an always-available message composer, distinct customer/support bubbles, private attachments in their corresponding message and automatic refresh every eight seconds while the tab is visible. The timeline follows new messages unless the reader has scrolled upward. Failed sends retain the message and attachment selection; stable request keys prevent duplicates. Staff use `staff-chat` for a direct in-app answer, stored as DELIVERED, never as an outbound email job. Reviewed email remains a separate secondary tool. The floating support history also includes delivered staff chat replies.
+
+Initial requests and follow-up messages accept up to three PNG/JPG/WebP/PDF files, five MB each. The existing private asset category is retained for compatibility. File signatures, owner, MIME type and size are checked. Message-to-asset mappings live in ticket details, with an aggregate private asset index for support-reviewer authorization.
+
+After a customer confirms closure, an optional one-to-five-star review and up to 2,000 characters of remarks appear. Reviews are owner-only, closed-ticket-only, write-once and safe to retry. Staff can read the feedback in the ticket. Messages and reviews use row locks, permission checks and rate limits. No new production migration is required.
+
+The public contact/partner form now validates the configured public application origin using the shared origin guard, rather than comparing it to the reverse proxy's internal request URL. Missing, malformed and foreign origins are rejected. `node scripts/verify-contact-origin.cjs` covers the actual lead handler behind an internal proxy.

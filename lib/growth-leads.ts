@@ -1,3 +1,4 @@
+import { isSameAppOrigin } from "@/lib/request-origin";
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -13,7 +14,7 @@ const schema = z.object({
 });
 
 export async function receiveGrowthLead(request: Request, kind: "contact" | "partner") {
-  if (request.headers.get("origin") && request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
+  if (!isSameAppOrigin(request)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   try {
     const rate = await consumeRateLimit({ scope: `lead.${kind}`, identity: requestIdentity(request), limit: 10, windowSeconds: 600 });
     if (!rate.allowed) return NextResponse.json({ error: "Please wait before sending another request." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
