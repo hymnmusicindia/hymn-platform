@@ -11,13 +11,13 @@ export function beatStoreOnboardingHref(signedIn: boolean) {
 }
 
 function genreImage(genre: string) {
-  if (/hip|trap|drill|rap|boom/i.test(genre)) return "/images/producers/noirwave-music-producer-profile.png";
-  if (/pop/i.test(genre)) return "/images/producers/nysa-bloom-music-producer-profile.png";
-  if (/soul|r&b/i.test(genre)) return "/images/producers/mira-sol-music-producer-profile.png";
-  if (/electro|house|techno|edm|dance/i.test(genre)) return "/hymn-music-recording-studio-mixing-console.jpg";
-  if (/rock|punk|metal/i.test(genre)) return "/hymn-music-live-concert-audience.jpg";
-  if (/afro|reggae|world/i.test(genre)) return "/assets/onboarding/hymn-music-producer-onboarding.jpg";
-  return "/assets/services/artist-studio.webp";
+  if (/hip|trap|drill|rap|boom/i.test(genre)) return "/assets/beat-store/genre-hiphop-divine.jpg";
+  if (/jazz|blues/i.test(genre)) return "/assets/beat-store/genre-jazz-saxophonist.jpg";
+  if (/reggae|dancehall/i.test(genre)) return "/assets/beat-store/genre-reggae-bob-marley.jpg";
+  if (/soul|r&b/i.test(genre)) return "/assets/beat-store/genre-rnb-marvin-gaye.jpg";
+  if (/electro|house|techno|edm|dance|trance|dubstep|garage|disco|drum/i.test(genre)) return "/assets/beat-store/genre-electronic-dj.jpg";
+  if (/rock|punk|metal|acoustic|country|indie/i.test(genre)) return "/assets/beat-store/genre-rock-guitarist.jpg";
+  return "/assets/beat-store/genre-pop-vocalist.jpg";
 }
 
 export function PopularBeatGenres({ beats, onGenre }: { beats: StorefrontBeat[]; onGenre: (genre: string) => void }) {
@@ -33,6 +33,7 @@ export function PopularBeatGenres({ beats, onGenre }: { beats: StorefrontBeat[];
   return <section className={styles.genres} aria-labelledby="popular-genres-title">
     <header className={styles.sectionHeading}><h2 id="popular-genres-title">Popular Genres</h2>{genres.length > 6 && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? "Show less" : "See more"}</button>}</header>
     <div className={styles.genreGrid}>{(expanded ? genres : genres.slice(0, 6)).map(genre => <button type="button" key={genre} className={styles.genreCard} onClick={() => onGenre(genre)} aria-label={`Browse ${genre} beats`}><span className={styles.genreArtwork}><img src={genreImage(genre)} alt="" loading="lazy" width={360} height={360}/><span>{genre}</span></span><strong>{genre}</strong></button>)}</div>
+    <details className={styles.photoCredits}><summary>Photo credits</summary><p>DIVINE: <a href="https://commons.wikimedia.org/wiki/File:Divine_(cropped).jpg">Bollywood Hungama</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Bob Marley: <a href="https://commons.wikimedia.org/wiki/File:Bob-Marley_3.jpg">Eddie Mallin</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. Marvin Gaye: <a href="https://commons.wikimedia.org/wiki/File:Marvin_Gaye_1966_(cropped).jpg">J. Edward Bailey / public domain</a>. Photos displayed with a cropped, shaded presentation. Genre imagery does not imply artist endorsement.</p><p>Live performers: <a href="https://www.pexels.com/photo/female-vocalist-performing-on-stage-with-microphone-32491407/">Marcelo Verfe</a>, <a href="https://www.pexels.com/photo/male-performer-with-guitar-on-stage-1763069/">Sebastian Ervi</a>, <a href="https://www.pexels.com/photo/neon-behind-working-dj-14536016/">Benjamin Lehman</a>, <a href="https://www.pexels.com/photo/a-man-playing-a-saxophone-9418649/">cottonbro studio</a> / <a href="https://www.pexels.com/license/">Pexels</a>.</p></details>
   </section>;
 }
 
@@ -57,14 +58,15 @@ const studioFeatures = [
 ];
 
 export function BeatStoreStudioShowcase({ signedIn = false }: { signedIn?: boolean }) {
+  const [activeFeature, setActiveFeature] = useState(0);
   return <section className={styles.studio} aria-labelledby="producer-studio-title"><div className={styles.studioInner}>
-    <div className={styles.studioCopy}><div className={styles.studioBrand}><img className={styles.studioLogo} src="/assets/hymn-music-logo-white.png" alt="HYMN" width={126} height={43} loading="lazy"/><strong>STUDIO</strong></div><span className={styles.eyebrow}>For producers</span><h2 id="producer-studio-title">Your music business in one place</h2><ul>{studioFeatures.map(({icon: Icon, title, text}, index) => <li key={title}><span className={styles.featureIcon} data-tone={index}><Icon size={25}/></span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul><Link className={styles.primaryLink} href={beatStoreOnboardingHref(signedIn)}>Learn more <ArrowRight size={17}/></Link></div>
+    <div className={styles.studioCopy}><div className={styles.studioBrand}><img className={styles.studioLogo} src="/assets/hymn-music-logo-white.png" alt="HYMN" width={126} height={43} loading="lazy"/><strong>STUDIO</strong></div><span className={styles.eyebrow}>For producers</span><h2 id="producer-studio-title">Your music business in one place</h2><ul>{studioFeatures.map(({icon: Icon, title, text}, index) => <li key={title}><span className={styles.featureIcon} data-tone={index}><Icon size={25}/></span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul><div className={styles.mobileFeatures}><div className={styles.featureChoices} role="group" aria-label="Explore Studio features">{studioFeatures.map(({icon: Icon, title}, index) => <button key={title} type="button" id={`studio-feature-${index}`} aria-pressed={activeFeature === index} aria-controls="studio-feature-description" onClick={() => setActiveFeature(index)}><Icon size={16}/>{["Manage", "Track", "Grow"][index]}</button>)}</div><p id="studio-feature-description" aria-live="polite">{studioFeatures[activeFeature].text}</p></div><Link className={styles.primaryLink} href={beatStoreOnboardingHref(signedIn)}>Learn more <ArrowRight size={17}/></Link></div>
     <div className={styles.studioVisual} role="img" aria-label="Illustrative HYMN Studio laptop preview with studio photography, artwork, catalogue and upload tools">
       <div className={styles.laptop}><div className={styles.tablet}><div className={styles.screen}>
         <aside className={styles.previewSidebar}><img src="/assets/hymn-music-logo-white.png" alt="" width={40} height={14}/><LayoutDashboard size={16}/><Music2 size={16}/><BarChart3 size={16}/><Headphones size={16}/></aside>
         <div className={styles.previewMain}>
           <div className={styles.previewTop}><span>YOUR CREATIVE WORKSPACE</span><span className={styles.previewAvatar}>H</span></div>
-          <div className={styles.previewHero}><img src="/assets/services/artist-studio.webp" alt="" width={768} height={512} loading="lazy"/><div><small>CREATE SOMETHING THAT LASTS</small><h3>Your sound.<br/>Your next chapter.</h3><span>From the first idea to your next release.</span><span className={styles.previewHeroLink}>Make your next move <ArrowRight size={12}/></span></div></div>
+          <div className={styles.previewHero}><img src="/assets/beat-store/hymn-studio-producer-preview.jpg" alt="" width={1200} height={800} loading="lazy"/><div><small>CREATE SOMETHING THAT LASTS</small><h3>Your sound.<br/>Your next chapter.</h3><span>From the first idea to your next release.</span><span className={styles.previewHeroLink}>Make your next move <ArrowRight size={12}/></span></div></div>
           <div className={styles.previewSectionTitle}><strong>A little inspiration. A new direction.</strong><span>Your creative space</span></div>
           <div className={styles.previewArtworks}>{[
             { image: "dusk-till-dawn", title: "After hours", text: "Find your late-night sound" },

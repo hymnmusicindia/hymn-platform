@@ -50,6 +50,17 @@ async function main() {
       const start = page.getByRole('link', { name: 'Get started', exact: true });
       await expect(start).toHaveAttribute('href', '/login?role=producer&next=%2Fproducer-onboarding');
       assert.equal(await page.evaluate(() => window.validOnboardingReturn), '/producer-onboarding');
+      if (width <= 700) {
+        const studio = page.getByRole('region', { name: 'Your music business in one place' });
+        const features = studio.getByRole('group', { name: 'Explore Studio features' });
+        await features.getByRole('button', { name: 'Track', exact: true }).click();
+        await expect(studio.locator('#studio-feature-description')).toContainText('recorded sales');
+        await features.getByRole('button', { name: 'Grow', exact: true }).click();
+        await expect(studio.locator('#studio-feature-description')).toContainText('public storefront');
+        await features.getByRole('button', { name: 'Manage', exact: true }).click();
+        await expect(studio.locator('#studio-feature-description')).toContainText('Upload your beats');
+        assert.ok((await studio.boundingBox()).height < 800, 'Mobile Studio stays compact');
+      }
       for (const [name, label] of [['Popular Genres', 'genres'], ['Kickstart your music career today', 'benefits'], ['Your music business in one place', 'studio']]) {
         const section = page.getByRole('region', { name });
         await section.scrollIntoViewIfNeeded();
