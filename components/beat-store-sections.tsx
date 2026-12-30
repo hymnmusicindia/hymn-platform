@@ -38,10 +38,10 @@ export function PopularBeatGenres({ beats, onGenre }: { beats: StorefrontBeat[];
 }
 
 const benefits = [
-  ["Find a beat that sounds like you", "Discover original beats from independent producers. Explore genres, preview your favourites and find the right sound for your next track."],
-  ["A seamless purchasing experience", "Preview, choose your licence and purchase in one place. Keep your order records and available downloads together."],
-  ["Clear licensing options", "Compare the available formats and usage terms before you buy, so you can choose a licence that fits your release."],
-  ["A community that understands you", "Connect your beats, recording projects and releases with a platform built around independent music."]
+  ["Find your sound", "Explore original beats from independent producers."],
+  ["Make it yours", "Preview, choose your licence and purchase in one place."],
+  ["Know your licence", "Compare formats and usage terms before you buy."],
+  ["Keep creating", "Connect your beats, studio projects and releases with HYMN."]
 ];
 
 export function BeatStoreBenefits({ signedIn = false }: { signedIn?: boolean }) {
@@ -52,9 +52,9 @@ export function BeatStoreBenefits({ signedIn = false }: { signedIn?: boolean }) 
 }
 
 const studioFeatures = [
-  { icon: LayoutDashboard, title: "Manage your business", text: "Upload your beats, manage your catalogue and keep customer conversations together in your producer workspace." },
-  { icon: BarChart3, title: "Understand your performance", text: "Review recorded sales, earnings and beat activity, so your next move starts with a clearer picture." },
-  { icon: Megaphone, title: "Grow your audience", text: "Build your public storefront and explore paid promotion to bring eligible beats to more listeners." }
+  { icon: LayoutDashboard, title: "Manage your business", text: "Upload your beats, organise your catalogue and talk to customers." },
+  { icon: BarChart3, title: "Understand your performance", text: "See recorded sales, earnings and beat activity at a glance." },
+  { icon: Megaphone, title: "Grow your audience", text: "Build your public storefront and promote eligible beats." }
 ];
 
 export function BeatStoreStudioShowcase({ signedIn = false }: { signedIn?: boolean }) {

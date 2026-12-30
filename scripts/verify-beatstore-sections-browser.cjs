@@ -63,6 +63,11 @@ async function main() {
       }
       for (const [name, label] of [['Popular Genres', 'genres'], ['Kickstart your music career today', 'benefits'], ['Your music business in one place', 'studio']]) {
         const section = page.getByRole('region', { name });
+        if (label === 'studio' || label === 'benefits') {
+          const height = (await section.boundingBox()).height;
+          if (width <= 700) assert.ok(height < 650, `${label} stays compact on mobile`);
+          if (width === 1800) assert.ok(height < 550, `${label} stays compact on desktop`);
+        }
         await section.scrollIntoViewIfNeeded();
         await page.waitForFunction(() => [...document.querySelectorAll('section img')].filter(image => image.getBoundingClientRect().top < innerHeight && image.getBoundingClientRect().bottom > 0).every(image => image.complete && image.naturalWidth > 0));
         await section.screenshot({ path: path.join(out, `${label}-${theme}-${width}.png`) });
