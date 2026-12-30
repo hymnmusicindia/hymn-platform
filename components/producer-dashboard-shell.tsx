@@ -1,5 +1,6 @@
 "use client";
 import { customerMessage } from "@/lib/customer-message";
+import { CreatorDiscoveryNote } from "./creator-discovery-note";
 
 import { BeatEditMetadataFields } from "@/components/beat-metadata-fields";
 import { BeatUsageFields } from './beat-usage-fields';
@@ -304,7 +305,7 @@ export function ProducerDashboardShell({ user, beats, orders, earnings, finance,
       {setup.complete && <FirstLoginReferralPrompt />}
       {!setup.complete && <nav style={{display:"flex",alignItems:"center",gap:10,fontSize:11,color:"var(--text-muted)"}} aria-label="Producer setup steps"><button style={{padding:"5px 8px",width:"auto"}} aria-current={activeTab === "profile" ? "step" : undefined} onClick={() => selectProducerTab("profile")}>{setup.storefrontReady ? "Done: " : "1. "}Storefront</button><span aria-hidden="true">&rarr;</span><button style={{padding:"5px 8px",width:"auto"}} disabled={!setup.storefrontReady} aria-current={activeTab === "upload" ? "step" : undefined} onClick={() => selectProducerTab("upload")}>2. First beat</button></nav>}
       {setup.complete && ["overview", "catalog", "upload"].includes(activeTab) && <WorkspaceGuidance title={guideBeat ? `Beat path: ${guideBeat.title}` : "Build your first beat listing"} steps={beatGuide}/>}
-      {activeTab === "overview" && setup.complete ? <HymnStudioHome user={user} releases={[]} notifications={producerNotifications} producer={{beats:catalog,finance:{...finance,...earnings}}} onTab={selectProducerTab}/> : null}
+      {activeTab === "overview" && setup.complete ? <><HymnStudioHome user={user} releases={[]} notifications={producerNotifications} producer={{beats:catalog,finance:{...finance,...earnings}}} onTab={selectProducerTab}/><CreatorDiscoveryNote/></> : null}
       {false && activeTab === "overview" ? <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Catalog size" value={catalog.length} />
         <StatCard label="Enabled beats" value={enabledBeats.length} />

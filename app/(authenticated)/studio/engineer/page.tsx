@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CreatorDiscoveryNote } from "@/components/creator-discovery-note";
 import { redirect } from "next/navigation";
 import { ArrowRight, BadgeCheck, BriefcaseBusiness, CircleDollarSign, Clock3, ExternalLink, Headphones, Settings2, Sparkles, Star } from "lucide-react";
 import { getCurrentUserForPage } from "@/lib/access";
@@ -30,6 +31,7 @@ export default async function EngineerStudioDashboard() {
     <header className={styles.hero}><div><div className={styles.eyebrow}><span>Engineer Studio</span>{profile.verificationState === "VERIFIED" ? <span className={styles.verified}><BadgeCheck size={14}/> Verified</span> : null}</div><h1>Welcome back, {profile.professionalName}.</h1><p>{attention.length ? `${attention.length} ${attention.length === 1 ? "project needs" : "projects need"} your attention today.` : "Your studio is clear. New work will appear here."}</p></div><div className={styles.heroActions}><Link className="btn-primary" href="/studio/engineer/proof"><Sparkles size={16}/> Manage showcases</Link><Link className="btn-outline" href={`/studio/engineers/${profile.slug}`}><ExternalLink size={16}/> View public profile</Link><Link className={styles.iconAction} href="/studio/engineer/profile" aria-label="Edit engineer profile"><Settings2 size={18}/></Link></div></header>
 
     <p style={{marginBottom:20}}><Link href="/marketplace/promote" className="btn-outline">Promote your engineering gig ? from Rs40/day</Link></p>
+    <CreatorDiscoveryNote/>
     <section className={styles.overview} aria-label="Studio overview">
       <article className={`${styles.metric} ${styles.capacityCard}`}><div className={styles.metricHeading}><span>Current capacity</span><BriefcaseBusiness size={18}/></div><div className={styles.capacityBody}><div className={styles.ring} style={{ "--capacity":`${capacity * 3.6}deg` } as React.CSSProperties}><strong>{open.length}</strong><span>of {profile.maxActiveOrders}</span></div><div><strong>{Math.max(0, profile.maxActiveOrders - open.length)} slots open</strong><p>{label(profile.availability)}</p></div></div></article>
       <article className={styles.metric}><div className={styles.metricHeading}><span>Needs attention</span><Clock3 size={18}/></div><strong className={styles.metricValue}>{attention.length}</strong><p>{attention.length ? "Open these projects first" : "Nothing waiting on you"}</p></article>

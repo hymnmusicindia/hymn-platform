@@ -1,6 +1,7 @@
 "use client";
 import { sponsoredOrder } from '@/lib/marketplace-ranking';
 import { MarketplaceVisit } from './marketplace-promotion-badge';
+import { BeatStoreDiscovery } from './beat-store-discovery';
 import { artistSignal } from "./artist-listening";
 import { splitBeatMoods } from "@/lib/beat-metadata";
 
@@ -653,9 +654,23 @@ export function BeatStoreExperience({ beats, producerProfiles = [], discovery }:
           }}
         />
         <ProducerSuggestions profiles={displayProducerProfiles} beats={catalog}/>
-        <MarketplaceVisit surface="BEAT"/><p className="text-xs text-[var(--text-muted)]">{discovery?.personalized?'For your sound uses your catalogue, purchases and consented listening. ':'Explore current beats. '}AD and lightning labels identify paid promotion. Filters and explicit sorting stay in your control. <Link href="/marketplace/promote" className="underline">Promote your beat</Link></p>
+        <MarketplaceVisit surface="BEAT"/>
+        <BeatStoreDiscovery beats={catalog} onExplore={choice => {
+          clearFilters(); setSearchQuery(""); setSelectedProducerSlug(null);
+          setSelectedGenres(choice.genre ? [choice.genre] : []);
+          setSelectedMoods(choice.mood ? [choice.mood] : []);
+          setBpmMin(choice.min ?? 40); setBpmMax(choice.max ?? 300);
+          setDraftBpmMin(choice.min ?? 40); setDraftBpmMax(choice.max ?? 300);
+          setOnboardingBudgetMax(choice.budget ?? null);
+          setSortBy(choice.sort ?? "recommended"); setVisibleCount(initialVisibleCount);
+          window.requestAnimationFrame(() => {
+            const catalogue = document.getElementById("beat-catalog");
+            catalogue?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+            catalogue?.focus({ preventScroll: true });
+          });
+        }}/>
         <BeatListeningDesk beats={filteredBeats}/>
-        <div id="beat-catalog" className="scroll-mt-24">
+        <div id="beat-catalog" tabIndex={-1} className="scroll-mt-24">
           <div className="space-y-5">
             <div className={storeStyles.catalogueToolbar}>
               <div className="flex flex-wrap items-center justify-between gap-4">
