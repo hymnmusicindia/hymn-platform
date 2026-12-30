@@ -20,7 +20,7 @@ export default async function BeatStorePage() {
   const promoted=beats.map(beat=>{const promotion=promotions.find(row=>row.beatId===beat.id);return promotion?{...beat,promotion:{id:promotion.id,endsAt:promotion.endsAt!.toISOString()}}:beat;});
   return (
     <main className="beat-store-page">
-      <BeatStoreExperience beats={promoted} producerProfiles={producerProfiles} discovery={discovery} />
+      <BeatStoreExperience beats={promoted} producerProfiles={producerProfiles} discovery={discovery} signedIn={Boolean(user)} />
       <div className="shell"><MarketplaceJourney userId={user?.id} surface="beats"/></div>
     </main>
   );

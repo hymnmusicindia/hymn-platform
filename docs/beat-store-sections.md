@@ -1,0 +1,9 @@
+# Beat Store reference sections
+
+The public Beat Store has three sections based on the supplied references: photographic Popular Genres, a green benefits section and a blue producer Studio showcase. The previous sound rooms, mood/tempo/budget discovery panels and public "One beat. Your way." licence guide are removed. Existing beat cards, playback, licensing dialogs and checkout are retained.
+
+Popular Genres uses genres in the published catalogue. Selecting a tile clears conflicting filters, selects that genre and focuses the catalogue. See more expands the list when more than six genres are present. Images are existing local HYMN assets. The Studio illustration is a decorative workspace preview, with no fabricated financial or activity statistics.
+
+Get started and Learn more send signed-in users to `/producer-onboarding`. Guests go to `/login?role=producer&next=%2Fproducer-onboarding`, using the existing validated return-path handling to continue after sign-in. The Beat Store server page supplies authentication state; it is not guessed from browser storage.
+
+Validation: `node scripts/verify-beatstore-sections-browser.cjs` exercises the real BeatStoreExperience across eight light/dark viewport combinations, including genre filtering, expansion, keyboard operation, authentication links, image loading and overflow. Existing player/card regression coverage remains in `scripts/verify-beatstore-record-browser.cjs`.

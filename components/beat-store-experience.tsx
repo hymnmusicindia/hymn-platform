@@ -1,7 +1,7 @@
 "use client";
 import { sponsoredOrder } from '@/lib/marketplace-ranking';
 import { MarketplaceVisit } from './marketplace-promotion-badge';
-import { BeatStoreDiscovery } from './beat-store-discovery';
+import { BeatStoreBenefits, BeatStoreStudioShowcase, PopularBeatGenres } from './beat-store-sections';
 import { artistSignal } from "./artist-listening";
 import { splitBeatMoods } from "@/lib/beat-metadata";
 
@@ -16,7 +16,6 @@ import { BeatStoreCard as BeatCard } from "@/components/beat-store-card";
 import { BeatEngagementProvider } from "@/components/beat-engagement-provider";
 import cardStyles from "./beat-store-card.module.css";
 import storeStyles from "./beat-store.module.css";
-import { BeatLicenceGuide } from "@/components/beat-licence-guide";
 import { ProducerSuggestions } from "@/components/producer-suggestions";
 import { BeatListeningDesk } from "./beat-listening-desk";
 import { BeatStoreHero } from "@/components/beat-store-hero";
@@ -292,7 +291,7 @@ function replaceBrokenImage(event: SyntheticEvent<HTMLImageElement>, fallback: s
   image.src = fallback;
 }
 
-export function BeatStoreExperience({ beats, producerProfiles = [], discovery }: { beats: Beat[]; producerProfiles?: ProducerProfile[]; discovery?: {personalized:boolean;scores:Record<number,{score:number;reason:string|null}>} }) {
+export function BeatStoreExperience({ beats, producerProfiles = [], discovery, signedIn = false }: { beats: Beat[]; producerProfiles?: ProducerProfile[]; discovery?: {personalized:boolean;scores:Record<number,{score:number;reason:string|null}>}; signedIn?: boolean }) {
   const searchParams = useSearchParams();
   const displayProducerProfiles = producerProfiles;
   const displayBeats = beats;
@@ -653,22 +652,18 @@ export function BeatStoreExperience({ beats, producerProfiles = [], discovery }:
             setBpmMin(Math.max(40, beat.bpm - 15)); setBpmMax(Math.min(300, beat.bpm + 15));
           }}
         />
-        <ProducerSuggestions profiles={displayProducerProfiles} beats={catalog}/>
-        <MarketplaceVisit surface="BEAT"/>
-        <BeatStoreDiscovery beats={catalog} onExplore={choice => {
+        <PopularBeatGenres beats={catalog} onGenre={genre => {
           clearFilters(); setSearchQuery(""); setSelectedProducerSlug(null);
-          setSelectedGenres(choice.genre ? [choice.genre] : []);
-          setSelectedMoods(choice.mood ? [choice.mood] : []);
-          setBpmMin(choice.min ?? 40); setBpmMax(choice.max ?? 300);
-          setDraftBpmMin(choice.min ?? 40); setDraftBpmMax(choice.max ?? 300);
-          setOnboardingBudgetMax(choice.budget ?? null);
-          setSortBy(choice.sort ?? "recommended"); setVisibleCount(initialVisibleCount);
+          setSelectedGenres([genre]);
+          setSortBy("recommended"); setVisibleCount(initialVisibleCount);
           window.requestAnimationFrame(() => {
             const catalogue = document.getElementById("beat-catalog");
             catalogue?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
             catalogue?.focus({ preventScroll: true });
           });
         }}/>
+        <ProducerSuggestions profiles={displayProducerProfiles} beats={catalog}/>
+        <MarketplaceVisit surface="BEAT"/>
         <BeatListeningDesk beats={filteredBeats}/>
         <div id="beat-catalog" tabIndex={-1} className="scroll-mt-24">
           <div className="space-y-5">
@@ -781,7 +776,8 @@ export function BeatStoreExperience({ beats, producerProfiles = [], discovery }:
             </div>
           </div>
         </div>
-        <BeatLicenceGuide beat={beatPlayer.activeBeat} onChoose={(beat, licence) => beatPlayer.openLicensing(beat, licence)} onBrowse={() => document.getElementById("beat-catalog")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })} />
+        <BeatStoreBenefits signedIn={signedIn}/>
+        <BeatStoreStudioShowcase signedIn={signedIn}/>
       </section>
     </>
   );
