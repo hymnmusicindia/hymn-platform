@@ -13,3 +13,6 @@ Genre photographs are downloaded locally and cropped/shaded in CSS. Depiction in
 | genre-rock-guitarist.jpg | [Sebastian Ervi / Pexels](https://www.pexels.com/photo/male-performer-with-guitar-on-stage-1763069/) | Pexels License |
 | genre-electronic-dj.jpg | [Benjamin Lehman / Pexels](https://www.pexels.com/photo/neon-behind-working-dj-14536016/) | Pexels License |
 | genre-jazz-saxophonist.jpg | [cottonbro studio / Pexels](https://www.pexels.com/photo/a-man-playing-a-saxophone-9418649/) | Pexels License |
+| genre-drill-performance.jpg | [cottonbro studio / Pexels](https://www.pexels.com/photo/rapper-on-stage-with-microphone-7971866/) | Pexels License |
+| genre-trap-performance.jpg | [Deybson Mallony / Pexels](https://www.pexels.com/photo/a-man-singing-on-the-stage-12262222/) | Pexels License |
+| genre-lofi-turntable.jpg | [Yulia Polyakova / Pexels](https://www.pexels.com/photo/a-vinyl-record-on-a-turntable-10648396/) | Pexels License |
