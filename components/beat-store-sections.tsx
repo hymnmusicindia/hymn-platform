@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, BarChart3, CheckCircle2, Headphones, LayoutDashboard, Megaphone, Music2, Upload } from "lucide-react";
+import { ArrowRight, BarChart3, CheckCircle2, Headphones, LayoutDashboard, Megaphone, Music2, Play, Upload } from "lucide-react";
 import type { StorefrontBeat } from "@/lib/beat-store";
 import styles from "./beat-store-sections.module.css";
 
@@ -58,10 +58,24 @@ const studioFeatures = [
 
 export function BeatStoreStudioShowcase({ signedIn = false }: { signedIn?: boolean }) {
   return <section className={styles.studio} aria-labelledby="producer-studio-title"><div className={styles.studioInner}>
-    <div className={styles.studioCopy}><div className={styles.studioBrand}><span className={styles.brandMark}><Music2 size={22}/></span><span>HYMN <strong>STUDIO</strong></span></div><span className={styles.eyebrow}>For producers</span><h2 id="producer-studio-title">Your music business in one place</h2><ul>{studioFeatures.map(({icon: Icon, title, text}, index) => <li key={title}><span className={styles.featureIcon} data-tone={index}><Icon size={25}/></span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul><Link className={styles.primaryLink} href={beatStoreOnboardingHref(signedIn)}>Learn more <ArrowRight size={17}/></Link></div>
-    <div className={styles.studioVisual} role="img" aria-label="Preview of the HYMN producer workspace with catalogue, activity and upload tools"><div className={styles.tablet}><div className={styles.screen}>
-      <aside className={styles.previewSidebar}><strong>HYMN</strong><LayoutDashboard size={16}/><Music2 size={16}/><BarChart3 size={16}/><Headphones size={16}/></aside>
-      <div className={styles.previewMain}><div className={styles.previewTop}><span>PRODUCER WORKSPACE</span><span className={styles.previewAvatar}>H</span></div><h3>Your sound.<br/>Your next chapter.</h3><p className={styles.previewMuted}>Everything you need to build your beat business.</p><div className={styles.previewMetrics}><span><Music2 size={16}/><strong>Your catalogue</strong><small>Original beats, organised.</small></span><span><BarChart3 size={16}/><strong>Your performance</strong><small>Sales and earnings, together.</small></span></div><div className={styles.previewBanner}><span>Make room for<br/><strong>your next idea.</strong></span><Headphones size={54}/></div><div className={styles.previewActions}><span><Upload size={18}/><strong>Upload a beat</strong><small>Bring your sound to life</small></span><span><Megaphone size={18}/><strong>Build your audience</strong><small>Grow your storefront</small></span></div><span className={styles.previewLabel}>Workspace preview</span></div>
-    </div></div><div className={styles.keyboard}/><div className={styles.floatingNote}><span><CheckCircle2 size={16}/></span><div><strong>Your next chapter starts here.</strong><small>Create. Connect. Keep moving.</small></div></div></div>
+    <div className={styles.studioCopy}><div className={styles.studioBrand}><img className={styles.studioLogo} src="/assets/hymn-music-logo-white.png" alt="HYMN" width={126} height={43} loading="lazy"/><strong>STUDIO</strong></div><span className={styles.eyebrow}>For producers</span><h2 id="producer-studio-title">Your music business in one place</h2><ul>{studioFeatures.map(({icon: Icon, title, text}, index) => <li key={title}><span className={styles.featureIcon} data-tone={index}><Icon size={25}/></span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul><Link className={styles.primaryLink} href={beatStoreOnboardingHref(signedIn)}>Learn more <ArrowRight size={17}/></Link></div>
+    <div className={styles.studioVisual} role="img" aria-label="Illustrative HYMN Studio laptop preview with studio photography, artwork, catalogue and upload tools">
+      <div className={styles.laptop}><div className={styles.tablet}><div className={styles.screen}>
+        <aside className={styles.previewSidebar}><img src="/assets/hymn-music-logo-white.png" alt="" width={40} height={14}/><LayoutDashboard size={16}/><Music2 size={16}/><BarChart3 size={16}/><Headphones size={16}/></aside>
+        <div className={styles.previewMain}>
+          <div className={styles.previewTop}><span>YOUR CREATIVE WORKSPACE</span><span className={styles.previewAvatar}>H</span></div>
+          <div className={styles.previewHero}><img src="/assets/services/artist-studio.webp" alt="" width={768} height={512} loading="lazy"/><div><small>CREATE SOMETHING THAT LASTS</small><h3>Your sound.<br/>Your next chapter.</h3><span>From the first idea to your next release.</span><span className={styles.previewHeroLink}>Make your next move <ArrowRight size={12}/></span></div></div>
+          <div className={styles.previewSectionTitle}><strong>A little inspiration. A new direction.</strong><span>Your creative space</span></div>
+          <div className={styles.previewArtworks}>{[
+            { image: "dusk-till-dawn", title: "After hours", text: "Find your late-night sound" },
+            { image: "indie-hits", title: "Different by design", text: "Make something your own" },
+            { image: "fresh-releases", title: "The next chapter", text: "Give your ideas a place to grow" }
+          ].map(item => <div key={item.image}><span><img src={`/assets/playlist-images/previews/${item.image}-playlist-cover.webp`} alt="" width={160} height={160} loading="lazy"/><i><Play size={11} fill="currentColor"/></i></span><strong>{item.title}</strong><small>{item.text}</small></div>)}</div>
+          <div className={styles.previewCatalog}><img src="/assets/playlist-images/previews/dusk-till-dawn-playlist-cover.webp" alt="" width={36} height={36} loading="lazy"/><span><strong>Your next idea</strong><small>Beats. Stories. Possibilities.</small></span><span className={styles.previewWave} aria-hidden="true">{Array.from({length:26}, (_, index) => <i key={index} style={{height:`${6 + ((index * 13 + 9) % 22)}px`}}/>)}</span><span className={styles.previewUpload}><Upload size={13}/><span>Add a beat</span></span></div>
+          <span className={styles.previewLabel}>HYMN Studio · Illustrative workspace preview</span>
+        </div>
+      </div></div><div className={styles.hinge}/><div className={styles.keyboard}><div className={styles.keys}>{Array.from({length:56}, (_, index) => <i key={index}/>)}</div><div className={styles.trackpad}/></div><div className={styles.laptopLip}/></div>
+      <div className={styles.floatingNote}><span><CheckCircle2 size={16}/></span><div><strong>One space. Every next step.</strong><small>Your sound belongs here.</small></div></div>
+    </div>
   </div></section>;
 }
