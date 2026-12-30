@@ -1,3 +1,4 @@
+import { reconcilePromotions } from '@/lib/marketplace-promotions';
 import { cronHandler } from "@/lib/cron/runtime";
 export const POST = cronHandler("studio-automation", runJob);
 import { NextResponse } from "next/server";
@@ -15,8 +16,9 @@ async function runJob(request: Request) {
   if (leases[0]?.run_id !== runId) return NextResponse.json({ skipped: "already_running" });
   const deadline = Date.now() + 45000;
   try {
+    const promotions=await reconcilePromotions().catch(()=>({checked:0}));
     const recovery = await recoverStudioPayments(Date.now() + 15000);
-    return NextResponse.json({ recovery, automation: await runStudioAutomation(new Date(), deadline - 8000), followups: await sendStudioBeatFollowups(new Date(), deadline) });
+    return NextResponse.json({ recovery, promotions, automation: await runStudioAutomation(new Date(), deadline - 8000), followups: await sendStudioBeatFollowups(new Date(), deadline) });
   } finally { await prisma.$executeRaw`UPDATE cron_leases SET leased_until=NOW(),updated_at=NOW() WHERE lease_key=${leaseKey} AND run_id=${runId}`; }
 }
 export const GET=POST;

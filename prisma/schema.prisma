@@ -171,6 +171,7 @@ enum StudioPaymentPurpose {
 }
 
 model User {
+  marketplacePromotions MarketplacePromotion[]
   arConsultationPayments ArConsultationPayment[]
   playlistReviewDrafts PlaylistReviewDraft[]
   partnershipInvitation PartnershipInvitation?
@@ -2198,6 +2199,7 @@ model ReferralVisit {
 }
 
 model Beat {
+  marketplacePromotions MarketplacePromotion[]
   id                            Int       @id @default(autoincrement())
   userId                        Int       @map("user_id")
   producerPartyId               Int?      @map("producer_party_id")
@@ -2964,6 +2966,7 @@ model StudioTrustReport {
 }
 
 model StudioServiceListing {
+  marketplacePromotions MarketplacePromotion[]
   id                      Int                  @id @default(autoincrement())
   publicId                String               @unique @default(uuid()) @map("public_id")
   engineerProfileId       Int                  @map("engineer_profile_id")
@@ -4730,4 +4733,38 @@ model AgreementStudioSignature {
   @@unique([requestId,documentNumber,party])
   @@index([requestId,signedAt])
   @@map("agreement_studio_signatures")
+}
+
+// Fixed-price, time-limited paid discovery; never grants publication or payout rights.
+model MarketplacePromotion {
+  id String @id @default(uuid())
+  userId Int @map("user_id")
+  kind String
+  beatId Int? @map("beat_id")
+  listingId Int? @map("listing_id")
+  requestKey String @unique @map("request_key")
+  status String @default("CREATING_ORDER")
+  dailyMinor Int @map("daily_minor")
+  days Int
+  amountMinor Int @map("amount_minor")
+  currency String @default("INR")
+  pricingVersion String @default("traffic-v1") @map("pricing_version")
+  razorpayOrderId String? @unique @map("razorpay_order_id")
+  razorpayPaymentId String? @unique @map("razorpay_payment_id")
+  paidAt DateTime? @map("paid_at")
+  startsAt DateTime? @map("starts_at")
+  endsAt DateTime? @map("ends_at")
+  refundId String? @unique @map("refund_id")
+  refundedMinor Int @default(0) @map("refunded_minor")
+  reviewReason String? @map("review_reason")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+  beat Beat? @relation(fields:[beatId],references:[id],onDelete:Restrict)
+  listing StudioServiceListing? @relation(fields:[listingId],references:[id],onDelete:Restrict)
+  @@index([status,endsAt])
+  @@index([userId,createdAt])
+  @@index([beatId,status])
+  @@index([listingId,status])
+  @@map("marketplace_promotions")
 }

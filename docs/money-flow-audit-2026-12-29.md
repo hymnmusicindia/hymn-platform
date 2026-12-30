@@ -1,5 +1,7 @@
 # Money-flow audit — 29 December 2026
 
+Rollout update, **30 December 2026**: the precision-widening migration described below was subsequently applied successfully through the verified production migration workflow. Existing values were preserved; no historical balances were repaired. The findings and deployment-pending statements below describe the original audit snapshot.
+
 ## Result and scope
 
 The audit found accounting defects; the system should not be described as universally correct. This change fixes the confirmed defects below and adds regression coverage. Tests use disposable PostgreSQL databases and simulated payment providers. The production check used an explicitly read-only, repeatable-read transaction and returned aggregate counts only. No customer balances, payouts, charges, refunds or emails were changed by the audit.

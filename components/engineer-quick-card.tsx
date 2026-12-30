@@ -1,4 +1,5 @@
 'use client';
+import { PromotionBadge, marketplaceEvent, useLivePromotion } from './marketplace-promotion-badge';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BadgeCheck, Check, Clock3, Headphones, RotateCcw, ArrowUpRight } from 'lucide-react';
@@ -13,10 +14,11 @@ export function EngineerPortrait({name,photo}:{name:string;photo?:string|null}) 
  return <span className={s.portrait}>{photo&&!failed?<img src={photo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<span aria-hidden="true">{name.trim().split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase()||<Headphones size={24}/>}</span>}</span>;
 }
 export function EngineerQuickCard({engineer,quantity=1,selected=false,onSelect,profileHref}:{engineer:WizardEngineer;quantity?:number;selected?:boolean;onSelect?:()=>void;profileHref?:string}) {
+ const promotion=useLivePromotion(engineer.promotion);
  const offer=studioBulkQuote(engineer.price,quantity),profile=profileHref||`/studio/engineers/${engineer.slug}`;
  const label=selected?'Engineer selected':'Choose this engineer';
- return <article className={s.profileCard} data-selected={selected||undefined}>
-  <div className={s.identity}><EngineerPortrait name={engineer.name} photo={engineer.photo}/><div><h3>{engineer.name}{engineer.verified&&<BadgeCheck size={16} aria-label="Verified engineer"/>}</h3><p>Mixing & mastering</p></div>{selected&&<span className={s.selectedMark} aria-label="Selected"><Check size={15}/></span>}</div>
+ return <article onClickCapture={()=>{if(promotion)marketplaceEvent('ENGINEER_GIG','click',promotion.id);}} className={s.profileCard} data-selected={selected||undefined}>
+  <div className={s.identity}><EngineerPortrait name={engineer.name} photo={engineer.photo}/><div><h3>{engineer.name}{promotion&&<PromotionBadge id={promotion.id} surface="ENGINEER_GIG"/>}{engineer.verified&&<BadgeCheck size={16} aria-label="Verified engineer"/>}</h3><p>Mixing & mastering</p></div>{selected&&<span className={s.selectedMark} aria-label="Selected"><Check size={15}/></span>}</div>
   <div className={s.quickFacts}><span><Clock3 size={14}/>{engineer.days*quantity} day estimate</span><span><RotateCcw size={14}/>{engineer.revisions*quantity} revisions</span></div>
   <div className={s.priceLine}><div><strong>{money(offer.payableMinor/100)}</strong><small>/ {quantity} {quantity===1?'track':'tracks'}</small></div>{offer.rate>0&&<span className={s.saving}>{offer.rate}% bulk saving</span>}</div>
   <div className={s.actions}><DetailPeek title={engineer.name} eyebrow="YOUR SOUND PARTNER" actionLabel={onSelect?label:'Open profile'} actionHref={onSelect?undefined:profile} onAction={onSelect}>

@@ -519,6 +519,7 @@ export interface DistributionQueueEntry {
 }
 
 export interface Beat {
+  promotion?: { id:string; endsAt:string };
   id: number;
   producerId: number;
   producerName?: string;

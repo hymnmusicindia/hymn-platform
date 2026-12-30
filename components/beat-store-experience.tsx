@@ -1,4 +1,6 @@
-﻿"use client";
+"use client";
+import { sponsoredOrder } from '@/lib/marketplace-ranking';
+import { MarketplaceVisit } from './marketplace-promotion-badge';
 import { artistSignal } from "./artist-listening";
 import { splitBeatMoods } from "@/lib/beat-metadata";
 
@@ -289,7 +291,7 @@ function replaceBrokenImage(event: SyntheticEvent<HTMLImageElement>, fallback: s
   image.src = fallback;
 }
 
-export function BeatStoreExperience({ beats, producerProfiles = [] }: { beats: Beat[]; producerProfiles?: ProducerProfile[] }) {
+export function BeatStoreExperience({ beats, producerProfiles = [], discovery }: { beats: Beat[]; producerProfiles?: ProducerProfile[]; discovery?: {personalized:boolean;scores:Record<number,{score:number;reason:string|null}>} }) {
   const searchParams = useSearchParams();
   const displayProducerProfiles = producerProfiles;
   const displayBeats = beats;
@@ -305,13 +307,15 @@ export function BeatStoreExperience({ beats, producerProfiles = [] }: { beats: B
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [onboardingBudgetMax, setOnboardingBudgetMax] = useState<number | null>(null);
   const [selectedKey, setSelectedKey] = useState("All");
-  const [bpmMin, setBpmMin] = useState(60);
-  const [bpmMax, setBpmMax] = useState(180);
-  const [draftBpmMin, setDraftBpmMin] = useState(60);
-  const [draftBpmMax, setDraftBpmMax] = useState(180);
+  const [bpmMin, setBpmMin] = useState(40);
+  const [bpmMax, setBpmMax] = useState(300);
+  const [draftBpmMin, setDraftBpmMin] = useState(40);
+  const [draftBpmMax, setDraftBpmMax] = useState(300);
   const [selectedProducerSlug, setSelectedProducerSlug] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState("newest");
+  const [sortBy, setSortBy] = useState("recommended");
+  const [rankingClock,setRankingClock]=useState(()=>Date.now());
+  useEffect(()=>{const timer=setInterval(()=>setRankingClock(Date.now()),60000);return()=>clearInterval(timer);},[]);
   const [sectionState, setSectionState] = useState<Record<SectionKey, boolean>>({ genre: true, mood: true, bpm: true, key: true });
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
@@ -332,8 +336,13 @@ export function BeatStoreExperience({ beats, producerProfiles = [] }: { beats: B
       const searchMatch = !query || [beat.title, beat.producer.name, beat.genre, beat.mood, beat.keySignature, beat.typeBeat, beat.vibeTag, String(beat.bpm)].some((value) => value.toLowerCase().includes(query));
       return genreMatch && moodMatch && budgetMatch && keyMatch && producerMatch && searchMatch && beat.bpm >= bpmMin && beat.bpm <= bpmMax;
     });
+    if(sortBy==='recommended'){
+      const organic=[...matches].sort((a,b)=>(discovery?.scores[b.id]?.score||0)-(discovery?.scores[a.id]?.score||0)||new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()||a.id-b.id);
+      const eligible=new Set(organic.filter(beat=>beat.promotion&&new Date(beat.promotion.endsAt)>new Date()&&(!discovery?.personalized||selectedGenres.length>0||(discovery.scores[beat.id]?.score||0)>=45)).map(beat=>beat.id));
+      return sponsoredOrder(organic,eligible,Math.floor(rankingClock/3600000));
+    }
     return [...matches].sort((a, b) => sortBy === "price-asc" ? a.startingPrice - b.startingPrice : sortBy === "price-desc" ? b.startingPrice - a.startingPrice : sortBy === "bpm-asc" ? a.bpm - b.bpm : sortBy === "bpm-desc" ? b.bpm - a.bpm : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [bpmMax, bpmMin, catalog, onboardingBudgetMax, searchQuery, selectedGenres, selectedKey, selectedMoods, selectedProducerSlug, sortBy]);
+  }, [bpmMax, bpmMin, catalog, onboardingBudgetMax, searchQuery, selectedGenres, selectedKey, selectedMoods, selectedProducerSlug, sortBy, discovery, rankingClock]);
 
   useEffect(() => {
     const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -492,10 +501,10 @@ export function BeatStoreExperience({ beats, producerProfiles = [] }: { beats: B
     setSelectedGenres([]);
     setSelectedMoods([]);
     setSelectedKey("All");
-    setBpmMin(60);
-    setBpmMax(180);
-    setDraftBpmMin(60);
-    setDraftBpmMax(180);
+    setBpmMin(40);
+    setBpmMax(300);
+    setDraftBpmMin(40);
+    setDraftBpmMax(300);
     setOnboardingBudgetMax(null);
   };
 
@@ -578,8 +587,8 @@ export function BeatStoreExperience({ beats, producerProfiles = [] }: { beats: B
             />
           </div>
           <div className="flex justify-between text-[0.62rem] font-medium uppercase tracking-[0.12em] text-[var(--text-soft)]">
-            <span>60 BPM</span>
-            <span>180 BPM</span>
+            <span>40 BPM</span>
+            <span>300 BPM</span>
           </div>
         </div>
       </FilterSection>
@@ -644,6 +653,7 @@ export function BeatStoreExperience({ beats, producerProfiles = [] }: { beats: B
           }}
         />
         <ProducerSuggestions profiles={displayProducerProfiles} beats={catalog}/>
+        <MarketplaceVisit surface="BEAT"/><p className="text-xs text-[var(--text-muted)]">{discovery?.personalized?'For your sound uses your catalogue, purchases and consented listening. ':'Explore current beats. '}AD and lightning labels identify paid promotion. Filters and explicit sorting stay in your control. <Link href="/marketplace/promote" className="underline">Promote your beat</Link></p>
         <BeatListeningDesk beats={filteredBeats}/>
         <div id="beat-catalog" className="scroll-mt-24">
           <div className="space-y-5">
@@ -685,7 +695,7 @@ export function BeatStoreExperience({ beats, producerProfiles = [] }: { beats: B
                   <option value="all">Any budget</option>{onboardingBudgetMax !== null && ![500, 1000, 2500].includes(onboardingBudgetMax) ? <option value={onboardingBudgetMax}>Up to &#8377;{onboardingBudgetMax.toLocaleString("en-IN")}</option> : null}<option value="500">Up to &#8377;500</option><option value="1000">Up to &#8377;1,000</option><option value="2500">Up to &#8377;2,500</option>
                 </select>
                 <select value={sortBy} onChange={(event) => setSortBy(event.target.value)} className="field w-full rounded-xl" aria-label="Sort beats">
-                  <option value="newest">Newest</option>
+                  <option value="recommended">{discovery?.personalized ? "For your sound" : "Recommended"}</option><option value="newest">Newest</option>
                   <option value="price-asc">Price: low to high</option>
                   <option value="price-desc">Price: high to low</option>
                   <option value="bpm-asc">BPM: low to high</option>
@@ -714,7 +724,7 @@ export function BeatStoreExperience({ beats, producerProfiles = [] }: { beats: B
               ) : null}
             </div>
 
-            {(selectedGenres.length || selectedMoods.length || selectedKey !== "All" || bpmMin !== 60 || bpmMax !== 180 || onboardingBudgetMax !== null) ? (
+            {(selectedGenres.length || selectedMoods.length || selectedKey !== "All" || bpmMin !== 40 || bpmMax !== 300 || onboardingBudgetMax !== null) ? (
               <div className="flex flex-wrap gap-2">
                 {selectedGenres.map((genre) => (
                   <FilterChip key={genre} label={genre} onRemove={() => setSelectedGenres((current) => current.filter((entry) => entry !== genre))} />
@@ -723,7 +733,7 @@ export function BeatStoreExperience({ beats, producerProfiles = [] }: { beats: B
                   <FilterChip key={mood} label={mood} onRemove={() => setSelectedMoods((current) => current.filter((entry) => entry !== mood))} />
                 ))}
                 {selectedKey !== "All" ? <FilterChip label={selectedKey} onRemove={() => setSelectedKey("All")} /> : null}
-                {(bpmMin !== 60 || bpmMax !== 180) ? <FilterChip label={`${bpmMin}-${bpmMax} BPM`} onRemove={() => { setBpmMin(60); setBpmMax(180); setDraftBpmMin(60); setDraftBpmMax(180); }} /> : null}
+                {(bpmMin !== 40 || bpmMax !== 300) ? <FilterChip label={`${bpmMin}-${bpmMax} BPM`} onRemove={() => { setBpmMin(40); setBpmMax(300); setDraftBpmMin(40); setDraftBpmMax(300); }} /> : null}
                 {onboardingBudgetMax !== null ? <FilterChip label={`Under ₹${onboardingBudgetMax.toLocaleString("en-IN")}`} onRemove={() => setOnboardingBudgetMax(null)} /> : null}
               </div>
             ) : null}

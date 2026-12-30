@@ -1,3 +1,4 @@
+import { promotionWebhook } from '@/lib/marketplace-promotions';
 import { processAgreementWebhook } from "@/lib/agreement-studio-server";
 import { NextResponse } from "next/server";
 import { receiveRazorpayEvent, processRazorpayEvent } from "@/lib/payment-webhooks";
@@ -11,6 +12,8 @@ export async function POST(request: Request) {
   if (!verifyRazorpayWebhookSignature(rawBody, signature)) return NextResponse.json({ error: "Invalid signature." }, { status: 401 });
   let payload: unknown;
   try { payload = JSON.parse(rawBody.toString("utf8")); } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
+  try { if(await promotionWebhook(payload)) return NextResponse.json({received:true,product:'marketplace_promotion'}); }
+  catch { return NextResponse.json({received:true,retryRequired:true},{status:500}); }
   try { if (await processAgreementWebhook(payload)) return NextResponse.json({ received: true, product: "agreement_studio" }); }
   catch { return NextResponse.json({ received: true, retryRequired: true }, { status: 500 }); }
   try { if (await processPlaylistReviewWebhook(payload)) return NextResponse.json({ received: true, product: "playlist_review" }); }

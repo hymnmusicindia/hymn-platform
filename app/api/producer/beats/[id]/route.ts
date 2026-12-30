@@ -71,13 +71,16 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   }
 
   try {
-    const [purchaseCount, saleCount] = await Promise.all([
+    const [purchaseCount, saleCount, promotionCount] = await Promise.all([
       prisma.beatPurchase.count({ where: { beatId } }),
-      prisma.beatSale.count({ where: { beatId } })
+      prisma.beatSale.count({ where: { beatId } }),
+      prisma.marketplacePromotion.count({ where: { beatId } })
     ]);
-    if (purchaseCount > 0 || saleCount > 0) {
+    // Public inventory may acquire a campaign while removal is in progress.
+    // Archive it so financial references and delivery files remain recoverable.
+    if (purchaseCount > 0 || saleCount > 0 || promotionCount > 0 || ['PUBLISHED','EXCLUSIVE_RESERVED','EXCLUSIVELY_SOLD'].includes(prismaBeat.status)) {
       const archived = await prisma.beat.update({ where: { id: beatId }, data: { enabled: false, status: "ARCHIVED" } });
-      await prisma.auditLog.create({ data: { actorId: result.user.id, action: "BEAT_ARCHIVED", entity: "beat", entityId: String(beatId), metadata: { purchaseCount, saleCount } } });
+      await prisma.auditLog.create({ data: { actorId: result.user.id, action: "BEAT_ARCHIVED", entity: "beat", entityId: String(beatId), metadata: { purchaseCount, saleCount, promotionCount } } });
       return NextResponse.json({ success: true, archived: true, beat: archived });
     }
     if (prismaBeat.deliverableAsset) await localPrivateStorage.delete({ assetId: prismaBeat.deliverableAsset.id, requesterUserId: result.user.id, isAdmin: result.user.role === "admin" });

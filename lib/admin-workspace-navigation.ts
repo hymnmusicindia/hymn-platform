@@ -36,6 +36,7 @@ export const adminWorkspaceNavigation:Item[]=[
         {key:"agreement-studio",label:"Agreement Studio",description:"Paid briefs, drafting, callbacks and revisions",group:"Marketplace",href:"/admin/agreements"},
         {key:"studio-admin",label:"Studio operations",description:"Engineer applications, client projects and Studio delivery",group:"Marketplace",href:"/admin/studio"},
         {key:"contributors-admin",label:"Contributor identities",description:"Canonical creator records",group:"Platform",href:"/admin/contributors"},
+        {key:"marketplace-promotions",label:"Marketplace promotions",description:"Paid beat and engineering discovery",group:"Growth / Content",href:"/admin/marketplace-promotions"},
         {key:"campaign-redemptions",label:"Promotion redemptions",description:"Recorded discounts and campaign use",group:"Growth / Content",href:"/admin/promotions"},
         {key:"leads-admin",label:"Enquiries",description:"Customer and partnership enquiries",group:"Growth / Content",href:"/admin/leads"},
         {key:"incidents",label:"Incidents",description:"Related failures, ownership and root-cause follow-up",group:"Platform",href:"/admin/incidents"},
@@ -55,7 +56,7 @@ const required:Record<string,AdminPermissionKey[]>={
   releases:["releases.read","releases.review","distribution.retry"],"content-id-requests":["releases.review"],"distribution-queue":["releases.review"],"delivery-failed":["distribution.retry"],delivery:["releases.read"],updates:["updates.review","takedowns.review"],takedowns:["takedowns.review"],fraud:["fraud.read"],
   payments:["payouts.review","royalties.reconcile"],revenue:["payouts.review","royalties.reconcile"],royalties:["payouts.review"],"earnings-entry":["royalties.import"],reconciliation:["royalties.reconcile"],kyc:["kyc.review"],
   incidents:["system.manage"],settings:["system.manage"],integrations:["system.manage"],health:["system.manage"],content:["system.manage"],newsletter:["system.manage"],
-  "managed-services":["services.manage"],"playlist-reviews":["services.manage"],operations:["services.manage","users.read"],reviews:["services.manage"],support:["services.manage"],promotions:["system.manage"],"timed-playlists":["services.manage"],contracts:["services.manage"],growth:["audit.read"],"referrals-admin":["fraud.read","wallets.adjust"]
+  "marketplace-promotions":["services.manage"],"managed-services":["services.manage"],"playlist-reviews":["services.manage"],operations:["services.manage","users.read"],reviews:["services.manage"],support:["services.manage"],promotions:["system.manage"],"timed-playlists":["services.manage"],contracts:["services.manage"],growth:["audit.read"],"referrals-admin":["fraud.read","wallets.adjust"]
 };
 export function adminModuleAllowed(key:string,permissions:readonly string[]){return ["overview","attention"].includes(key) ? permissions.length > 0 : Boolean(required[key]?.some(permission=>permissions.includes(permission)));}
 export function adminNavigation(permissions:readonly string[]){return adminWorkspaceNavigation.filter(item=>item.key !== "producers" && adminModuleAllowed(item.key,permissions));}

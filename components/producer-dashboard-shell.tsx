@@ -239,7 +239,7 @@ export function ProducerDashboardShell({ user, beats, orders, earnings, finance,
         return;
       }
       setCatalog((items) => data.archived ? items.map((item) => item.id === deletingBeat.id ? { ...item, enabled: false, status: "ARCHIVED" } : item) : items.filter((item) => item.id !== deletingBeat.id));
-      setFeedback(data.archived ? `Beat archived because it has sales history: ${deletingBeat.title}` : `Beat deleted: ${deletingBeat.title}`);
+      setFeedback(data.archived ? `Beat archived: ${deletingBeat.title}` : `Beat deleted: ${deletingBeat.title}`);
       setDeletingBeat(null);
     });
   }
@@ -270,6 +270,7 @@ export function ProducerDashboardShell({ user, beats, orders, earnings, finance,
         {key:"sales",label:"Sales & licences",group:"Business"},
         {key:"earnings",label:"Earnings & payouts",group:"Business"},
         {key:"analytics",label:"Performance",group:"Business"},
+        {key:"promote",label:"Promote my beats",group:"Business",href:"/marketplace/promote"},
         {key:"collaborations",label:"Credited tracks",group:"Business"},
         {key:"releases",label:"My releases",group:"Distribution",href:"/dashboard/releases"},
         {key:"new-release",label:"Add release",group:"Distribution",href:"/distribution/start"},

@@ -1,4 +1,4 @@
-export type RevenueChannel = "Subscriptions" | "Distribution" | "Beat Store" | "Studio" | "Royalty fees" | "Payout fees" | "Playlist reviews";
+export type RevenueChannel = "Subscriptions" | "Distribution" | "Beat Store" | "Studio" | "Royalty fees" | "Payout fees" | "Playlist reviews" | "Marketplace promotions";
 export type RevenueFunding = "payment" | "subscription" | "credits" | "hybrid" | "free" | "ledger";
 export const revenueFundingLabels: Record<RevenueFunding, string> = { payment: "Payments", subscription: "Subscription", credits: "Credits", hybrid: "Credits + payment", free: "Free release", ledger: "Commission allocation" };
 export type RevenueEntry = {
@@ -35,7 +35,7 @@ export function distributionFunding(row: { amount: number; creditsUsed?: number;
   if (row.amount === 0 && /^(sub_entitlement_|subscription_)/.test(row.razorpayOrderId)) return "subscription";
   return row.amount > 0 ? "payment" : "free";
 }
-export const revenueChannels: RevenueChannel[] = ["Subscriptions", "Distribution", "Beat Store", "Studio", "Royalty fees", "Payout fees", "Playlist reviews"];
+export const revenueChannels: RevenueChannel[] = ["Subscriptions", "Distribution", "Beat Store", "Studio", "Royalty fees", "Payout fees", "Playlist reviews", "Marketplace promotions"];
 
 /** Amounts are INR rupees. Gross collections and the platform's share are different measures. */
 export function summarizeRevenue(entries: RevenueEntry[]) {

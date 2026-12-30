@@ -1,3 +1,7 @@
+import { MarketplaceJourney } from '@/components/marketplace-journey';
+import { getCurrentUserForPage } from '@/lib/access';
+import { beatDiscovery } from '@/lib/marketplace-discovery';
+import { activePromotions } from '@/lib/marketplace-promotions';
 import { publicPageMetadata } from "@/lib/seo";
 import { BeatStoreExperience } from "@/components/beat-store-experience";
 import { listBeats, listProducerProfiles } from "@/lib/db";
@@ -11,9 +15,13 @@ export const metadata: Metadata = publicPageMetadata("License Beats from Indepen
 export default async function BeatStorePage() {
   const [beats, producerProfiles] = await Promise.all([listBeats(), listProducerProfiles()]);
 
+  const user=await getCurrentUserForPage();
+  const [discovery,promotions]=await Promise.all([beatDiscovery(beats,user?.id).catch(()=>({personalized:false,scores:{}})),activePromotions('BEAT',beats.map(beat=>beat.id)).catch(()=>[])]);
+  const promoted=beats.map(beat=>{const promotion=promotions.find(row=>row.beatId===beat.id);return promotion?{...beat,promotion:{id:promotion.id,endsAt:promotion.endsAt!.toISOString()}}:beat;});
   return (
     <main className="beat-store-page">
-      <BeatStoreExperience beats={beats} producerProfiles={producerProfiles} />
+      <BeatStoreExperience beats={promoted} producerProfiles={producerProfiles} discovery={discovery} />
+      <div className="shell"><MarketplaceJourney userId={user?.id} surface="beats"/></div>
     </main>
   );
 }
