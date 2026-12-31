@@ -50,7 +50,7 @@ export async function confirmPromotion(orderId:string,paymentId:string,userId?:n
  if(initial.paidAt){if(initial.razorpayPaymentId!==paymentId)throw Error('Campaign is already linked to another payment.');return initial;}
  const payment=await verifyCapturedRazorpayPayment({orderId,paymentId,amountMinor:initial.amountMinor,currency:'INR'});
  if(Number(payment.amount_refunded||0)>0)throw Error('Refunded payments cannot activate a promotion.');
- return prisma.$transaction(async tx=>{
+ const conversionResult = await prisma.$transaction(async tx=>{
   await tx.$queryRaw`SELECT id FROM marketplace_promotions WHERE id=${initial.id} FOR UPDATE`;
   const current=await tx.marketplacePromotion.findUniqueOrThrow({where:{id:initial.id}});
   if(current.razorpayPaymentId&&current.razorpayPaymentId!==paymentId)throw Error('Campaign is already linked to another payment.');
@@ -60,6 +60,8 @@ export async function confirmPromotion(orderId:string,paymentId:string,userId?:n
   const updated=await tx.marketplacePromotion.update({where:{id:current.id},data:{razorpayPaymentId:paymentId,paidAt:start,startsAt:start,endsAt:end,status:eligible?'ACTIVE':'PAYMENT_REVIEW',reviewReason:eligible?null:'Payment captured but the item is no longer eligible. Finance must resolve or refund.'}});
   await tx.auditLog.create({data:{actorId:current.userId,action:'MARKETPLACE_PROMOTION_PAID',entity:'marketplace_promotion',entityId:current.id,metadata:{amountMinor:current.amountMinor,dailyMinor:current.dailyMinor,days:current.days,paymentId,status:updated.status}}});return updated;
  });
+  await (await import('./conversion')).recordConversionPayment({service:'promotion',paymentKey:paymentId,userId:initial.userId,amountMinor:initial.amountMinor,currency:'INR'});
+  return conversionResult;
 }
 export async function recoverPromotion(id:string,userId?:number){
  let row=await prisma.marketplacePromotion.findUnique({where:{id}});if(!row||userId!==undefined&&row.userId!==userId)throw Error('Campaign not found.');

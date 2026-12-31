@@ -175,7 +175,7 @@ export async function confirmStudioPayment(input: { razorpayOrderId: string; pay
     return payment.order;
   }
   if (razorpay) await verifyCapturedRazorpayPayment({ orderId: payment.razorpayOrderId, paymentId: input.paymentId, amountMinor: expectedMinor, currency: payment.currency });
-  return studioSerializable(async (tx) => {
+  const conversionResult = await studioSerializable(async (tx) => {
     const current = await tx.studioPayment.findUniqueOrThrow({ where: { id: payment.id }, include: { order: { include: { serviceListing: true, engineerParty: true } } } });
     if (current.status === "CAPTURED") { if (current.razorpayPaymentId !== input.paymentId) throw new Error("Payment already captured with a different identifier."); return current.order; }
     if (!["CREATED", "AUTHORIZED", "FAILED"].includes(current.status)) throw new Error("This payment is no longer payable.");
@@ -226,6 +226,8 @@ export async function confirmStudioPayment(input: { razorpayOrderId: string; pay
     await studioEvent(tx, { event: "studio_order_paid", key: `studio:${current.orderId}:paid`, userId: current.order.customerId, orderId: current.orderId, properties: { amount: current.amount.toString(), currency: current.currency } });
     return updated;
   });
+  await (await import('./conversion')).recordConversionPayment({service:'studio',paymentKey:input.paymentId,userId:payment.order.customerId,amountMinor:expectedMinor,currency:payment.currency});
+  return conversionResult;
 }
 
 export async function respondToStudioOrder(input: { orderPublicId: string; engineerUserId: number; accept: boolean }) {

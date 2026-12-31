@@ -7,6 +7,7 @@ import { loadBioRazorpay as loadRazorpayScript } from "@/lib/client-razorpay";
 
 import { customerMessage } from "@/lib/customer-message";
 import { cancelUnpaidCheckout } from "@/lib/client-checkout-reservation";
+import { trackConversion } from '@/lib/conversion-client';
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -92,6 +93,9 @@ export function CheckoutExperience({ product, extraArtistSlots = 0, initialItems
   const [paying, setPaying] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [orderReference,setOrderReference]=useState<string|null>(null);
+  const conversionService = product?.startsWith('subscription-')?'subscriptions':items.some(item=>item.type==='beat')||product==='beatstore'?'beats':'distribution';
+  useEffect(()=>{trackConversion(conversionService,'service_viewed');trackConversion(conversionService,'action_clicked');trackConversion(conversionService,'checkout_started');},[conversionService]);
   useEffect(()=>{onBusyChange?.(paying);},[paying,onBusyChange]);
 
   useEffect(() => {
@@ -148,7 +152,8 @@ export function CheckoutExperience({ product, extraArtistSlots = 0, initialItems
   async function proceedToPay() {
     if (!quote || loading || paying || !items.length) return;
     const buyer=items.some(item=>item.type==="beat")?beatBuyerDetailsSchema.safeParse(buyerDetails):null;
-    if(buyer&&!buyer.success){setFeedback(buyer.error.issues[0].message);return;}
+    if(buyer&&!buyer.success){setFeedback(buyer.error.issues[0].message);trackConversion(conversionService,'payment_failed','validation');return;}
+    trackConversion(conversionService,'payment_attempted');
     setPaying(true);
     setFeedback(null);
     let createdOrderId: string | null = null;
@@ -160,6 +165,7 @@ export function CheckoutExperience({ product, extraArtistSlots = 0, initialItems
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create order.");
+      setOrderReference(data.orderId||data.subscriptionId||null);
 
       if (!data.requiresPayment) {
         setSuccess(true); onCompleted?.();
@@ -203,6 +209,7 @@ export function CheckoutExperience({ product, extraArtistSlots = 0, initialItems
               window.dispatchEvent(new CustomEvent("hymn-cart-updated", { detail: { items: [] } }));
             }
           } catch (error) {
+            trackConversion(conversionService,'payment_failed','verification');
             setFeedback(error instanceof Error ? error.message : "Payment verification failed.");
           } finally {
             setPaying(false);
@@ -210,16 +217,19 @@ export function CheckoutExperience({ product, extraArtistSlots = 0, initialItems
         },
         modal: {
           ondismiss: () => {
+            if(!paymentReturned)trackConversion(conversionService,'payment_cancelled');
             if (!paymentReturned && createdOrderId) void cancelUnpaidCheckout(createdOrderId).finally(() => setPaying(false));
             else if (!paymentReturned) setPaying(false);
           }
         }
       });
       checkout.on("payment.failed", (response) => {
+        trackConversion(conversionService,'payment_failed','provider');
         setFeedback(subscriptionPaymentFailureMessage(response.error?.description));
       });
       checkout.open();
     } catch (error) {
+      trackConversion(conversionService,'payment_failed','network');
       if (createdOrderId) await cancelUnpaidCheckout(createdOrderId);
       setFeedback(error instanceof Error ? error.message : "Checkout failed.");
       setPaying(false);
@@ -324,14 +334,17 @@ export function CheckoutExperience({ product, extraArtistSlots = 0, initialItems
             <div className="mt-5 rounded-[1.2rem] border p-4" style={{ borderColor: "var(--border)", background: "var(--bg-soft)" }}>
               <p className="font-semibold" style={{ color: "var(--text)" }}>{product === "beatstore" ? "Purchase confirmed." : "Subscription authorization received."}</p>
               <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>{product === "beatstore" ? "Your purchases are available in your dashboard." : "Check your dashboard for the latest payment and subscription status."}</p>
-              {product === "beatstore" ? <AdjacentServices purchased="beat"/> : <Link href="/dashboard" className="btn-outline pressable mt-4 inline-flex">Open dashboard</Link>}
+              {orderReference?<p className="mt-3 break-all text-xs text-[var(--text-muted)]">Reference: {orderReference}</p>:null}
+              <Link href={product==='beatstore'?'/dashboard?tab=purchases':'/dashboard?tab=subscription'} className="btn-outline pressable mt-4 inline-flex">{product==='beatstore'?'Open purchases & licence files':'View subscription status'}</Link>
+              {product === "beatstore" ? <AdjacentServices purchased="beat"/> : null}
             </div>
           ) : (
             <button type="button" className="btn-primary pressable mt-6 w-full" disabled={loading || paying || !quote} onClick={proceedToPay}>
               {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-              Proceed to Pay
+              {paying?'Confirming your payment…':quote?`Pay ${formatMoney(quote.finalAmount)} securely`:'Loading your total…'}
             </button>
           )}
+          {!success&&<p className="mt-4 text-xs leading-6 text-[var(--text-muted)]">{product==='beatstore'?'Your selected licence and included downloads are listed above. Access follows payment confirmation.':'Review the recurring billing amount and schedule in the payment window before authorising.'} <Link href="/policies/refund-policy" className="underline">Cancellation & refund terms</Link> · <Link href="/contact" className="underline">Payment help</Link></p>}
         </aside>
       </div>
     </section>

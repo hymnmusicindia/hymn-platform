@@ -68,6 +68,7 @@ export async function confirmAgreementPayment(orderId:string,paymentId:string){
     await tx.auditLog.create({data:{actorType:'system',entity:'agreement_studio',entityId:row.id,action:'agreement.payment_confirmed',metadata:{orderId,paymentId,amountMinor:row.amountMinor}}});
   });
   await paidAgreementTask(row.id).catch(error=>console.error('Agreement queue task deferred',{id:row.id,error:error instanceof Error?error.name:'unknown'}));
+  if(row.userId)await (await import('./conversion')).recordConversionPayment({service:'agreements',paymentKey:paymentId,userId:row.userId,amountMinor:row.amountMinor,currency:'INR'});
   await sendAgreementNotice(row.id).catch(()=>undefined);
   return row.id;
 }

@@ -8,6 +8,7 @@ import { findDistributionPlan } from "@/lib/distribution-plans";
 import { qualifyRecurringReferral } from "@/lib/referral-reward-policy";
 import { qualifyPartnerPayment } from "@/lib/growth-partners";
 import { recordGrowthEvent } from "@/lib/growth";
+import { recordConversionPayment } from '@/lib/conversion';
 import { SubscriptionPlanConfigurationError, validateSubscriptionProviderPlan } from "@/lib/subscription-plan-validation";
 import { recordVerifiedAcquisitionRevenue } from "@/lib/acquisition-revenue";
 import {annualCompatibilityRequired,validateCompatibleAnnualPlan,validSubscriptionCycleCount,isUnstartedSubscription} from './subscription-recurrence';
@@ -289,6 +290,7 @@ export async function synchronizeProviderSubscription(entity: ProviderSubscripti
     catch { console.warn(JSON.stringify({ scope: 'subscription_receipt', status: 'enqueue_retry_required' })); }
     try {
       const persisted = await prisma.subscriptionPayment.findUniqueOrThrow({ where: { razorpayPaymentId: payment.id } });
+      await recordConversionPayment({service:'subscriptions',paymentKey:payment.id,userId:subscription.userId,amountMinor:persisted.amount,currency:persisted.currency});
       await recordVerifiedAcquisitionRevenue({ sourceType: "subscription_payment", sourceId: String(persisted.id), customerId: subscription.userId, paymentId: payment.id, currency: persisted.currency, recognisedRevenueMinor: persisted.amount });
       await qualifyRecurringReferral(persisted.id);
       await qualifyPartnerPayment(persisted.id);

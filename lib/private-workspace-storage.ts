@@ -1,5 +1,5 @@
 const privatePrefixes=['hymn-activity:','team-intake:','hymn:team-queue-filters:','hymn-staff-seen:','hymn-team-view:','hymn-review-snooze:','hymn-admin-manual-email-draft-','hymn-consultation-draft-'];
-const legacyKeys=['hymn-team-command-history','hymn-team-view','hymn-private-workspace-account','hymn-bio-payment','hymn-referral-welcome','hymn-team-invite'];
+const legacyKeys=['hymn-team-command-history','hymn-team-view','hymn-private-workspace-account','hymn-bio-payment','hymn-referral-welcome','hymn-team-invite','hymn-conversion-session'];
 export function isPrivateWorkspaceStorageKey(key:string){return legacyKeys.includes(key)||privatePrefixes.some(prefix=>key.startsWith(prefix));}
 
 /** Explicit logout clears private work backups, while preserving theme, language and public media preferences. */

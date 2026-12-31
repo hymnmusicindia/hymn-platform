@@ -197,7 +197,7 @@ export async function confirmReviewPayment(orderId: string, paymentId: string, c
   if (customerId && initial.customerId !== customerId) throw new Error("Payment does not belong to this customer.");
   const payment = await playlistGatewayCall(verifyCapturedRazorpayPayment({ orderId, paymentId, amountMinor: initial.amountMinor, currency: "INR" }));
   const paidAt = new Date(Number(payment.created_at) * 1000);
-  return prisma.$transaction(async tx => {
+  const conversionResult = await prisma.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(81422061, ${initial.id}::integer)`;
     const row = await tx.playlistReviewRequest.findUniqueOrThrow({ where: { id: initial.id } });
     if (row.razorpayPaymentId && row.razorpayPaymentId !== paymentId) throw new Error("Conflicting payment identifier.");
@@ -213,6 +213,8 @@ export async function confirmReviewPayment(orderId: string, paymentId: string, c
     await audit(tx, row.customerId, "PLAYLIST_REVIEW_PAYMENT_CONFIRMED", row.id, { amountMinor: row.amountMinor, dueAt: result.dueAt?.toISOString() || null, status: result.status });
     return result;
   });
+  await (await import('./conversion')).recordConversionPayment({service:'playlists',paymentKey:paymentId,userId:initial.customerId,amountMinor:initial.amountMinor,currency:'INR'});
+  return conversionResult;
 }
 export async function decideReview(actorId: number | null, id: number, input: unknown, admin = false) {
   const value = reviewDecisionSchema.parse(input);

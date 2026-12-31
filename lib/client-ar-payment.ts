@@ -1,4 +1,5 @@
 'use client';
+import { measuredPaymentOptions, measurePaymentFailures } from '@/lib/conversion-payment-options';
 import { loadBioRazorpay } from './client-razorpay';
 
 async function paymentRequest(body:unknown) {
@@ -18,12 +19,12 @@ export async function payForArConsultation(draft:{idempotencyKey:string;[key:str
   const order=await paymentRequest({action:'create',draft});
   return new Promise((resolve,reject)=>{
     let verifying=false;
-    const checkout=new RazorpayCheckout({key:order.key,order_id:order.orderId,amount:order.amount,currency:order.currency,name:'HYMN Music',description:`A&R consultation · ${order.quote.hours} hour(s)`,prefill:{name:order.customer.name,email:order.customer.email},
+    const checkout=measurePaymentFailures('consultation', new RazorpayCheckout(measuredPaymentOptions('consultation', {key:order.key,order_id:order.orderId,amount:order.amount,currency:order.currency,name:'HYMN Music',description:`A&R consultation · ${order.quote.hours} hour(s)`,prefill:{name:order.customer.name,email:order.customer.email},
       handler:(payment:{razorpay_order_id:string;razorpay_payment_id:string;razorpay_signature:string})=>{
         verifying=true;
         void paymentRequest({action:'verify',...payment}).then(result=>resolve(result.confirmation),reject);
       },modal:{ondismiss:()=>{if(!verifying) reject(new Error('Checkout closed. Your details are saved; continue when you are ready.'));}}
-    });
+    })));
     checkout.open();
   });
 }

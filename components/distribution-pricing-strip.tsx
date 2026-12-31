@@ -11,7 +11,7 @@ const subscriptionPlans = distributionPlanCards.filter((plan) =>
 
 const planVisuals = {
   half_yearly: { eyebrow: "Flexible start" },
-  yearly: { eyebrow: "Most popular" },
+  yearly: { eyebrow: "For regular releases" },
   yearly_plus: { eyebrow: "For professionals" }
 } as const;
 

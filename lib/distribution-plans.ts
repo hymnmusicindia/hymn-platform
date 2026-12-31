@@ -90,7 +90,7 @@ export const distributionPlanCards = [
     title: "Annual",
     price: 1099,
     cadence: "12 months",
-    tag: "Most Popular",
+    tag: "For regular releases",
     description: "Made for active artists and labels who need the fullest feature set across the full year.",
     royaltyCommissionPercent: 0,
     cta: "Choose Annual",

@@ -1,4 +1,5 @@
 "use client";
+import { measuredPaymentOptions, measurePaymentFailures } from '@/lib/conversion-payment-options';
 import { ArtworkTextCheck } from "./artwork-text-check";
 import { openSubscriptions } from "./subscription-options";
 import { ReleaseDateCalendar } from "./distribution/release-date-calendar";
@@ -3355,7 +3356,7 @@ export function ReleaseForm({
 
       await new Promise<void>((resolve, reject) => {
           let paymentReceived = false;
-          const razorpay = new RazorpayCheckout({
+          const razorpay = measurePaymentFailures('distribution', new RazorpayCheckout(measuredPaymentOptions('distribution', {
             key: orderData.key,
             amount: orderData.amount,
             currency: orderData.currency,
@@ -3404,7 +3405,7 @@ export function ReleaseForm({
           },
           modal: { ondismiss: () => { if (!paymentReceived) reject(new Error("Checkout closed. Your draft is saved; resume checkout to check payment status before paying again.")); } },
           theme: { color: "#7db7ff" },
-        });
+        })));
         razorpay.on("payment.failed", (response) => {
           const reason = subscriptionPaymentFailureMessage(response.error?.description);
           setStatus(`${reason} Your draft is saved. Check payment status before retrying.`);
@@ -5216,7 +5217,7 @@ export function ReleaseForm({
               >
                 Save draft
               </button>
-              <button
+              <button data-conversion-checkout="distribution"
                 type="submit" form="release-distribution-form"
                 disabled={submitting || draftConflict || !legalComplete || validationIssues.length > 0}
                 className={clsx("release-footer-action is-primary w-full disabled:opacity-60 sm:w-auto", distributionCheckoutAmount === 0 && "is-free-release")}

@@ -3,11 +3,13 @@ import { redirect } from "next/navigation";
 import { requireAdminPermission } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { growthReport } from "@/lib/growth-report";
+import { ConversionReport } from "@/components/conversion-report";
 
-export default async function GrowthPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+export default async function GrowthPage({ searchParams }: { searchParams: Promise<{ days?: string; device?:string }> }) {
   const admin = await requireAdminPermission("audit.read"); if ("error" in admin) redirect("/admin/login");
   const query = await searchParams; const days = [7, 30, 90].includes(Number(query.days)) ? Number(query.days) : 30;
   const since = new Date(Date.now() - days * 86400000);
+  const device=['mobile','tablet','desktop'].includes(query.device||'')?query.device!:'all';
   const report = await growthReport(since, new Date());
   const totalSpend = report.reduce((sum, row) => sum + row.spend, 0);
   const secondArtists = report.reduce((sum, row) => sum + row.second, 0);
@@ -18,6 +20,7 @@ export default async function GrowthPage({ searchParams }: { searchParams: Promi
   ]);
   return <main className="shell py-12">
     <h1 className="text-3xl font-semibold">Growth</h1>
+    <ConversionReport days={days} device={device}/>
     <nav className="my-6 flex flex-wrap gap-4"><Link href="/admin/campaigns">Campaigns and spend</Link><Link href="/admin/leads">Inquiries</Link><Link href="/admin/referrals">Referrals</Link><Link href="/admin/partners">Partners</Link><Link href="/admin/growth/reward-policy">Reward policy</Link>{[7, 30, 90].map(n => <Link key={n} href={`?days=${n}`} aria-current={days === n ? "page" : undefined}>{n} days</Link>)}</nav>
     <p className="mb-6">Recorded activity since {since.toLocaleDateString("en-IN")}. Attribution uses first touch. Historical activity before tracking was enabled is unavailable.</p>
     <section className="surface-card mb-6 p-6"><h2 className="text-xl font-semibold">Cost per second-release artist</h2><strong className="my-3 block text-3xl">{secondArtists ? `₹${(totalSpend / 100 / secondArtists).toFixed(2)}` : "Not enough data"}</strong><p className="text-sm">₹{totalSpend / 100} recorded spend / {secondArtists} artists who signed up and began their second release in this period. Compare matched acquisition periods; recent cohorts need time to mature.</p></section>

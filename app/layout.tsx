@@ -20,6 +20,7 @@ import "./styles/release-catalogue-compact.css";
 ﻿import type { Metadata } from "next";
 import "./globals.css";
 import { GrowthTracker } from "@/components/growth-tracker";
+import { ConversionTracker } from "@/components/conversion-tracker";
 import { ReferralWelcome } from "@/components/referral-welcome";
 import "./styles/dashboard.css";
 import { getPublicAppUrl } from "@/lib/public-app-url";
@@ -119,7 +120,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           }}
         />
       </head>
-      <body suppressHydrationWarning><PrivateWorkspaceBoundary accountId={session?.sub}/>{!desktop?<PublicNoScriptInformation/>:null}<BeatPreviewPlayerProvider><MediaFocus/><SubscriptionLabelProvider label={subscriptionLabel}><PersistentSiteWorkspace key={session?.sub||"guest"} desktop={desktop} user={session} header={<SiteHeader user={session} desktop={desktop}/>}>{children}</PersistentSiteWorkspace></SubscriptionLabelProvider></BeatPreviewPlayerProvider>{!desktop?<><CustomerServiceInterestTracker /><SmartHelpLayer /><SupportChatWidget userId={session?.sub??null}/><ReferralWelcome />{process.env.GROWTH_ANALYTICS_ENABLED === "true" ? <GrowthTracker /> : null}</>:null}</body>
+      <body suppressHydrationWarning><PrivateWorkspaceBoundary accountId={session?.sub}/>{!desktop?<PublicNoScriptInformation/>:null}<BeatPreviewPlayerProvider><MediaFocus/><SubscriptionLabelProvider label={subscriptionLabel}><PersistentSiteWorkspace key={session?.sub||"guest"} desktop={desktop} user={session} header={<SiteHeader user={session} desktop={desktop}/>}>{children}</PersistentSiteWorkspace></SubscriptionLabelProvider></BeatPreviewPlayerProvider>{!desktop?<><ConversionTracker /><CustomerServiceInterestTracker /><SmartHelpLayer /><SupportChatWidget userId={session?.sub??null}/><ReferralWelcome />{process.env.GROWTH_ANALYTICS_ENABLED === "true" ? <GrowthTracker /> : null}</>:null}</body>
     </html>
   );
 }

@@ -14,6 +14,7 @@ import s from './hymn-studio.module.css';
 import overview from './studio-overview.module.css';
 import { StudioReleaseSpotlight, StudioDiscovery } from './studio-discovery';
 import { getReleasePortalStage } from '@/lib/release-portal';
+import { StudioNextAction } from './studio-next-action';
 
 import type { StudioProjectSummary } from './studio-project-library';
 export { StudioProjectList } from './studio-project-library';
@@ -47,6 +48,7 @@ export function HymnStudioHome({ user, releases, notifications, projects = [], p
   const stages = [{ label: 'Live', count: live.length, color: 'var(--studio-success)' }, { label: 'In progress', count: releases.length-live.length-drafts.length-attention.length, color: 'var(--studio-accent)' }, { label: 'Drafts', count: drafts.length, color: 'var(--info)' }, { label: 'Corrections', count: attention.length, color: 'var(--studio-warning)' }];
   return <div className={overview.root}>
     <header className={overview.header}><div><p className={overview.eyebrow}>HYMN STUDIO / {producer?'PRODUCER':'ARTIST'}</p><h1>Your music. Your next chapter.</h1><p>Good to see you, {user.name.trim().split(/\s+/)[0] || 'creator'}. Make a little room for what’s next.</p></div><Link className={overview.primary} href={producer?'/producer/dashboard?tab=upload':'/distribution/start'}>{producer?'Upload a beat':'New release'}<ArrowRight size={15}/></Link></header>
+    {!producer&&<StudioNextAction releases={releases}/>}
     <StudioReleaseSpotlight releases={releases}/>
     {Object.entries(errors).filter(([key]) => ['payout','notifications'].includes(key)).map(([key,message]) => <div className={s.notice} role="alert" key={key}>{message}{onRetry && <button type="button" onClick={onRetry} style={{marginLeft:8,border:0,background:'transparent',color:'var(--studio-accent)'}}>Retry</button>}</div>)}
     {(releases.length > 0 || projects.length > 0 || !!producer) && <section className={`${s.metrics} ${overview.metrics}`} aria-label="Studio quick stats">{metrics.map(metric => <div className={s.metric} key={metric.label}><span>{metric.icon}{metric.label}</span><strong>{metric.value}</strong><small>{metric.detail}</small></div>)}</section>}

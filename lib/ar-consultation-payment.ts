@@ -39,6 +39,7 @@ export async function completeArPayment(orderId:string,paymentId:string,userId?:
   if(!order || (userId!==undefined&&order.userId!==userId)) throw new ConsultationPortalError('Payment order not found.',404);
   await verifyCapturedRazorpayPayment({orderId,paymentId,amountMinor:order.amountMinor,currency:order.currency});
   await prisma.arConsultationPayment.update({where:{id:order.id},data:{razorpayPaymentId:paymentId,paidAt:order.paidAt||new Date()}});
+  await (await import('./conversion')).recordConversionPayment({service:'consultation',paymentKey:paymentId,userId:order.userId,amountMinor:order.amountMinor,currency:order.currency});
   const draft=submitSchema.parse(order.draft);
   if(draft.callbackAt && new Date(draft.callbackAt).getTime()<=Date.now()) draft.callbackAt=null;
   const result=await submitConsultation(order.userId,draft,order.id);

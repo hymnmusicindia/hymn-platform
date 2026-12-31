@@ -335,7 +335,7 @@ export function ConsultationPortal() {
           <span className={styles.freeNote}><Check size={14}/>{arSelected?'₹600 first hour · ₹400 each additional hour':'Free service guidance · A&R from ₹600'}</span>
         </div>
         <button type="button" className={styles.heroNextButton} onClick={() => { record("CTA_CLICKED"); setStep(1); if (account) setDraft(current => ({ ...current, fullName: current.fullName || account.name })); }}>
-          <span>Next</span><ArrowRight size={25} strokeWidth={1.5}/>
+          <span>{arSelected?'Plan my session':'Choose my services'}</span><ArrowRight size={25} strokeWidth={1.5}/>
         </button>
       </section> : null}
 
@@ -345,7 +345,7 @@ export function ConsultationPortal() {
           <label htmlFor="consultation-name">Full name</label>
           <input id="consultation-name" name="name" autoComplete="name" autoFocus maxLength={120} required value={draft.fullName} onChange={event => { setDraft(current => ({ ...current, fullName: event.target.value })); setError(""); }} placeholder="Your full name"/>
           {error ? <p className={styles.error} role="alert">{error}</p> : null}
-          <button className={styles.primaryButton} type="submit">Continue <ArrowRight size={17}/></button>
+          <button className={styles.primaryButton} type="submit">{account?'Add my contact details':'Continue to sign-in'} <ArrowRight size={17}/></button>
         </form>
       </section> : null}
 
@@ -375,7 +375,7 @@ export function ConsultationPortal() {
           </div>
           <p className={styles.privacy}><ShieldCheck size={15}/>Used only to arrange your consultation. <Link href="/privacy-policy" target="_blank">Privacy policy</Link></p>
           {error ? <p className={styles.error} role="alert">{error}</p> : null}
-          <button className={styles.primaryButton} type="submit">Continue <ArrowRight size={17}/></button>
+          <button className={styles.primaryButton} type="submit">Choose my services <ArrowRight size={17}/></button>
         </form>
       </section> : null}
 

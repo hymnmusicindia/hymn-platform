@@ -10,6 +10,7 @@ import { qualifyReferralInTransaction, reverseReferralForTransactionInTransactio
 import { synchronizeProviderSubscription, synchronizeSubscriptionPayment } from "@/lib/subscription-billing";
 import { normalizeBeatLicenseType } from "@/lib/beat-store";
 import { confirmStudioPayment } from "@/lib/studio-services";
+import { recordConversionPayment } from '@/lib/conversion';
 import { checkoutRetainedRevenueMinor, flagAcquisitionRevenueAdjustment, recordVerifiedAcquisitionRevenue, studioRetainedRevenueMinor } from "@/lib/acquisition-revenue";
 import { applyStudioDispute, recordStudioRefund } from "@/lib/studio-refunds";
 import { syncSettlement } from "@/lib/gateway-settlements";
@@ -154,6 +155,7 @@ export async function confirmDistributionPayment(input: { razorpayOrderId: strin
     return { updated, qualification };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 5000, timeout: 20000 });
   await recordVerifiedAcquisitionRevenue({ sourceType: "distribution_order", sourceId: String(result.updated.id), customerId: result.updated.userId, paymentId: input.paymentId, currency: result.updated.currency, recognisedRevenueMinor: result.updated.amount * 100 });
+  if(![OAC_ACCESS_PLAN,OAC_RETRY_PLAN,VIDEO_DISTRIBUTION_PLAN].includes(result.updated.plan))await recordConversionPayment({service:'distribution',paymentKey:input.paymentId,userId:result.updated.userId,amountMinor:Math.round(result.updated.amount*100),currency:result.updated.currency});
   if (result.qualification.qualified) await sendReferralRewardEmails(result.qualification.referralId).catch(() => undefined);
   if(result.updated.plan===OAC_ACCESS_PLAN)await (await import('./youtube-oac-access')).fulfillOacAccess(input.razorpayOrderId);
   if(result.updated.plan===OAC_RETRY_PLAN)await (await import('./youtube-oac')).fulfillOacRetryPayment(input.razorpayOrderId);
@@ -197,6 +199,7 @@ export async function confirmCheckoutPayment(input: { razorpayOrderId: string; p
   await recordVerifiedAcquisitionRevenue({ sourceType: "checkout_order", sourceId: String(order.id), customerId: order.userId, paymentId: input.paymentId, currency: persisted.currency, recognisedRevenueMinor: checkoutRetainedRevenueMinor(Number(beatRevenue._sum.hymnCommissionAmount || 0)) });
   if (persisted.paymentStatus !== "paid") await prisma.auditLog.create({ data: { actorId: input.userId ?? null, action: "CHECKOUT_PAYMENT_CONFIRMED", entity: "checkout_order", entityId: String(order.id), metadata: { source: input.source, paymentId: input.paymentId } } });
   const purchases = await prisma.beatPurchase.findMany({ where: { userId: order.userId, paymentId: input.paymentId, hasAccess: true }, include: { user: true, beat: true } });
+  await recordConversionPayment({service:'beats',paymentKey:input.paymentId,userId:order.userId,amountMinor:Number(persisted.finalAmount.mul(100)),currency:persisted.currency});
   if (purchases.length) {
     const { generateBeatLicense } = await import("@/lib/beat-license");
     const { sendBeatEmailEvent, emailAppUrl } = await import("@/lib/email/email-events");
