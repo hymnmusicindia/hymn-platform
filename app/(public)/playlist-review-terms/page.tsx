@@ -1,6 +1,7 @@
+import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { REVIEW_TERMS_VERSION } from "@/lib/playlist-review-domain";
-export const metadata = { title: "Playlist Review Terms | HYMN" };
+export const metadata = { ...publicPageMetadata('Playlist Review Terms', 'Understand playlist review fees, curator decisions, response windows and artist support.', '/playlist-review-terms'), ...{ title: "Playlist Review Terms | HYMN" } };
 export default function PlaylistReviewTerms() {
   const sections = [
     ["A thoughtful next listen", "Your sound. Meet your next curator. Real ears, useful feedback, and independent decisions. Discover a curator whose playlist suits your music, then send a track for listening and written feedback. HYMN reviews start at ₹50 for eligible HYMN catalogue tracks; external tracks are ₹80. Independent curators set their own fees. The response window is seven days once your track is live and its listening link is ready."],

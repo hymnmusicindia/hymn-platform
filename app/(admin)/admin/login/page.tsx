@@ -1,3 +1,11 @@
+import { publicPageMetadata, privateRobots } from "@/lib/seo";
+import { sharePreviewForPath, sharePreviewImage } from "@/lib/share-previews";
+export async function generateMetadata({searchParams}:{searchParams:Promise<{next?:string;tab?:string}>}) {
+  const raw=await searchParams;
+  const target=typeof raw.next==='string'&&/^\/admin(?:\/|$|\?)/.test(raw.next)?raw.next:'/admin';
+  const preview=sharePreviewForPath(typeof raw.tab==='string'&&!target.includes('?')?`${target}?tab=${encodeURIComponent(raw.tab)}`:target);
+  return {...publicPageMetadata(preview.title,preview.description,'/admin/login',sharePreviewImage(preview.path)),robots:privateRobots};
+}
 import { AdminLoginForm } from "@/components/admin-login-form";
 
 export default function AdminLoginPage() {

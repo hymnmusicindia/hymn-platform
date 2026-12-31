@@ -1,5 +1,11 @@
-import { privateRobots } from "@/lib/seo";
-export const metadata = { title: "Sign in", robots: privateRobots };
+import { publicPageMetadata, privateRobots } from "@/lib/seo";
+import { sharePreviewForPath, sharePreviewImage } from "@/lib/share-previews";
+export async function generateMetadata({searchParams}:{searchParams:Promise<{next?:string;tab?:string}>}) {
+  const raw=await searchParams;
+  const target=typeof raw.next==='string'?raw.next:'/login';
+  const preview=sharePreviewForPath(typeof raw.tab==='string'&&!target.includes('?')?`${target}?tab=${encodeURIComponent(raw.tab)}`:target);
+  return {...publicPageMetadata(preview.title,preview.description,'/login',sharePreviewImage(preview.path)),robots:privateRobots};
+}
 import { UnifiedAuthForm } from "@/components/unified-auth-form";
 import type { UserRole } from "@/lib/types";
 import { prisma } from "@/lib/prisma";

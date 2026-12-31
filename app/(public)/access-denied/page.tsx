@@ -1,3 +1,5 @@
+import { publicPageMetadata, privateRobots } from "@/lib/seo";
+export const metadata = {...publicPageMetadata("Choose your HYMN workspace", "Find the workspace that matches your account and services.", "/access-denied"), robots:privateRobots};
 import Link from "next/link";
 
 export default function AccessDeniedPage() {

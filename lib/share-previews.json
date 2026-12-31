@@ -1,0 +1,1673 @@
+{
+  "version": "20270101",
+  "pages": [
+    {
+      "id": "home",
+      "path": "/",
+      "aliases": [
+        "/home"
+      ],
+      "category": "YOUR NEXT CHAPTER",
+      "title": "Your music. Ready for the world.",
+      "description": "Release music. Find your next beat. Finish your record. One home for independent artists.",
+      "tags": [
+        "Distribute",
+        "Create",
+        "Grow"
+      ],
+      "accent": "#b7a4f4"
+    },
+    {
+      "id": "beat-store",
+      "path": "/beat-store",
+      "aliases": [
+        "/beatstore"
+      ],
+      "category": "BEATS & LICENSING",
+      "title": "Find the sound you hear in your head.",
+      "description": "Explore independent producers, discover your next beat and choose the licence that fits.",
+      "tags": [
+        "Discover beats",
+        "Meet producers",
+        "Make music"
+      ],
+      "accent": "#8dc8f4"
+    },
+    {
+      "id": "studio",
+      "path": "/studio",
+      "category": "HYMN STUDIO",
+      "title": "Your music business. One workspace.",
+      "description": "Work with engineers and bring your recordings, projects and next steps together.",
+      "tags": [
+        "Mix & master",
+        "Your projects",
+        "Creative support"
+      ],
+      "accent": "#aaa4f3"
+    },
+    {
+      "id": "distribution",
+      "path": "/music-distribution",
+      "aliases": [
+        "/distribution",
+        "/distribution/start"
+      ],
+      "category": "MUSIC DISTRIBUTION",
+      "title": "From your studio to the world.",
+      "description": "Prepare your release, manage your rights and follow your music’s journey to stores.",
+      "tags": [
+        "Release music",
+        "Track delivery",
+        "Keep creating"
+      ],
+      "accent": "#a6d9c6"
+    },
+    {
+      "id": "pricing",
+      "path": "/pricing",
+      "category": "PLANS & PRICING",
+      "title": "Choose your next chapter.",
+      "description": "Explore HYMN distribution plans, compare features and find the right fit for your music.",
+      "tags": [
+        "Compare plans",
+        "Clear pricing",
+        "Artist benefits"
+      ],
+      "accent": "#ebce91"
+    },
+    {
+      "id": "creator-tools",
+      "path": "/creator-tools",
+      "category": "THE HYMN TOOLKIT",
+      "title": "Less admin. More music.",
+      "description": "Agreements, playlist reviews, release planning and useful tools for your next record.",
+      "tags": [
+        "Rights",
+        "Release planning",
+        "Artist tools"
+      ],
+      "accent": "#b6a9ee"
+    },
+    {
+      "id": "agreements",
+      "path": "/agreements",
+      "category": "AGREEMENT STUDIO",
+      "title": "Make it clear. Put it in writing.",
+      "description": "Create music agreements with guided details, a document preview and rights evidence.",
+      "tags": [
+        "Music agreements",
+        "Guided details",
+        "Digital workflow"
+      ],
+      "accent": "#d8c5a5"
+    },
+    {
+      "id": "playlists",
+      "path": "/playlists",
+      "category": "CURATED BY HYMN",
+      "title": "Your next favourite. A play away.",
+      "description": "Discover independent sounds, different moods and the playlists that bring them together.",
+      "tags": [
+        "Independent music",
+        "Fresh discoveries",
+        "Spotify playlists"
+      ],
+      "accent": "#9bd2b3"
+    },
+    {
+      "id": "playlist-curation",
+      "path": "/dashboard/playlists",
+      "capturePath": "/playlists",
+      "private": true,
+      "category": "PLAYLIST CURATION",
+      "title": "Your sound. Meet your next curator.",
+      "description": "Find a curator, send your track for review and receive thoughtful listening feedback.",
+      "tags": [
+        "Track reviews",
+        "Written feedback",
+        "Curator studio"
+      ],
+      "accent": "#b7a4e7"
+    },
+    {
+      "id": "consultation",
+      "path": "/consultation",
+      "category": "A&R & MUSIC GUIDANCE",
+      "title": "A clearer plan for your music.",
+      "description": "Talk through your sound, explore your next steps and build an action plan with HYMN.",
+      "tags": [
+        "A&R sessions",
+        "Artist guidance",
+        "Your next move"
+      ],
+      "accent": "#f0b69e"
+    },
+    {
+      "id": "mix-readiness",
+      "path": "/studio/readiness",
+      "category": "BEFORE YOU SEND YOUR MIX",
+      "title": "A smoother studio handoff.",
+      "description": "Prepare your vocals, stems and references, then find an engineer for your sound.",
+      "tags": [
+        "Session checklist",
+        "Stems & vocals",
+        "Find an engineer"
+      ],
+      "accent": "#a8c6ef"
+    },
+    {
+      "id": "release-planner",
+      "path": "/bundles",
+      "category": "RELEASE PLANNER",
+      "title": "Give your rollout a rhythm.",
+      "description": "Build a release timeline, explore useful services and keep your next steps organised.",
+      "tags": [
+        "Your timeline",
+        "Calendar reminders",
+        "Service planning"
+      ],
+      "accent": "#d0b1e8"
+    },
+    {
+      "id": "contact",
+      "path": "/contact",
+      "category": "LET’S TALK",
+      "title": "Good music starts with a conversation.",
+      "description": "Get help with your release, explore HYMN services or tell us about your next idea.",
+      "tags": [
+        "Release support",
+        "WhatsApp",
+        "Talk to HYMN"
+      ],
+      "accent": "#a6d4cc"
+    },
+    {
+      "id": "faq",
+      "path": "/faq",
+      "category": "HELP & ANSWERS",
+      "title": "Your questions. Clear answers.",
+      "description": "Understand distribution, beat licensing, payments, royalties and HYMN services.",
+      "tags": [
+        "Distribution",
+        "Licensing",
+        "Account help"
+      ],
+      "accent": "#b4cbe6"
+    },
+    {
+      "id": "services",
+      "path": "/services",
+      "category": "FROM IDEA TO RELEASE",
+      "title": "Make your next record happen.",
+      "description": "Discover the services that connect your sound, your release and your next audience.",
+      "tags": [
+        "Beats",
+        "Studio services",
+        "Distribution"
+      ],
+      "accent": "#b6bce8"
+    },
+    {
+      "id": "about",
+      "path": "/about",
+      "category": "MEET HYMN",
+      "title": "Built around independent music.",
+      "description": "Get to know the platform connecting artists, producers and music professionals.",
+      "tags": [
+        "Our platform",
+        "Our community",
+        "Your music"
+      ],
+      "accent": "#d5c4ac"
+    },
+    {
+      "id": "mission",
+      "path": "/mission",
+      "category": "OUR MISSION",
+      "title": "More room for independent voices.",
+      "description": "The story, purpose and people behind HYMN Music’s artist-first approach.",
+      "tags": [
+        "Our story",
+        "Our purpose",
+        "Our founder"
+      ],
+      "accent": "#b4cdb7"
+    },
+    {
+      "id": "referrals",
+      "path": "/referrals",
+      "category": "GROW TOGETHER",
+      "title": "Know an artist? Make an introduction.",
+      "description": "Explore HYMN referrals and understand how eligible referral earnings work.",
+      "tags": [
+        "Invite artists",
+        "Connect services",
+        "Track referrals"
+      ],
+      "accent": "#d6c08c"
+    },
+    {
+      "id": "partnerships",
+      "path": "/partnership-program",
+      "category": "PARTNER WITH HYMN",
+      "title": "Build something bigger, together.",
+      "description": "Explore collaborations across producer catalogues, releases and artist campaigns.",
+      "tags": [
+        "Collaborate",
+        "Artist campaigns",
+        "Music partnerships"
+      ],
+      "accent": "#a9c8d8"
+    },
+    {
+      "id": "blog",
+      "path": "/blog",
+      "category": "INDEPENDENT MUSIC, MADE CLEAR",
+      "title": "Good information. Better next moves.",
+      "description": "Practical guides to releases, rights, production and growing an independent music career.",
+      "tags": [
+        "Read",
+        "Learn",
+        "Create"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "policies",
+      "path": "/policies",
+      "category": "THE DETAILS THAT MATTER",
+      "title": "Clear rules. Confident decisions.",
+      "description": "Explore HYMN’s service policies, rights standards and customer protections.",
+      "tags": [
+        "Service terms",
+        "Your rights",
+        "Platform policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "privacy",
+      "path": "/privacy-policy",
+      "category": "YOUR DATA & PRIVACY",
+      "title": "Your information. Handled with care.",
+      "description": "Understand how HYMN handles account, release, payment and support information.",
+      "tags": [
+        "Privacy",
+        "Your choices",
+        "Data protection"
+      ],
+      "accent": "#a7cbbf"
+    },
+    {
+      "id": "terms",
+      "path": "/terms-of-service",
+      "category": "TERMS OF SERVICE",
+      "title": "Know where you stand.",
+      "description": "The terms behind HYMN’s distribution, marketplace, studio and financial workflows.",
+      "tags": [
+        "Platform access",
+        "Service terms",
+        "Your responsibilities"
+      ],
+      "accent": "#b5bfd8"
+    },
+    {
+      "id": "playlist-terms",
+      "path": "/playlist-review-terms",
+      "category": "PLAYLIST REVIEW TERMS",
+      "title": "A fair chance to be heard.",
+      "description": "Understand review fees, curator decisions, response windows and support for playlist reviews.",
+      "tags": [
+        "Listening reviews",
+        "Clear expectations",
+        "Artist support"
+      ],
+      "accent": "#b7c5a4"
+    },
+    {
+      "id": "welcome",
+      "path": "/welcome",
+      "category": "WELCOME TO HYMN",
+      "title": "Find your path. Make your next move.",
+      "description": "A personal starting point for artists, producers and music professionals.",
+      "tags": [
+        "Create",
+        "Release",
+        "Build your business"
+      ],
+      "accent": "#b9aceb"
+    },
+    {
+      "id": "login",
+      "path": "/login",
+      "category": "YOUR HYMN ACCOUNT",
+      "title": "Welcome back to your next chapter.",
+      "description": "One account for your releases, beats, studio projects and artist tools.",
+      "tags": [
+        "Sign in",
+        "Your releases",
+        "Your workspace"
+      ],
+      "accent": "#a7bcdb"
+    },
+    {
+      "id": "dashboard",
+      "path": "/dashboard",
+      "capturePath": "/studio",
+      "private": true,
+      "category": "YOUR ARTIST WORKSPACE",
+      "title": "Your music. Your next move.",
+      "description": "Sign in to manage your releases, purchases, projects and account in one place.",
+      "tags": [
+        "Your releases",
+        "Your services",
+        "Your account"
+      ],
+      "accent": "#b3b0dc"
+    },
+    {
+      "id": "releases",
+      "path": "/dashboard/releases",
+      "capturePath": "/music-distribution",
+      "private": true,
+      "category": "YOUR RELEASE CATALOGUE",
+      "title": "Every release. A clearer picture.",
+      "description": "Sign in to manage release details, check delivery and plan your next submission.",
+      "tags": [
+        "Release catalogue",
+        "Delivery progress",
+        "Your next release"
+      ],
+      "accent": "#a8d3bf"
+    },
+    {
+      "id": "library",
+      "path": "/library",
+      "aliases": [
+        "/audio-library"
+      ],
+      "capturePath": "/studio",
+      "private": true,
+      "category": "YOUR CREATIVE LIBRARY",
+      "title": "Your music essentials, together.",
+      "description": "Sign in to access your HYMN files, licences and creative workspace.",
+      "tags": [
+        "Files",
+        "Licences",
+        "Your workspace"
+      ],
+      "accent": "#b1c4e2"
+    },
+    {
+      "id": "payouts",
+      "path": "/payout",
+      "aliases": [
+        "/royalty-payouts"
+      ],
+      "capturePath": "/pricing",
+      "private": true,
+      "category": "EARNINGS & PAYOUTS",
+      "title": "A clearer view of your earnings.",
+      "description": "Sign in to review your HYMN earnings, payout records and withdrawal options.",
+      "tags": [
+        "Earnings",
+        "Payout records",
+        "Your account"
+      ],
+      "accent": "#d4c49b"
+    },
+    {
+      "id": "support",
+      "path": "/dashboard?tab=support",
+      "capturePath": "/contact",
+      "private": true,
+      "category": "HYMN CUSTOMER SUPPORT",
+      "title": "Let’s get your music moving again.",
+      "description": "Sign in to open a support conversation, attach files and track your request.",
+      "tags": [
+        "Support tickets",
+        "Release help",
+        "Stay updated"
+      ],
+      "accent": "#9fcfc5"
+    },
+    {
+      "id": "producer-studio",
+      "path": "/producer/dashboard",
+      "aliases": [
+        "/producer-dashboard"
+      ],
+      "capturePath": "/beat-store",
+      "private": true,
+      "category": "FOR MUSIC PRODUCERS",
+      "title": "Your beats. Your music business.",
+      "description": "Create your producer profile and manage your catalogue, sales and storefront with HYMN.",
+      "tags": [
+        "Your catalogue",
+        "Your storefront",
+        "Your audience"
+      ],
+      "accent": "#a7bce9"
+    },
+    {
+      "id": "engineer-studio",
+      "path": "/studio/engineer",
+      "capturePath": "/studio",
+      "private": true,
+      "category": "FOR MIXING & MASTERING ENGINEERS",
+      "title": "Great records start with your craft.",
+      "description": "Sign in to manage your engineer profile, client projects and studio services.",
+      "tags": [
+        "Your profile",
+        "Client projects",
+        "Studio services"
+      ],
+      "accent": "#c2abe5"
+    },
+    {
+      "id": "promotion",
+      "path": "/marketplace/promote",
+      "capturePath": "/beat-store",
+      "private": true,
+      "category": "CREATOR PROMOTION",
+      "title": "Give your work a bigger stage.",
+      "description": "Sign in to explore paid visibility for eligible beats and engineering services.",
+      "tags": [
+        "Promote your work",
+        "Reach listeners",
+        "Track activity"
+      ],
+      "accent": "#efc581"
+    },
+    {
+      "id": "youtube-oac",
+      "path": "/promotion/youtube-oac",
+      "capturePath": "/creator-tools",
+      "private": true,
+      "category": "YOUTUBE OFFICIAL ARTIST CHANNEL",
+      "title": "Bring your artist presence together.",
+      "description": "Sign in to check eligibility and prepare your Official Artist Channel request.",
+      "tags": [
+        "Artist identity",
+        "Eligibility",
+        "Channel request"
+      ],
+      "accent": "#eda7a7"
+    },
+    {
+      "id": "team",
+      "path": "/team",
+      "capturePath": "/login",
+      "private": true,
+      "category": "HYMN TEAM OS",
+      "title": "Clear work. Better collaboration.",
+      "description": "An authorised workspace for HYMN team projects, tasks and customer operations.",
+      "tags": [
+        "Team workspace",
+        "Tasks",
+        "Collaboration"
+      ],
+      "accent": "#a3bdcf"
+    },
+    {
+      "id": "admin",
+      "path": "/admin",
+      "capturePath": "/admin/login",
+      "private": true,
+      "category": "HYMN ADMIN OS",
+      "title": "A clearer view of operations.",
+      "description": "The secure administration workspace for HYMN releases, services and customer operations.",
+      "tags": [
+        "Authorised access",
+        "Release operations",
+        "Service management"
+      ],
+      "accent": "#b4bdcd"
+    },
+    {
+      "id": "admin-releases",
+      "path": "/admin/releases",
+      "capturePath": "/admin/login",
+      "private": true,
+      "category": "RELEASE OPERATIONS",
+      "title": "Review with clarity. Deliver with care.",
+      "description": "Authorised HYMN staff can review submissions and manage release delivery workflows.",
+      "tags": [
+        "Quality review",
+        "Delivery checks",
+        "Release history"
+      ],
+      "accent": "#acc9bd",
+      "aliases": [
+        "/admin?tab=releases"
+      ]
+    },
+    {
+      "id": "admin-revenue",
+      "path": "/admin/revenue",
+      "capturePath": "/admin/login",
+      "private": true,
+      "category": "REVENUE OPERATIONS",
+      "title": "The records behind the numbers.",
+      "description": "A secure HYMN workspace for reviewing revenue, service payments and financial evidence.",
+      "tags": [
+        "Revenue records",
+        "Service payments",
+        "Authorised access"
+      ],
+      "accent": "#cfbd91",
+      "aliases": [
+        "/admin?tab=revenue"
+      ]
+    },
+    {
+      "id": "admin-support",
+      "path": "/admin/support",
+      "capturePath": "/admin/login",
+      "private": true,
+      "category": "SUPPORT OPERATIONS",
+      "title": "Context for every conversation.",
+      "description": "Authorised HYMN staff can review customer support requests and coordinate responses.",
+      "tags": [
+        "Customer context",
+        "Support conversations",
+        "Follow-ups"
+      ],
+      "accent": "#a3c9c8",
+      "aliases": [
+        "/admin?tab=support"
+      ]
+    },
+    {
+      "id": "policy-distribution-terms",
+      "path": "/policies/distribution-terms",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Distribution Terms",
+      "description": "Rules for release submission, HYMN review, distribution delivery, store status, changes, and takedowns.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-beat-store-terms",
+      "path": "/policies/beat-store-terms",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Beat Store Terms",
+      "description": "Rules for browsing, purchasing, delivering, and using beats and generated licence documents.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-studio-services-terms",
+      "path": "/policies/studio-services-terms",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Studio Services Terms",
+      "description": "Scope, payment, files, revisions, delivery, approval, and conduct rules for HYMN Studio projects.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-agreement-studio",
+      "path": "/policies/agreement-studio",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Agreement Studio Terms",
+      "description": "Fixed-price document preparation, source evidence, custom drafting and one included revision.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-producer-terms",
+      "path": "/policies/producer-terms",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Producer Terms",
+      "description": "Responsibilities for self-service producer access, profiles, beat listings, licences, sales, and payout records.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-refund-policy",
+      "path": "/policies/refund-policy",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Refund Policy",
+      "description": "How HYMN reviews duplicate charges, failed payments, started services, subscriptions, and marketplace purchases.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-cookie-policy",
+      "path": "/policies/cookie-policy",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Cookie Policy",
+      "description": "How cookies and browser storage support authentication, security, preferences, and onboarding.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-copyright-policy",
+      "path": "/policies/copyright-policy",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Copyright Policy",
+      "description": "Ownership standards for recordings, compositions, artwork, beats, samples, profiles, and monetization.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-copyright-claims",
+      "path": "/policies/copyright-claims",
+      "category": "HYMN POLICY CENTRE",
+      "title": "DMCA & Copyright Claim Procedure",
+      "description": "How rights holders and users submit, answer, and resolve copyright complaints.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-royalty-payout-policy",
+      "path": "/policies/royalty-payout-policy",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Royalty & Payout Policy",
+      "description": "How reported earnings enter the Royalty Ledger and become eligible for payout.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-revenue-split-policy",
+      "path": "/policies/revenue-split-policy",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Revenue Split Policy",
+      "description": "How release owners invite recipients and how accepted percentages affect matched royalties.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-community-guidelines",
+      "path": "/policies/community-guidelines",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Community Guidelines",
+      "description": "Standards for profiles, marketplace participation, support, and collaboration.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-acceptable-use",
+      "path": "/policies/acceptable-use",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Acceptable Use Policy",
+      "description": "Technical and operational rules for using HYMN systems.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-content-moderation",
+      "path": "/policies/content-moderation",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Content Moderation Policy",
+      "description": "How HYMN reviews public profiles, beat listings, release assets, and reported content.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-artist-verification",
+      "path": "/policies/artist-verification",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Artist Verification Policy",
+      "description": "How artist identities and profile links are reviewed for catalog accuracy.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-producer-verification",
+      "path": "/policies/producer-verification",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Producer Verification Policy",
+      "description": "How open producer access and marketplace listings are reviewed.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-kyc-payout-verification",
+      "path": "/policies/kyc-payout-verification",
+      "category": "HYMN POLICY CENTRE",
+      "title": "KYC & Payout Verification",
+      "description": "Identity and destination checks applied before payout processing.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-ai-content-disclosure",
+      "path": "/policies/ai-content-disclosure",
+      "category": "HYMN POLICY CENTRE",
+      "title": "AI Content Disclosure Policy",
+      "description": "Disclosure and rights requirements for AI-assisted audio, voices, artwork, and metadata.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-metadata-guidelines",
+      "path": "/policies/metadata-guidelines",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Metadata Submission Guidelines",
+      "description": "Standards for titles, artists, credits, identifiers, dates, language, genre, and ownership fields.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-release-review-policy",
+      "path": "/policies/release-review-policy",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Release Review Policy",
+      "description": "What HYMN checks before a release can move to partner distribution.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "policy-takedown-policy",
+      "path": "/policies/takedown-policy",
+      "category": "HYMN POLICY CENTRE",
+      "title": "Takedown Policy",
+      "description": "How complete, store-specific, or territory-specific removal requests are handled.",
+      "tags": [
+        "Clear expectations",
+        "Your rights",
+        "HYMN policies"
+      ],
+      "accent": "#adbfc9"
+    },
+    {
+      "id": "music-app",
+      "path": "/music/app",
+      "category": "HYMN FOR ANDROID",
+      "title": "Your music. In your pocket.",
+      "description": "Release music, find beats and connect with engineers and curators from the HYMN Android app.",
+      "tags": [
+        "Android app",
+        "Your services",
+        "Stay connected"
+      ],
+      "accent": "#a8d0be"
+    },
+    {
+      "id": "producer-onboarding",
+      "path": "/producer-onboarding",
+      "category": "START YOUR PRODUCER STORE",
+      "title": "Your sound deserves a storefront.",
+      "description": "Set up your producer profile and bring your beats to the HYMN community.",
+      "tags": [
+        "Your profile",
+        "Your beats",
+        "Your storefront"
+      ],
+      "accent": "#a7bce9"
+    },
+    {
+      "id": "join-engineer",
+      "path": "/join/engineer",
+      "category": "BECOME A HYMN ENGINEER",
+      "title": "Great sound. Starts with you.",
+      "description": "Bring your mixing and mastering skills to a community of independent artists.",
+      "tags": [
+        "Your craft",
+        "Client projects",
+        "Your profile"
+      ],
+      "accent": "#b9a4e7"
+    },
+    {
+      "id": "join-curator",
+      "path": "/join/curator",
+      "category": "BECOME A PLAYLIST CURATOR",
+      "title": "Good taste. New possibilities.",
+      "description": "Bring your playlist to HYMN and help independent artists find a thoughtful next listener.",
+      "tags": [
+        "Your playlist",
+        "New music",
+        "Curator reviews"
+      ],
+      "accent": "#a4cfb8"
+    },
+    {
+      "id": "first-release",
+      "path": "/first-release",
+      "aliases": [
+        "/first-release-free"
+      ],
+      "capturePath": "/pricing",
+      "private": true,
+      "category": "YOUR FIRST HYMN RELEASE",
+      "title": "Start your next chapter.",
+      "description": "Check current first-release offer availability and find the right route for your music.",
+      "tags": [
+        "Check eligibility",
+        "Explore plans",
+        "Prepare your release"
+      ],
+      "accent": "#c8b3e4"
+    },
+    {
+      "id": "studio-tour",
+      "path": "/studio/test",
+      "category": "EXPLORE HYMN STUDIO",
+      "title": "Meet your next creative workspace.",
+      "description": "Explore mix preparation, engineer profiles and the tools behind a HYMN Studio project.",
+      "tags": [
+        "Prepare your track",
+        "Find your engineer",
+        "Explore projects"
+      ],
+      "accent": "#aac2df"
+    },
+    {
+      "id": "access-denied",
+      "path": "/access-denied",
+      "category": "YOUR HYMN WORKSPACE",
+      "title": "Find the right workspace for you.",
+      "description": "Choose the HYMN workspace that matches your account and the services you need.",
+      "tags": [
+        "Account access",
+        "Your workspace",
+        "HYMN support"
+      ],
+      "accent": "#abb9d2"
+    },
+    {
+      "id": "engineers-hip-hop",
+      "path": "/studio/genres/hip-hop",
+      "category": "FIND YOUR SOUND PARTNER",
+      "title": "Hip-Hop mixing & mastering.",
+      "description": "Explore engineers who work with Hip-Hop artists. Compare profiles and find the right fit for your next record.",
+      "tags": [
+        "Hip-Hop",
+        "Mixing & mastering",
+        "Engineer profiles"
+      ],
+      "accent": "#a8bcde"
+    },
+    {
+      "id": "engineers-pop",
+      "path": "/studio/genres/pop",
+      "category": "FIND YOUR SOUND PARTNER",
+      "title": "Pop mixing & mastering.",
+      "description": "Explore engineers who work with Pop artists. Compare profiles and find the right fit for your next record.",
+      "tags": [
+        "Pop",
+        "Mixing & mastering",
+        "Engineer profiles"
+      ],
+      "accent": "#a8bcde"
+    },
+    {
+      "id": "engineers-r-b",
+      "path": "/studio/genres/r-b",
+      "category": "FIND YOUR SOUND PARTNER",
+      "title": "R&B mixing & mastering.",
+      "description": "Explore engineers who work with R&B artists. Compare profiles and find the right fit for your next record.",
+      "tags": [
+        "R&B",
+        "Mixing & mastering",
+        "Engineer profiles"
+      ],
+      "accent": "#a8bcde"
+    },
+    {
+      "id": "engineers-punjabi",
+      "path": "/studio/genres/punjabi",
+      "category": "FIND YOUR SOUND PARTNER",
+      "title": "Punjabi mixing & mastering.",
+      "description": "Explore engineers who work with Punjabi artists. Compare profiles and find the right fit for your next record.",
+      "tags": [
+        "Punjabi",
+        "Mixing & mastering",
+        "Engineer profiles"
+      ],
+      "accent": "#a8bcde"
+    },
+    {
+      "id": "engineers-bollywood",
+      "path": "/studio/genres/bollywood",
+      "category": "FIND YOUR SOUND PARTNER",
+      "title": "Bollywood mixing & mastering.",
+      "description": "Explore engineers who work with Bollywood artists. Compare profiles and find the right fit for your next record.",
+      "tags": [
+        "Bollywood",
+        "Mixing & mastering",
+        "Engineer profiles"
+      ],
+      "accent": "#a8bcde"
+    },
+    {
+      "id": "engineers-edm",
+      "path": "/studio/genres/edm",
+      "category": "FIND YOUR SOUND PARTNER",
+      "title": "EDM mixing & mastering.",
+      "description": "Explore engineers who work with EDM artists. Compare profiles and find the right fit for your next record.",
+      "tags": [
+        "EDM",
+        "Mixing & mastering",
+        "Engineer profiles"
+      ],
+      "accent": "#a8bcde"
+    },
+    {
+      "id": "engineers-rock",
+      "path": "/studio/genres/rock",
+      "category": "FIND YOUR SOUND PARTNER",
+      "title": "Rock mixing & mastering.",
+      "description": "Explore engineers who work with Rock artists. Compare profiles and find the right fit for your next record.",
+      "tags": [
+        "Rock",
+        "Mixing & mastering",
+        "Engineer profiles"
+      ],
+      "accent": "#a8bcde"
+    },
+    {
+      "id": "engineers-indie",
+      "path": "/studio/genres/indie",
+      "category": "FIND YOUR SOUND PARTNER",
+      "title": "Indie mixing & mastering.",
+      "description": "Explore engineers who work with Indie artists. Compare profiles and find the right fit for your next record.",
+      "tags": [
+        "Indie",
+        "Mixing & mastering",
+        "Engineer profiles"
+      ],
+      "accent": "#a8bcde"
+    },
+    {
+      "id": "guides-music-distribution",
+      "path": "/blog/category/music-distribution",
+      "category": "HYMN MUSIC GUIDES",
+      "title": "Music Distribution. Made clear.",
+      "description": "Practical articles and useful next steps for independent artists and music professionals.",
+      "tags": [
+        "Practical guides",
+        "Artist knowledge",
+        "Your next move"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "guides-playlist-curation-and-promotion",
+      "path": "/blog/category/playlist-curation-and-promotion",
+      "category": "HYMN MUSIC GUIDES",
+      "title": "Playlist Curation and Promotion. Made clear.",
+      "description": "Practical articles and useful next steps for independent artists and music professionals.",
+      "tags": [
+        "Practical guides",
+        "Artist knowledge",
+        "Your next move"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "guides-beat-store-and-licensing",
+      "path": "/blog/category/beat-store-and-licensing",
+      "category": "HYMN MUSIC GUIDES",
+      "title": "Beat Store and Licensing. Made clear.",
+      "description": "Practical articles and useful next steps for independent artists and music professionals.",
+      "tags": [
+        "Practical guides",
+        "Artist knowledge",
+        "Your next move"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "guides-mixing-and-mastering",
+      "path": "/blog/category/mixing-and-mastering",
+      "category": "HYMN MUSIC GUIDES",
+      "title": "Mixing and Mastering. Made clear.",
+      "description": "Practical articles and useful next steps for independent artists and music professionals.",
+      "tags": [
+        "Practical guides",
+        "Artist knowledge",
+        "Your next move"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "guides-music-rights-and-royalties",
+      "path": "/blog/category/music-rights-and-royalties",
+      "category": "HYMN MUSIC GUIDES",
+      "title": "Music Rights and Royalties. Made clear.",
+      "description": "Practical articles and useful next steps for independent artists and music professionals.",
+      "tags": [
+        "Practical guides",
+        "Artist knowledge",
+        "Your next move"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "guides-artist-development",
+      "path": "/blog/category/artist-development",
+      "category": "HYMN MUSIC GUIDES",
+      "title": "Artist Development. Made clear.",
+      "description": "Practical articles and useful next steps for independent artists and music professionals.",
+      "tags": [
+        "Practical guides",
+        "Artist knowledge",
+        "Your next move"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "guides-recording-studios",
+      "path": "/blog/category/recording-studios",
+      "category": "HYMN MUSIC GUIDES",
+      "title": "Recording Studios. Made clear.",
+      "description": "Practical articles and useful next steps for independent artists and music professionals.",
+      "tags": [
+        "Practical guides",
+        "Artist knowledge",
+        "Your next move"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-how-to-release-a-song-on-spotify-in-india",
+      "path": "/blog/how-to-release-a-song-on-spotify-in-india",
+      "category": "HYMN / MUSIC DISTRIBUTION",
+      "title": "How to Release a Song on Spotify in India",
+      "description": "A practical path from final master to a live Spotify release, including rights, artwork, metadata, delivery and artist profile setup.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-what-is-music-distribution",
+      "path": "/blog/what-is-music-distribution",
+      "category": "HYMN / MUSIC DISTRIBUTION",
+      "title": "What Is Music Distribution? A Complete Guide for Independent Artists",
+      "description": "Understand how distributors deliver recordings, route release information and report royaltiesâ€”and what artists still need to manage.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-free-vs-paid-music-distribution",
+      "path": "/blog/free-vs-paid-music-distribution",
+      "category": "HYMN / MUSIC DISTRIBUTION",
+      "title": "Free vs Paid Music Distribution: What Should Artists Choose?",
+      "description": "Compare distribution plans by total cost, included services, support, royalty terms and your release schedule.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-complete-music-release-checklist",
+      "path": "/blog/complete-music-release-checklist",
+      "category": "HYMN / MUSIC DISTRIBUTION",
+      "title": "The Complete Music Release Checklist: Audio, Cover Art and Metadata",
+      "description": "A practical pre-delivery checklist for audio masters, artwork, credits, rights evidence, dates and promotion assets.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-how-long-does-music-distribution-take",
+      "path": "/blog/how-long-does-music-distribution-take",
+      "category": "HYMN / MUSIC DISTRIBUTION",
+      "title": "How Long Does Music Distribution Take?",
+      "description": "Learn what affects review and store delivery timelines, and how much lead time to leave before release day.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-isrc-vs-upc",
+      "path": "/blog/isrc-vs-upc",
+      "category": "HYMN / MUSIC DISTRIBUTION",
+      "title": "ISRC vs UPC: Understanding Music Release Codes",
+      "description": "A clear guide to recording identifiers and release identifiers, when they are used and how to avoid duplicate codes.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-how-spotify-playlists-work",
+      "path": "/blog/how-spotify-playlists-work",
+      "category": "HYMN / PLAYLIST CURATION AND PROMOTION",
+      "title": "How Spotify Playlists Work: Editorial, Algorithmic and User-Curated",
+      "description": "Understand the difference between Spotify editorial playlists, personalized recommendations and playlists made by listeners.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-pitch-unreleased-song-spotify-editors",
+      "path": "/blog/pitch-unreleased-song-spotify-editors",
+      "category": "HYMN / PLAYLIST CURATION AND PROMOTION",
+      "title": "How to Pitch Your Unreleased Song to Spotify Playlist Editors",
+      "description": "Use Spotify for Artists to submit an eligible unreleased track with useful, accurate context and enough lead time.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-organic-playlist-promotion",
+      "path": "/blog/organic-playlist-promotion",
+      "category": "HYMN / PLAYLIST CURATION AND PROMOTION",
+      "title": "Organic Playlist Promotion for Independent Artists",
+      "description": "Build a listener-first playlist strategy through relevant communities, strong release assets and careful curator research.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-promote-song-small-budget",
+      "path": "/blog/promote-song-small-budget",
+      "category": "HYMN / PLAYLIST CURATION AND PROMOTION",
+      "title": "How to Promote a Song Independently on a Small Budget",
+      "description": "Prioritize a few measurable, audience-relevant actions before spending on promotion.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-before-and-after-releasing-song",
+      "path": "/blog/before-and-after-releasing-song",
+      "category": "HYMN / PLAYLIST CURATION AND PROMOTION",
+      "title": "What to Do Before and After Releasing a Song",
+      "description": "A practical release timeline that connects preparation, launch day and post-release learning.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-sell-beats-online-india",
+      "path": "/blog/sell-beats-online-india",
+      "category": "HYMN / BEAT STORE AND LICENSING",
+      "title": "How to Sell Beats Online in India",
+      "description": "Set up a clear beat catalogue, explain licences, deliver files reliably and build a repeatable producer workflow.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-beat-leasing-vs-exclusive-rights",
+      "path": "/blog/beat-leasing-vs-exclusive-rights",
+      "category": "HYMN / BEAT STORE AND LICENSING",
+      "title": "Beat Leasing vs Exclusive Rights: What Producers Need to Know",
+      "description": "Compare non-exclusive licences and exclusive transfers by usage, limits, ownership and future availability.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-how-to-price-beats",
+      "path": "/blog/how-to-price-beats",
+      "category": "HYMN / BEAT STORE AND LICENSING",
+      "title": "How to Price Your Beats as an Independent Producer",
+      "description": "Create a pricing framework based on deliverables, rights, demand, service and your business goals.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-what-should-beat-licence-include",
+      "path": "/blog/what-should-beat-licence-include",
+      "category": "HYMN / BEAT STORE AND LICENSING",
+      "title": "What Should a Beat Licence Include? A Practical Checklist",
+      "description": "Check the parties, permissions, limits, credit, payments, term, territory and delivery terms in a beat agreement.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-mixing-vs-mastering",
+      "path": "/blog/mixing-vs-mastering",
+      "category": "HYMN / MIXING AND MASTERING",
+      "title": "Mixing vs Mastering: What Is the Difference?",
+      "description": "Learn how mixing shapes the multitrack session and mastering prepares a finished mix for release.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-prepare-stems-for-mixing",
+      "path": "/blog/prepare-stems-for-mixing",
+      "category": "HYMN / MIXING AND MASTERING",
+      "title": "How to Prepare Stems for Mixing and Mastering",
+      "description": "Export clean, labeled audio files with consistent starts, sensible processing and a useful reference mix.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-home-studio-recording-checklist",
+      "path": "/blog/home-studio-recording-checklist",
+      "category": "HYMN / MIXING AND MASTERING",
+      "title": "Home Studio Recording Checklist for Independent Rappers and Singers",
+      "description": "Improve vocal recordings with room control, gain staging, performance preparation and organized takes.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-choose-mixing-mastering-engineer",
+      "path": "/blog/choose-mixing-mastering-engineer",
+      "category": "HYMN / MIXING AND MASTERING",
+      "title": "How to Choose a Mixing and Mastering Engineer",
+      "description": "Compare an engineer's relevant work, communication, process, deliverables and fit for your music.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-master-rights-vs-publishing-rights",
+      "path": "/blog/master-rights-vs-publishing-rights",
+      "category": "HYMN / MUSIC RIGHTS AND ROYALTIES",
+      "title": "Master Rights vs Publishing Rights: The Difference Explained",
+      "description": "Separate the rights in a particular recording from rights in the underlying song, and map who may control each.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-songwriter-producer-splits",
+      "path": "/blog/songwriter-producer-splits",
+      "category": "HYMN / MUSIC RIGHTS AND ROYALTIES",
+      "title": "How Songwriter and Producer Splits Work",
+      "description": "Agree contributions, ownership shares and revenue administration early, then document the agreement clearly.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-youtube-content-id-guide",
+      "path": "/blog/youtube-content-id-guide",
+      "category": "HYMN / MUSIC RIGHTS AND ROYALTIES",
+      "title": "What Is YouTube Content ID? A Guide for Independent Artists",
+      "description": "Understand reference files, matching, claims, eligibility and why Content ID requires exclusive rights to the submitted material.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-music-copyright-india",
+      "path": "/blog/music-copyright-india",
+      "category": "HYMN / MUSIC RIGHTS AND ROYALTIES",
+      "title": "Music Copyright in India: A Practical Introduction for Artists",
+      "description": "An educational overview of songs, recordings, contributors, permissions and documentation under Indian copyright law.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-music-metadata-mistakes",
+      "path": "/blog/music-metadata-mistakes",
+      "category": "HYMN / MUSIC RIGHTS AND ROYALTIES",
+      "title": "Music Metadata Mistakes That Can Cause Release and Royalty Problems",
+      "description": "Prevent avoidable mismatches by checking names, roles, identifiers, splits, versions and rights information.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-single-ep-or-album",
+      "path": "/blog/single-ep-or-album",
+      "category": "HYMN / ARTIST DEVELOPMENT",
+      "title": "Should You Release a Single, EP or Album First?",
+      "description": "Choose a release format that fits your material, audience, budget, attention and ability to promote consistently.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-30-day-music-release-marketing-plan",
+      "path": "/blog/30-day-music-release-marketing-plan",
+      "category": "HYMN / ARTIST DEVELOPMENT",
+      "title": "A 30-Day Music Release Marketing Plan for Independent Artists",
+      "description": "A flexible four-week plan for finishing assets, introducing a release, launch communications and follow-up.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-sustainable-independent-music-career",
+      "path": "/blog/sustainable-independent-music-career",
+      "category": "HYMN / ARTIST DEVELOPMENT",
+      "title": "How Independent Artists Can Build a Sustainable Music Career",
+      "description": "Connect creative practice with audience relationships, realistic finances, rights administration and repeatable work habits.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-music-distribution-for-rappers-india",
+      "path": "/blog/music-distribution-for-rappers-india",
+      "category": "HYMN / ARTIST DEVELOPMENT",
+      "title": "Music Distribution for Rappers in India: A Practical Guide",
+      "description": "A release workflow for rappers covering beat rights, features, clean versions, metadata, delivery and promotion.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-recording-studios-help-artists-release-music",
+      "path": "/blog/recording-studios-help-artists-release-music",
+      "category": "HYMN / RECORDING STUDIOS",
+      "title": "How Recording Studios Can Help Independent Artists Release Music",
+      "description": "See how studio planning, capture, editing, production coordination and delivery preparation can support a release.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "article-music-royalties-explained",
+      "path": "/blog/music-royalties-explained",
+      "category": "HYMN / MUSIC RIGHTS AND ROYALTIES",
+      "title": "Music Royalties Explained: Where Does Streaming Revenue Go?",
+      "description": "Trace the broad path from platform reporting through rights holders and contracts without relying on a fixed per-stream rate.",
+      "tags": [
+        "Practical guide",
+        "Independent music"
+      ],
+      "accent": "#c9b99c"
+    },
+    {
+      "id": "agents",
+      "path": "/agents",
+      "category": "PUBLIC AGENT TOOLS",
+      "title": "Clear information. Connected tools.",
+      "description": "Read HYMN public service and pricing information through Markdown and supported agent tools.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4"
+    },
+    {
+      "id": "artist-calendar",
+      "path": "/calendar",
+      "category": "YOUR RELEASE CALENDAR",
+      "title": "Make room for your next release.",
+      "description": "Sign in to keep your music deadlines and next steps in view.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4",
+      "capturePath": "/bundles",
+      "private": true
+    },
+    {
+      "id": "analytics",
+      "path": "/analytics",
+      "category": "YOUR MUSIC ANALYTICS",
+      "title": "See how your next chapter grows.",
+      "description": "Sign in to explore your HYMN music activity and account insights.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4",
+      "capturePath": "/studio",
+      "private": true
+    },
+    {
+      "id": "checkout",
+      "path": "/checkout",
+      "category": "HYMN CHECKOUT",
+      "title": "Make your next move.",
+      "description": "Sign in to review your selected services and continue to secure checkout.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4",
+      "capturePath": "/pricing",
+      "private": true
+    },
+    {
+      "id": "purchases",
+      "path": "/dashboard/purchases",
+      "category": "YOUR HYMN PURCHASES",
+      "title": "The essentials behind your music.",
+      "description": "Sign in to review your purchases, beat licences and service records.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4",
+      "capturePath": "/beat-store",
+      "private": true
+    },
+    {
+      "id": "studio-projects",
+      "path": "/dashboard/studio",
+      "category": "YOUR STUDIO PROJECTS",
+      "title": "From the first idea to the final mix.",
+      "description": "Sign in to continue your studio projects, conversations and file handoffs.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4",
+      "capturePath": "/studio",
+      "private": true,
+      "aliases": [
+        "/dashboard?tab=studio"
+      ]
+    },
+    {
+      "id": "studio-start",
+      "path": "/studio/start",
+      "category": "START A STUDIO PROJECT",
+      "title": "Bring your recording to life.",
+      "description": "Sign in to prepare a mixing or mastering project and work with an engineer.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4",
+      "capturePath": "/studio",
+      "private": true
+    },
+    {
+      "id": "producer-catalogue",
+      "path": "/producer/beats",
+      "category": "YOUR PRODUCER CATALOGUE",
+      "title": "Make space for your next beat.",
+      "description": "Sign in to manage your beat listings, artwork, files and licence options.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4",
+      "capturePath": "/beat-store",
+      "private": true
+    },
+    {
+      "id": "producer-deliveries",
+      "path": "/producer/deliveries",
+      "category": "PRODUCER DELIVERIES",
+      "title": "Great music. A smoother handoff.",
+      "description": "Sign in to manage the files and delivery records behind your beat sales.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4",
+      "capturePath": "/producer-onboarding",
+      "private": true
+    },
+    {
+      "id": "managed-services",
+      "path": "/managed-services",
+      "category": "YOUR ARTIST SERVICES",
+      "title": "Keep your next steps connected.",
+      "description": "Sign in to follow your HYMN service requests and their progress.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4",
+      "capturePath": "/services",
+      "private": true
+    },
+    {
+      "id": "settings",
+      "path": "/dashboard?tab=settings",
+      "category": "YOUR ACCOUNT SETTINGS",
+      "title": "A workspace that feels like you.",
+      "description": "Sign in to manage your HYMN account details and preferences.",
+      "tags": [
+        "Your music",
+        "Your workspace",
+        "HYMN Music"
+      ],
+      "accent": "#a8bfd4",
+      "capturePath": "/login",
+      "private": true
+    }
+  ]
+}

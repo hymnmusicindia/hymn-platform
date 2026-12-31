@@ -1,8 +1,9 @@
+import { publicPageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, AudioLines, BriefcaseBusiness, Headphones, MessageCircle } from "lucide-react";
 
-export const metadata: Metadata = { title: "Test HYMN Studio", description: "A guided test of HYMN's Mix & Master experience.", robots: { index: false, follow: false } };
+export const metadata: Metadata = { ...publicPageMetadata('Explore HYMN Studio', 'Discover mix preparation, engineer profiles and creative studio tools.', '/studio/test'), ...{ title: "Test HYMN Studio", description: "A guided test of HYMN's Mix & Master experience.", robots: { index: false, follow: false } } };
 
 const steps = [
   { icon: AudioLines, title: "Check your track", description: "Try the visual readiness check and get engineer suggestions for your genre, budget and timeline.", href: "/studio/readiness", action: "Start readiness check", note: "Free · no payment" },

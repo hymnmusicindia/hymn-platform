@@ -1,3 +1,4 @@
+import { publicPageMetadata, privateRobots } from "@/lib/seo";
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -10,7 +11,8 @@ import './page.css';
 
 export async function generateMetadata({ params }: { params: Promise<{ role: string }> }) {
   const { role } = await params;
-  return { title: `${role === 'engineer' ? 'Join HYMN Studio' : 'Become a playlist curator'} | HYMN` };
+  if(role!=='engineer'&&role!=='curator')return {robots:privateRobots};
+  return publicPageMetadata(role==='engineer'?'Join HYMN Studio':'Become a playlist curator',creatorPaths[role].copy,`/join/${role}`);
 }
 export default async function CreatorEntry({ params }: { params: Promise<{ role: string }> }) {
   const { role } = await params;

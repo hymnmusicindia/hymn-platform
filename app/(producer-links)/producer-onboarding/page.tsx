@@ -1,3 +1,4 @@
+import { publicPageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { getCurrentUserForPage } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
@@ -5,7 +6,7 @@ import { ProducerOnboarding } from "@/components/producer-onboarding";
 import { producerSetup } from "@/lib/producer-setup";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Start your producer store", robots: { index: false, follow: false } };
+export const metadata: Metadata = { ...publicPageMetadata('Start your producer store', 'Create your HYMN producer profile and bring your beats to the community.', '/producer-onboarding'), ...{ title: "Start your producer store", robots: { index: false, follow: false } } };
 
 export default async function ProducerOnboardingPage() {
   const user = await getCurrentUserForPage();

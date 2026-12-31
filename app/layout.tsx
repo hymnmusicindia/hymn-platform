@@ -1,4 +1,5 @@
 import {MediaFocus} from "@/components/media-focus";
+import { sharePreviewImage } from "@/lib/share-previews";
 import {PrivateWorkspaceBoundary} from "@/components/private-workspace-boundary";
 import './styles/desktop-workspaces.css';
 import {headers} from 'next/headers';
@@ -81,9 +82,9 @@ export const metadata: Metadata = {
     title: "Your music. Ready for the world. | HYMN Music",
     description: "Release your music worldwide. Find beats, finish your record and explore playlist reviews with HYMN, built for independent artists.",
     url: "/",
-    images: [{ url: "/opengraph-image?v=hymn-logo-20261125", width: 1200, height: 630, alt: "HYMN Music" }]
+    images: [{ url: sharePreviewImage('/'), width: 1200, height: 630, alt: "HYMN Music — music distribution, beats and artist services" }]
   },
-  twitter: { card: "summary_large_image", title: "Your music. Ready for the world. | HYMN Music", description: "Release your music worldwide. Beats, studio support and playlist reviews for independent artists.", images: ["/opengraph-image?v=hymn-logo-20261125"] },
+  twitter: { card: "summary_large_image", title: "Your music. Ready for the world. | HYMN Music", description: "Release your music worldwide. Beats, studio support and playlist reviews for independent artists.", images: [sharePreviewImage('/')] },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } }
 };
 
