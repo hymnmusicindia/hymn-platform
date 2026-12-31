@@ -723,7 +723,7 @@ function PublicSiteHeader({ user = null }: SiteHeaderProps) {
         </div>
       </div>
 
-      <div className="mobile-workspace-subheader"><PageHistoryNavigation/>{isAuthenticated && <button type="button" aria-label="Toggle service navigation" onClick={() => window.dispatchEvent(new Event("hymn-toggle-navigation"))}><PanelLeft size={15} aria-hidden="true"/></button>}<Breadcrumbs /></div>
+      <div className="mobile-workspace-subheader">{isAuthenticated && <button type="button" aria-label="Toggle service navigation" onClick={() => window.dispatchEvent(new Event("hymn-toggle-navigation"))}><PanelLeft size={15} aria-hidden="true"/></button>}<PageHistoryNavigation/><span className="mobile-workspace-title" title={breadcrumbs.at(-1)?.label}>{breadcrumbs.at(-1)?.label}</span><Breadcrumbs /></div>
 
       {open ? (
         <div id="site-mobile-nav" className="border-t lg:hidden" style={{ borderColor: "var(--glass-border)", background: "color-mix(in srgb, var(--glass-bg-strong) 88%, transparent)", backdropFilter: "blur(18px) saturate(155%)" }}>

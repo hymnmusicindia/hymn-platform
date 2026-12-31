@@ -54,6 +54,7 @@ export function CuratorPlaylistApplication({ busy, onSubmit }: { busy: boolean; 
       if (invalid) { setStep(invalid.closest('[data-details]') ? 1 : 2); requestAnimationFrame(() => invalid.reportValidity()); return; }
       await onSubmit(event);
     }}>
+    <header className="curator-application-intro"><span className="playlist-eyebrow">YOUR CURATOR WORKSPACE</span><h3>Make room for new discoveries.</h3><p>Add your artwork, tell artists what fits and choose your review settings. We’ll review ownership before your playlist accepts submissions.</p><small>Step {step + 1} of {stages.length} · {stages[step]}</small></header>
     <ol className="curator-progress" aria-label="Application progress">{stages.map((stage, index) => <li key={stage} aria-current={step === index ? "step" : undefined} data-complete={step > index}><span>{step > index ? <Check size={15} /> : index + 1}</span><strong>{stage}</strong></li>)}</ol>
     <div className="curator-cover-stage" data-ready={Boolean(coverUrl)}>
       <div className="curator-artwork" data-dragging={dragging} onDragOver={event => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }}>

@@ -17,3 +17,6 @@
   .mobile-workspace-subheader .workspace-breadcrumbs li:first-child a { font-size:13px; }
   .mobile-workspace-subheader .workspace-breadcrumbs ol,.mobile-workspace-subheader .workspace-breadcrumbs li { gap:7px; }
 }
+
+.mobile-workspace-title{display:none}
+@media(max-width:1023px){html body .mobile-workspace-subheader{position:relative;gap:4px;min-height:48px}html body .mobile-workspace-subheader .workspace-breadcrumbs{display:none}.mobile-workspace-title{display:block;position:absolute;left:50%;transform:translateX(-50%);max-width:calc(100% - 220px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;letter-spacing:-.02em;pointer-events:none}}

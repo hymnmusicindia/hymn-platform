@@ -87,6 +87,17 @@ async function main() {
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light only');
     assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'),'only light');
     await page.screenshot({ path: path.join(output, "header-presence.png") });
+    await page.keyboard.press('Escape');
+    for(const width of [320,390,768]){
+      await page.setViewportSize({width,height:844});
+      const menu=await page.locator('.mobile-workspace-subheader').getByRole('button',{name:'Toggle service navigation'}).boundingBox();
+      const back=await page.locator('.mobile-workspace-subheader').getByRole('button',{name:'Go back'}).boundingBox();
+      const title=await page.locator('.mobile-workspace-title').boundingBox();
+      assert(menu&&back&&title&&menu.x<back.x,'Mobile menu precedes page history');
+      assert(Math.abs(title.x+title.width/2-width/2)<=1,'Mobile page label is centered on viewport');
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.screenshot({path:path.join(output,`header-layout-${width}.png`)});
+    }
     console.log(`Header badge placement and persisted presence controls passed. Preview: ${output}`);
   } finally {
     await browser.close();
