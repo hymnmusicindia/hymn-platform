@@ -1,14 +1,17 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { CRON_JOBS, cronEnabled } from "./registry";
+import { operationsConfigured } from '../hostinger-operations';
+import { hostedCronHealth } from './hostinger-store';
 export async function cronHealthResponse() {
-  const records = await prisma.$queryRaw<Array<{ entity_id: string; action: string; metadata: Record<string, unknown>; created_at: Date; age_seconds: number }>>`
+  const hosted=operationsConfigured()?await hostedCronHealth():null;
+  const records = hosted?.records ?? await prisma.$queryRaw<Array<{ entity_id: string; action: string; metadata: Record<string, unknown>; created_at: Date; age_seconds: number }>>`
     SELECT DISTINCT ON (entity_id, action) entity_id, action, metadata,
       created_at AT TIME ZONE current_setting('TimeZone') AS created_at,
       EXTRACT(EPOCH FROM (LOCALTIMESTAMP-created_at)) AS age_seconds FROM audit_logs
     WHERE entity='cron_job' AND action IN ('CRON_RUN_FINISHED','CRON_RUN_STARTED')
     ORDER BY entity_id, action, created_at DESC, id DESC`;
-  const leases = await prisma.$queryRaw<Array<{ leaseKey: string; leasedUntil: Date; running: boolean; waiting: boolean }>>`
+  const leases = hosted?.leases ?? await prisma.$queryRaw<Array<{ leaseKey: string; leasedUntil: Date; running: boolean; waiting: boolean }>>`
     SELECT lease_key AS "leaseKey", leased_until AT TIME ZONE current_setting('TimeZone') AS "leasedUntil",
       (leased_until > LOCALTIMESTAMP AND run_id NOT LIKE 'completed:%') AS running,
       (leased_until > LOCALTIMESTAMP AND run_id LIKE 'completed:%') AS waiting FROM cron_leases WHERE lease_key LIKE 'cron-runtime:%'`;
@@ -35,7 +38,7 @@ export async function cronHealthResponse() {
   const review = { appointments, clientIntroductions, uncertainEmails, failedEmails, financialTasks, releaseEmailReview };
   // The in-process worker runs routine jobs in quarter-hour batches. Without this check a
   // dead worker was invisible: GitHub fallback runs kept jobs looking alive.
-  const [worker] = await prisma.$queryRaw<Array<{ age_seconds: number | null }>>`
+  const [worker] = hosted ? hosted.records.filter(row=>row.action==='CRON_RUN_STARTED'&&row.metadata.source==='hostinger-runtime').sort((a,b)=>Number(a.age_seconds)-Number(b.age_seconds)) : await prisma.$queryRaw<Array<{ age_seconds: number | null }>>`
     SELECT EXTRACT(EPOCH FROM (LOCALTIMESTAMP - created_at)) AS age_seconds FROM audit_logs
     WHERE entity='cron_job' AND action='CRON_RUN_STARTED' AND metadata->>'source'='hostinger-runtime'
     ORDER BY created_at DESC, id DESC LIMIT 1`;
@@ -49,5 +52,5 @@ export async function cronHealthResponse() {
     lastWorkerEvent: started ? { action: started.action, secondsAgo: Math.round(Number(started.age_seconds)), origin: started.metadata.origin ?? started.metadata.to ?? null } : null,
     note: "In-process worker is primary; GitHub runs are fallback, not evidence of delivery."
   };
-  return Response.json({ healthy: Object.values(review).every(count => count === 0) && jobs.every(job => ["healthy", "running", "disabled"].includes(job.status)), jobs, review, scheduler }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ healthy: Object.values(review).every(count => count === 0) && jobs.every(job => ["healthy", "running", "disabled"].includes(job.status)), storage:hosted?'hostinger-mysql':'postgresql', jobs, review, scheduler }, { headers: { "Cache-Control": "no-store" } });
 }

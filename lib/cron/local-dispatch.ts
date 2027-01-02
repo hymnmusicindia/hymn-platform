@@ -5,6 +5,7 @@ import { authorizedCron } from './runtime';
 // Explicit imports keep every route visible to the production bundler. The
 // runtime worker uses the same authenticated, leased handlers as HTTP callers.
 export const localCronHandlers = {
+  'support-automation': async (request: Request) => (await import('../../app/api/cron/support-automation/route')).GET(request),
   'team-release-qc': async (request: Request) => (await import('../../app/api/cron/team-release-qc/route')).GET(request),
   'team-briefings': async (request: Request) => (await import('../../app/api/cron/team-briefings/route')).GET(request),
   'team-appointments': async (request: Request) => (await import('../../app/api/cron/team-appointments/route')).GET(request),

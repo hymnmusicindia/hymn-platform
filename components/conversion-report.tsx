@@ -4,7 +4,9 @@ import { conversionLabels, conversionServices } from '@/lib/conversion-domain';
 import s from './conversion-report.module.css';
 
 export async function ConversionReport({days,device}:{days:number;device:string}){
-  const rows=await conversionReport(new Date(Date.now()-days*86400000),device);
+  let rows:Awaited<ReturnType<typeof conversionReport>>;
+  try {rows=await conversionReport(new Date(Date.now()-days*86400000),device);}
+  catch {return <section className={s.report}><h2>Purchase journeys</h2><p role="status">Measurement storage is being connected or is temporarily unavailable. Existing history is preserved. Refresh shortly.</p></section>;}
   const totals=conversionServices.map(service=>({service,...rows.filter(r=>r.service===service).reduce((a,r)=>({views:a.views+r.views,actions:a.actions+r.actions,checkouts:a.checkouts+r.checkouts,attempts:a.attempts+r.attempts,paid:a.paid+r.paid,failures:a.failures+r.failures,cancellations:a.cancellations+r.cancellations,confirmed:a.confirmed+r.confirmed,amount:a.amount+r.amount}),{views:0,actions:0,checkouts:0,attempts:0,paid:0,failures:0,cancellations:0,confirmed:0,amount:0})}));
   return <section className={s.report} aria-labelledby="purchase-funnel-heading"><header><div><span className={s.eyebrow}>PURCHASE JOURNEYS</span><h2 id="purchase-funnel-heading">Where customers move forward.</h2><p>Find the step that needs attention, by service and device.</p></div><nav aria-label="Funnel device filter">{['all','mobile','tablet','desktop'].map(d=><Link key={d} href={`?days=${days}&device=${d}#purchase-funnel-heading`} aria-current={device===d?'page':undefined}>{d==='all'?'All devices':d}</Link>)}</nav></header>
   <p className={s.note}>Sessions reaching each step in order within this reporting window. A missing later step means “not yet progressed”, not a confirmed abandonment. Privacy opt-outs and untracked visits are excluded. Measurement begins with this update.</p>

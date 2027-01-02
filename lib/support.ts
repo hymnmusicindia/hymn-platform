@@ -6,6 +6,7 @@ import { prisma } from './prisma';
 import { mapSupportTicket, createNotification } from './db';
 import type { SupportDetails } from './types';
 import { sendTransactionalEmail } from './email/send-transactional-email';
+import { enqueueSupportAutomation } from './support-automation-queue';
 import { getEmailConfig } from './email/email-client';
 import { emailLayout } from './email/email-templates';
 import { getPublicAppUrl } from './public-app-url';
@@ -62,7 +63,7 @@ export async function supportCustomerAction(ticketId: number, userId: number, bo
   if (new Set(value.screenshotIds).size !== value.screenshotIds.length || (value.action !== 'customer-reply' && value.screenshotIds.length)) throw new SupportError('Attach up to three unique files to a reply.');
   if (value.action === 'customer-reply' && (value.message?.length || 0) < 1) throw new SupportError('Write a message before sending.');
   const message = value.action === 'customer-close' ? 'The customer closed this request.' : value.action === 'customer-follow-up' ? value.message || 'The customer requested an update on this request.' : value.message!;
-  return prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM support_tickets WHERE id = ${ticketId} FOR UPDATE`;
     const ticket = await tx.supportTicket.findUnique({ where: { id: ticketId } });
     if (!ticket || ticket.userId !== userId) throw new SupportError('Ticket not found.', 404);
@@ -83,6 +84,8 @@ export async function supportCustomerAction(ticketId: number, userId: number, bo
     await tx.auditLog.create({ data: { actorType: 'user', actorId: userId, action: `support.${value.action}`, entity: 'support_ticket', entityId: String(ticketId) } });
     return readSupportTicketIn(tx, ticketId);
   });
+  if (value.action !== 'customer-close') await enqueueSupportAutomation(ticketId, result.updatedAt);
+  return result;
 }
 
 export async function updateSupportOperations(ticketId: number, body: Record<string, unknown>) {
@@ -174,7 +177,7 @@ export async function queueSupportReply(ticketId:number, authorId:number, body:R
 /** Durable outbox: atomic claims; ambiguous delivery is held for review, never resent automatically. */
 export async function processSupportMail(id?:string, deliver = sendTransactionalEmail) {
   const deadline = Date.now() + 40000;
-  await prisma.supportReply.updateMany({where:{status:'SENDING',updatedAt:{lt:new Date(Date.now()-300000)}},data:{status:'REVIEW',error:'Delivery interrupted; inspect email logs before resending.'}});
+  await prisma.supportReply.updateMany({where:{status:'SENDING',...(id?{id}:{}),updatedAt:{lt:new Date(Date.now()-300000)}},data:{status:'REVIEW',error:'Delivery interrupted; inspect email logs before resending.'}});
   const uncertain = await prisma.supportReply.findMany({where:{status:'REVIEW',...(id?{id}:{})},include:{ticket:true},orderBy:{updatedAt:'asc'},take:10});
   for (const reply of uncertain) {
     const log = await prisma.emailLog.findUnique({where:{eventKey:`support-reply:${reply.id}:${reply.attempt}`},select:{status:true}});
@@ -185,6 +188,10 @@ export async function processSupportMail(id?:string, deliver = sendTransactional
   let processed = 0;
   for (const job of jobs) {
     if (deadline - Date.now() < 30000) break;
+    if (job.kind==='assistant' && (['CLOSED','RESOLVED'].includes(job.ticket.status) || await prisma.supportReply.count({where:{ticketId:job.ticketId,id:{not:job.id},createdAt:{gt:job.createdAt}}}))) {
+      await prisma.supportReply.updateMany({where:{id:job.id,status:'QUEUED'},data:{status:'CANCELLED',error:'Conversation changed before the automated email was sent.'}});
+      continue;
+    }
     if (!(await prisma.supportReply.updateMany({where:{id:job.id,status:'QUEUED'},data:{status:'SENDING'}})).count) continue;
     processed++;
     try {

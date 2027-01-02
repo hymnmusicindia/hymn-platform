@@ -1,9 +1,16 @@
 import { prisma } from '@/lib/prisma';
 import type { ConversionService } from './conversion-domain';
+import { operationsConfigured } from './hostinger-operations';
+import { operationsConversionReport, operationsPaymentTouch, writeOperationsConversion } from './conversion-hostinger';
 
 /** Call only after persisted payment confirmation. Browser reports cannot create this event. */
 export async function recordConversionPayment(input:{service:ConversionService;paymentKey:string;userId:number;amountMinor:number;currency?:string}){
   try{
+    if(operationsConfigured()){
+      const touch=await operationsPaymentTouch(input.userId,input.service);
+      await writeOperationsConversion({key:`conversion-paid:${input.service}:${input.paymentKey}`,event:'conversion_payment_confirmed',source:'server',userId:input.userId,service:input.service,amountMinor:input.amountMinor,currency:input.currency||'INR',session:touch?.session_id,device:touch?.device});
+      return;
+    }
     const touch=await prisma.growthEvent.findFirst({where:{userId:input.userId,source:'client',event:'conversion_payment_attempted',createdAt:{gte:new Date(Date.now()-30*60_000)},properties:{path:['service'],equals:input.service}},orderBy:{createdAt:'desc'},select:{properties:true}});
     const properties=touch?.properties as {session?:string;device?:string}|null;
     await prisma.growthEvent.createMany({data:[{key:`conversion-paid:${input.service}:${input.paymentKey}`,event:'conversion_payment_confirmed',source:'server',userId:input.userId,properties:{service:input.service,amountMinor:input.amountMinor,currency:input.currency||'INR',...(properties?.session?{session:properties.session,device:properties.device||'unknown'}:{})}}],skipDuplicates:true});
@@ -12,6 +19,7 @@ export async function recordConversionPayment(input:{service:ConversionService;p
 
 export type ConversionRow={service:string;device:string;views:number;actions:number;checkouts:number;attempts:number;paid:number;failures:number;cancellations:number;confirmed:number;amount:number};
 export async function conversionReport(since:Date,device:string){
+  if(operationsConfigured()) return operationsConversionReport(since,device);
   return prisma.$queryRaw<ConversionRow[]>`
     WITH activity AS (
       SELECT event,source,created_at,properties->>'session' AS session,properties->>'service' AS service,

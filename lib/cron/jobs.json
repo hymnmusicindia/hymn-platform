@@ -187,5 +187,12 @@
     "seconds": 900,
     "purpose": "Revision-bound automatic QC, safe technical corrections and guarded distribution delivery",
     "flag": "DISTRIBUTION_AUTOMATION_ENABLED"
+  },
+  {
+    "id": "support-automation",
+    "method": "GET",
+    "seconds": 900,
+    "purpose": "Free-tier support answers from approved guidance; complex requests stay with the team",
+    "flag": "SUPPORT_AUTOMATION_ENABLED"
   }
 ]

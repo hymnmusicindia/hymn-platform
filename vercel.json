@@ -1,6 +1,7 @@
 {
   "buildCommand": "npm run vercel-build",
   "crons": [
+    { "path": "/api/cron/support-automation", "schedule": "*/15 * * * *" },
     { "path": "/api/cron/distribution-automation", "schedule": "*/15 * * * *" },
     { "path": "/api/cron/team-release-qc", "schedule": "*/15 * * * *" },
     { "path": "/api/cron/team-briefings", "schedule": "*/15 * * * *" },

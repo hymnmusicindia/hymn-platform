@@ -23,7 +23,7 @@ async function main() {
     const source = readFileSync(`app/api/cron/${entry.name}/route.ts`, "utf8");
     if (source.includes("cronHandler(")) assert(registeredIds.has(entry.name as typeof CRON_JOBS[number]["id"]), `${entry.name} uses cronHandler but is missing from the scheduled-job registry`);
   }
-  assert.equal(cronEnabled(CRON_JOBS[0], { TEAM_AUTOMATION_ENABLED: "false" }), false);
+  assert.equal(cronEnabled(CRON_JOBS.find(job=>job.id==='team-release-qc')!, { TEAM_AUTOMATION_ENABLED: "false" }), false);
   assert.equal(cronEnabled(CRON_JOBS.find(job => job.id === "release-emails")!, { RELEASE_EMAILS_ENABLED: "false" }), false);
   for (const body of [{ success: false }, { errors: ["error"] }, { child: { failed: 1 } }, { messages: [{ status: "REVIEW" }] }, { issues: [{ autoRepaired: false }] }, { issues: ["Gateway unavailable"] }]) assert.equal(cronHasFailures(body), true);
   for (const body of [{ errors: [] }, { skipped: "already_running" }, { child: { sent: 1 } }, { issues: [{ autoRepaired: true }] }]) assert.equal(cronHasFailures(body), false);

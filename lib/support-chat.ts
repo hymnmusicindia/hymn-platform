@@ -1,4 +1,5 @@
 import 'server-only';
+import { enqueueSupportAutomation } from './support-automation-queue';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { prisma } from './prisma';
@@ -32,7 +33,8 @@ export async function createChatSupportTicket(userId:number,raw:unknown) {
   const fingerprint=createHash('sha256').update(JSON.stringify({...input,phone})).digest('hex');
   const workspace=await prisma.teamWorkspace.findFirst({orderBy:{createdAt:'asc'},select:{id:true}});
   if(!workspace)throw new SupportError('The support directory is temporarily unavailable. Your ticket has not been sent; please retry.',503);
-  return prisma.$transaction(async tx=>{
+  let automationVersion: Date | null = null;
+  const result = await prisma.$transaction(async tx=>{
     // Match the shared directory/consultation lock order.
     await tx.$queryRaw`SELECT id FROM team_workspaces WHERE id=${workspace.id} FOR UPDATE`;
     await tx.$queryRaw`SELECT id FROM users WHERE id=${userId} FOR UPDATE`;
@@ -57,18 +59,21 @@ export async function createChatSupportTicket(userId:number,raw:unknown) {
     const details={email:account.email,upc:savedUpc||input.upc,source:'support_chat',chatRequestKey:input.requestKey,chatFingerprint:fingerprint,contactPhone:phone,contactSaved:true,trackId:track?.id??null,trackTitle:track?.title??null,trackNumber:track?.trackNumber??null,releaseTitle:release?.title??null,...(input.callbackRequested?callbackDetails({callbackPhone:phone}):{})};
     const subject=`${input.service==='distribution'?'Distribution':input.service[0].toUpperCase()+input.service.slice(1)}: ${release?.title??input.message.split('\n')[0]}`.slice(0,200);
     const ticket=await tx.supportTicket.create({data:{userId,subject,message:input.message,category:input.service,status:'OPEN',relatedReleaseId:release?.id??null,details:json(details)}});
+    automationVersion = ticket.updatedAt;
     const task=await tx.adminTask.create({data:{eventKey:`support:${ticket.id}:open`,type:'Support Ticket Open',priority:input.callbackRequested?'high':'normal',title:subject,body:input.message,href:`/admin?tab=support&ticketId=${ticket.id}`,entityType:'support_ticket',entityId:String(ticket.id)}});
     await tx.adminTaskHistory.create({data:{taskId:task.id,action:'created',metadata:{source:'support_chat'}}});
     await tx.notification.create({data:{eventKey:`support-chat:${ticket.id}:created`,userId,title:'Support ticket created',body:`HYMN received your request: ${subject}`,type:'system',href:`/dashboard?tab=support&ticketId=${ticket.id}`,actionLabel:'View ticket',metadata:{ticketId:ticket.id}}});
     await tx.auditLog.create({data:{actorType:'user',actorId:userId,action:'support.chat_ticket_created',entity:'support_ticket',entityId:String(ticket.id),metadata:{releaseId:release?.id??null,trackId:track?.id??null,contactSaved:true,callbackRequested:input.callbackRequested}}});
     return {id:ticket.id,subject,status:'open',duplicate:false,contactSaved:true,href:`/dashboard?tab=support&ticketId=${ticket.id}`};
   },{timeout:30000,maxWait:10000});
+  if (automationVersion && !result.duplicate) await enqueueSupportAutomation(result.id, automationVersion);
+  return result;
 }
 
 /** Customer-only projection: never return internal diagnostics, recipients or unsent replies. */
 export async function supportChatTickets(userId:number,offset=0){
   const account=await prisma.user.findUnique({where:{id:userId},select:{status:true}});
   if(account?.status!=='ACTIVE')throw new SupportError('Sign in with an active HYMN account.',403);
-  const rows=await prisma.supportTicket.findMany({where:{userId},orderBy:[{createdAt:'desc'},{id:'desc'}],skip:offset,take:21,select:{id:true,subject:true,message:true,status:true,createdAt:true,replies:{where:{OR:[{status:'SENT'},{status:'DELIVERED',kind:'staff-chat'},{status:'RECEIVED',authorId:userId,kind:{in:['customer-reply','customer-follow-up','customer-close']}}]},orderBy:{createdAt:'asc'},select:{id:true,body:true,createdAt:true}}}});
+  const rows=await prisma.supportTicket.findMany({where:{userId},orderBy:[{createdAt:'desc'},{id:'desc'}],skip:offset,take:21,select:{id:true,subject:true,message:true,status:true,createdAt:true,replies:{where:{OR:[{status:'SENT'},{kind:'assistant'},{status:'DELIVERED',kind:'staff-chat'},{status:'RECEIVED',authorId:userId,kind:{in:['customer-reply','customer-follow-up','customer-close']}}]},orderBy:{createdAt:'asc'},select:{id:true,body:true,createdAt:true}}}});
   return {tickets:rows.slice(0,20).map(row=>({...row,subject:customerBrandText(row.subject),message:customerBrandText(row.message),status:row.status.toLowerCase().replaceAll('_',' '),replies:row.replies.map(reply=>({...reply,body:customerBrandText(reply.body)}))})),hasMore:rows.length>20,nextOffset:offset+20};
 }

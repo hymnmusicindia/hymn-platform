@@ -4,6 +4,9 @@ import { isSameAppOrigin } from '@/lib/request-origin';
 import { consumeRateLimit, requestIdentity } from '@/lib/rate-limit';
 import { getSession } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
+import { operationsConfigured } from '@/lib/hostinger-operations';
+import { writeOperationsConversion } from '@/lib/conversion-hostinger';
+import { measurementIdentity } from '@/lib/conversion-session';
 
 export async function POST(request:Request){
   if(!isSameAppOrigin(request))return new NextResponse(null,{status:403});
@@ -18,10 +21,14 @@ export async function POST(request:Request){
   try{
     const limit=await consumeRateLimit({scope:'conversion-events',identity:requestIdentity(request),limit:90,windowSeconds:60});
     if(!limit.allowed)return new NextResponse(null,{status:429});
-    const user=await getSession();
+    const hosted=operationsConfigured();
+    const identity=hosted?measurementIdentity(request):null;
+    if(identity?.staff)return new NextResponse(null,{status:204});
+    const user=hosted?null:await getSession();
     if(user&&user.role!=='customer')return new NextResponse(null,{status:204});
     const {id,session,service,stage,device,reason}=parsed.data;
-    await prisma.growthEvent.createMany({data:[{key:`conversion:${session}:${id}`,event:`conversion_${stage}`,source:'client',userId:user?.sub,properties:{session,service,device,...(reason?{reason}:{})}}],skipDuplicates:true});
+    if(hosted) await writeOperationsConversion({key:`conversion:${session}:${id}`,event:`conversion_${stage}`,source:'client',userId:identity?.userId,session,service,device});
+    else await prisma.growthEvent.createMany({data:[{key:`conversion:${session}:${id}`,event:`conversion_${stage}`,source:'client',userId:user?.sub,properties:{session,service,device,...(reason?{reason}:{})}}],skipDuplicates:true});
     return new NextResponse(null,{status:204});
   }catch{return new NextResponse(null,{status:503});}
 }

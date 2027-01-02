@@ -1,4 +1,5 @@
 import { assertWalletCurrency } from "./wallet-currency";
+import { enqueueSupportAutomation } from './support-automation-queue';
 import { BEAT_BULK_PRODUCT, fundedBeatCartQuote, bulkBeatCreditLimit, allocateBulkBeatCashMinor } from '@/lib/commerce-offers';
 import { subscriptionArtistCapacity } from '@/lib/subscription-artist-slots';
 import {exclusiveBeatEligible,exclusiveBeatRestriction} from "./beat-rights-policy";
@@ -923,6 +924,7 @@ export async function createSupportTicket(input: { details?: import("@/lib/types
         status: "OPEN"
       }
     });
+    await enqueueSupportAutomation(ticket.id, ticket.updatedAt);
     await createNotification({
       userId: input.userId,
       title: "Support ticket created",
