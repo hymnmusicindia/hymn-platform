@@ -36,6 +36,14 @@ export async function operationsRows<T extends object>(sql: string, params: Arra
   return rows;
 }
 const schema = [
+  `CREATE TABLE IF NOT EXISTS hymn_replay_profiles (
+    profile_key VARCHAR(255) COLLATE utf8mb4_bin PRIMARY KEY, value_json JSON NOT NULL
+  ) ENGINE=InnoDB`,
+  `CREATE TABLE IF NOT EXISTS hymn_playlist_observations (
+    observation_key VARCHAR(191) COLLATE utf8mb4_bin PRIMARY KEY, listing_id INT NULL,
+    action VARCHAR(40) NOT NULL, value_json JSON NOT NULL, created_at DATETIME(3) NOT NULL,
+    INDEX playlist_history(listing_id,action,created_at), INDEX playlist_collection(action,created_at)
+  ) ENGINE=InnoDB`,
   `CREATE TABLE IF NOT EXISTS hymn_cron_leases (
     lease_key VARCHAR(191) PRIMARY KEY, run_id VARCHAR(64) NOT NULL, leased_until BIGINT NOT NULL
   ) ENGINE=InnoDB`,

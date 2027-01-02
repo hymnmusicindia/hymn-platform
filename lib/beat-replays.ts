@@ -1,4 +1,5 @@
 import 'server-only';
+import { mediaOperationsMode, readHostedReplay, writeHostedReplay } from './media-operations-store';
 import { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { createHash } from 'node:crypto';
@@ -15,11 +16,13 @@ export async function replayTarget(beatId: number, source: string) {
   return { key: `beat-replay:v1:${beatId}:${source}:${revision}`, duration: waveform.data.duration, revision };
 }
 export async function readReplayBins(key: string) {
-  const cached = cache.get(key);
+  const mode=await mediaOperationsMode(), cacheKey=`${mode}:${key}`;
+  const cached = cache.get(cacheKey);
   if (cached && cached.expires > Date.now()) return cached.bins;
+  if(mode==='hosted'){const bins=await readHostedReplay(key);remember(cacheKey,bins);return bins;}
   const row = await prisma.growthEvent.findUnique({ where: { key }, select: { properties: true } });
   const bins = (row?.properties as { bins?: number[] } | null)?.bins ?? [];
-  remember(key, bins); return bins;
+  remember(cacheKey, bins); return bins;
 }
 function remember(key: string, bins: number[]) {
   if (cache.size >= 300) cache.delete(cache.keys().next().value!);
@@ -28,6 +31,7 @@ function remember(key: string, bins: number[]) {
 /** Existing durable event storage: one aggregate per media revision, one bounded
  * daily contribution per browser. Row locks make parallel tabs/workers additive. */
 export async function writeReplayBins(key: string, visitor: string, batch: ReplayBatch, duration: number) {
+  if(await mediaOperationsMode()==='hosted'){const bins=await writeHostedReplay(key,visitor,batch,duration);remember(`hosted:${key}`,bins);return bins;}
   const day = new Date().toISOString().slice(0, 10), profileKey = `${key}:visitor:${visitor}`;
   const bins = await prisma.$transaction(async tx => {
     await tx.growthEvent.createMany({ data: [
@@ -46,5 +50,5 @@ export async function writeReplayBins(key: string, visitor: string, batch: Repla
     if (merged.increments.some(n => n > 0)) await tx.growthEvent.update({ where: { key }, data: { properties: { bins: next } } });
     return next;
   });
-  remember(key, bins); return bins;
+  remember(`legacy:${key}`, bins); return bins;
 }
