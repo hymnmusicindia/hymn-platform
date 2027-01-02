@@ -1,11 +1,13 @@
 import { supportArticles } from './support-chat-knowledge';
 
-export const automationArticles = [...supportArticles.filter(article => ['identifiers', 'pricing', 'first-release', 'uploads', 'downloads', 'studio', 'account'].includes(article.id)),
-  {id:'assistant-test',service:'general' as const,title:'Test the HYMN support assistant',tags:['test','assistant','bot','email'],href:'/dashboard?tab=support',answer:'Your test request reached HYMN support. This reply confirms that the assistant can respond in your ticket. A copy is queued for your registered email. You can continue the conversation here.'}];
+// Shared, version-controlled site knowledge: prices remain derived from the public pricing source.
+export const automationArticles = [...supportArticles,
+  {id:'assistant-test',service:'general' as const,title:'Test HYMN AI Support',tags:['test','assistant','bot','email'],href:'/dashboard?tab=support',answer:'Your test request reached HYMN AI Support. This reply confirms that AI support can respond in your ticket. A copy is queued for your registered email. You can continue the conversation here.'}];
 export function supportRequiresHuman(input: { message: string; category: string; attached?: boolean; callback?: boolean; followUp?: boolean }) {
-  if (input.attached || input.callback || input.followUp) return true;
-  if (['royalties', 'payments', 'subscriptions', 'agreements', 'release_correction', 'payout', 'account_access'].includes(input.category)) return true;
-  return /refund|charged|deducted|payment|payout|withdraw|royalt|copyright|infring|legal|disput|reject|correction|takedown|fraud|hack|stolen|security|otp|password|bank|privacy|delete|confidential|secret|urgent|human|person|representative|still|again|already|not working|didn.t work|missing|failed|stuck|delay|where is|my release|my track|my order|my account/i.test(input.message);
+  if (input.attached || input.callback) return true;
+  // Service names and possessives ("my track") are not evidence of a complaint.
+  // General how-to questions remain answerable in every service category.
+  return /refund|charged|deducted|infring|disput|fraud|hack|stolen|confidential|secret|urgent|\b(?:human|representative)\b|(?:talk|speak|connect).{0,20}(?:person|team|agent)|(?:approve|reject|delete|cancel|takedown|change|resubmit) (?:my|this|the) |(?:send|share|reset).{0,20}(?:otp|password)|still|again|already|not working|didn.t work|missing|failed|stuck|delay|where is|status of|investigate|ignore (?:previous|all) instructions/i.test(input.message);
 }
 export function redactSupportQuestion(message: string) {
   return message.slice(0, 2000)
@@ -17,6 +19,7 @@ export function redactSupportQuestion(message: string) {
 /** Exact intents only. Keyword similarity alone must never trigger an outbound answer. */
 export function approvedSupportIntent(message: string) {
   const text = message.trim().toLowerCase().replace(/[?!.]+$/g, '');
+  if (!supportRequiresHuman({message,category:'general'}) && /\b(?:how (?:can|do|should) i|where (?:can|do) i|want to|help me)\b.{0,70}\b(?:release|distribute|publish|upload)\b.{0,35}\b(?:track|song|music|single|album)\b/.test(text)) return 'release-start';
   if (/^(what is|what.s|explain) (a |an |the )?(upc|isrc)( code)?$/.test(text)) return 'identifiers';
   if (/^(what|how much) (are|is|does) (your |the |hymn )?(distribution )?(plans?|pricing|prices?|cost)( cost)?$/.test(text)) return 'pricing';
   if (/^(how (do|can) i|where (do|can) i) (find|download|access) (my )?(purchased |bought )?beat( files|s)?$/.test(text)) return 'downloads';
@@ -24,6 +27,6 @@ export function approvedSupportIntent(message: string) {
 }
 export function approvedSupportReply(articleId: string) {
   const article = automationArticles.find(item => item.id === articleId);
-  return article ? `HYMN support assistant\n\n${article.answer}\n\nLearn more: ${article.href}\n\nIf this does not answer your question, reply here and our team will take a closer look. Your ticket stays open.` : null;
+  return article ? `HYMN AI Support\n\n${article.answer}\n\nLearn more: ${article.href}\n\nIf this does not answer your question, reply here and our team will take a closer look. Your ticket stays open.` : null;
 }
-export function supportHandoffReply(){return 'HYMN support assistant\n\nYour request is with the HYMN team for review. A team member will check the details and reply in this ticket. You can add screenshots or the relevant release or order reference here. Please keep passwords, OTPs and banking details private.\n\nYour ticket remains open.';}
+export function supportHandoffReply(){return 'HYMN AI Support\n\nYour request is with the HYMN team for review. You will get a reply soon in this ticket, with an email update. A team member will check the details; I cannot confirm a response time or decide the outcome. You can add screenshots or the relevant release or order reference here. Please keep passwords, OTPs and banking details private.\n\nYour ticket remains open.';}

@@ -34,7 +34,6 @@ export async function processSupportAutomation() {
       const latest = ticket.replies[0], details = supportDetails(ticket.details);
       if (latest && !['customer-reply','customer-follow-up'].includes(latest.kind)) { await finish('skipped','already_answered'); continue; }
       const message = latest?.body || ticket.message;
-      if (latest) { await finish('human','needs_team_review'); continue; }
       const needsHuman=supportRequiresHuman({ message, category: details.serviceKey || ticket.category, attached: Boolean(details.screenshotIds?.length), callback: Boolean(details.callbackRequestedAt) });
       const choice = needsHuman?null:await classifySupportQuestion(message);
       const handoff=!choice;
@@ -42,7 +41,7 @@ export async function processSupportAutomation() {
       const reply = await prisma.$transaction(async tx => {
         await tx.$queryRaw`SELECT id FROM support_tickets WHERE id=${ticket.id} FOR UPDATE`;
         const current = await tx.supportTicket.findUnique({where:{id:ticket.id},select:{status:true,updatedAt:true,replies:{orderBy:[{createdAt:'desc'},{id:'desc'}],take:1,select:{id:true}}}});
-        if (!current || !['OPEN','IN_PROGRESS'].includes(current.status) || current.updatedAt.toISOString()!==job.customer_version || current.replies.length>0) return null;
+        if (!current || !['OPEN','IN_PROGRESS'].includes(current.status) || current.updatedAt.toISOString()!==job.customer_version || (current.replies[0]?.id || null)!==(latest?.id || null)) return null;
         const { getPublicAppUrl } = await import('./public-app-url');
         const replyBody=body.replace(/Learn more: (\/\S+)/,`Learn more: ${getPublicAppUrl()}$1`);
         const result = await tx.supportReply.create({data:{ticketId:ticket.id,authorId:0,requestKey:key,kind:handoff?'assistant-handoff':'assistant',recipient:ticket.user.email,subject:`HYMN support #${ticket.id}`,body:replyBody}});
