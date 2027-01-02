@@ -1,6 +1,7 @@
 import { supportArticles } from './support-chat-knowledge';
 
-export const automationArticles = supportArticles.filter(article => ['identifiers', 'pricing', 'first-release', 'uploads', 'downloads', 'studio', 'account'].includes(article.id));
+export const automationArticles = [...supportArticles.filter(article => ['identifiers', 'pricing', 'first-release', 'uploads', 'downloads', 'studio', 'account'].includes(article.id)),
+  {id:'assistant-test',service:'general' as const,title:'Test the HYMN support assistant',tags:['test','assistant','bot','email'],href:'/dashboard?tab=support',answer:'Your test request reached HYMN support. This reply confirms that the assistant can respond in your ticket. A copy is queued for your registered email. You can continue the conversation here.'}];
 export function supportRequiresHuman(input: { message: string; category: string; attached?: boolean; callback?: boolean; followUp?: boolean }) {
   if (input.attached || input.callback || input.followUp) return true;
   if (['royalties', 'payments', 'subscriptions', 'agreements', 'release_correction', 'payout', 'account_access'].includes(input.category)) return true;
@@ -25,3 +26,4 @@ export function approvedSupportReply(articleId: string) {
   const article = automationArticles.find(item => item.id === articleId);
   return article ? `HYMN support assistant\n\n${article.answer}\n\nLearn more: ${article.href}\n\nIf this does not answer your question, reply here and our team will take a closer look. Your ticket stays open.` : null;
 }
+export function supportHandoffReply(){return 'HYMN support assistant\n\nYour request is with the HYMN team for review. A team member will check the details and reply in this ticket. You can add screenshots or the relevant release or order reference here. Please keep passwords, OTPs and banking details private.\n\nYour ticket remains open.';}

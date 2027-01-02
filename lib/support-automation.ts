@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { prisma } from './prisma';
 import { classifySupportQuestion } from './support-automation-answer';
 import { operationsConfigured, operationsPool, operationsRows } from './hostinger-operations';
-import { approvedSupportReply, supportRequiresHuman } from './support-automation-policy';
+import { approvedSupportReply, supportRequiresHuman, supportHandoffReply } from './support-automation-policy';
 import { processSupportMail, supportDetails } from './support';
 
 type Job = { job_key: string; ticket_id: number; customer_version: string; attempts: number; created_at:number };
@@ -27,28 +27,29 @@ export async function processSupportAutomation() {
       if (Number(job.created_at)<now-86400000) { await finish('human','expired_handoff'); continue; }
       const key = `support-ai:${job.job_key}`;
       // A crash after inserting the reply must recover the same outbox item, not generate another.
-      const prior = await prisma.supportReply.findUnique({ where: { requestKey: key }, select: { id:true,status:true } });
-      if (prior) { if (prior.status==='QUEUED') await processSupportMail(prior.id); await finish('done','reply_recorded'); continue; }
+      const prior = await prisma.supportReply.findUnique({ where: { requestKey: key }, select: { id:true,status:true,kind:true } });
+      if (prior) { if (prior.status==='QUEUED') await processSupportMail(prior.id); await finish(prior.kind==='assistant-handoff'?'human':'done','reply_recorded'); continue; }
       const ticket = await prisma.supportTicket.findUnique({ where: { id: job.ticket_id }, include: { user: { select: { status:true,email:true,role:true } }, replies: { orderBy: [{createdAt:'desc'},{id:'desc'}], take:1 } } });
-      if (!ticket || !['OPEN','IN_PROGRESS'].includes(ticket.status) || ticket.updatedAt.toISOString()!==job.customer_version || ticket.user.status!=='ACTIVE' || ticket.user.role==='ADMIN') { await finish('skipped','ticket_changed'); continue; }
+      if (!ticket || !['OPEN','IN_PROGRESS'].includes(ticket.status) || ticket.updatedAt.toISOString()!==job.customer_version || ticket.user.status!=='ACTIVE') { await finish('skipped','ticket_changed'); continue; }
       const latest = ticket.replies[0], details = supportDetails(ticket.details);
       if (latest && !['customer-reply','customer-follow-up'].includes(latest.kind)) { await finish('skipped','already_answered'); continue; }
       const message = latest?.body || ticket.message;
-      if (supportRequiresHuman({ message, category: details.serviceKey || ticket.category, attached: Boolean(details.screenshotIds?.length), callback: Boolean(details.callbackRequestedAt), followUp: Boolean(latest) })) { await finish('human','needs_team_review'); continue; }
-      const choice = await classifySupportQuestion(message);
-      const body = choice ? approvedSupportReply(choice.articleId) : null;
-      if (!choice || !body) { await finish('human','no_approved_answer'); continue; }
+      if (latest) { await finish('human','needs_team_review'); continue; }
+      const needsHuman=supportRequiresHuman({ message, category: details.serviceKey || ticket.category, attached: Boolean(details.screenshotIds?.length), callback: Boolean(details.callbackRequestedAt) });
+      const choice = needsHuman?null:await classifySupportQuestion(message);
+      const handoff=!choice;
+      const body = choice ? approvedSupportReply(choice.articleId)! : supportHandoffReply();
       const reply = await prisma.$transaction(async tx => {
         await tx.$queryRaw`SELECT id FROM support_tickets WHERE id=${ticket.id} FOR UPDATE`;
         const current = await tx.supportTicket.findUnique({where:{id:ticket.id},select:{status:true,updatedAt:true,replies:{orderBy:[{createdAt:'desc'},{id:'desc'}],take:1,select:{id:true}}}});
         if (!current || !['OPEN','IN_PROGRESS'].includes(current.status) || current.updatedAt.toISOString()!==job.customer_version || current.replies[0]?.id!==latest?.id) return null;
         const { getPublicAppUrl } = await import('./public-app-url');
         const replyBody=body.replace(/Learn more: (\/\S+)/,`Learn more: ${getPublicAppUrl()}$1`);
-        const result = await tx.supportReply.create({data:{ticketId:ticket.id,authorId:0,requestKey:key,kind:'assistant',recipient:ticket.user.email,subject:`HYMN support #${ticket.id}`,body:replyBody}});
-        await tx.auditLog.create({data:{actorType:'system',action:'support.assistant_reply_queued',entity:'support_ticket',entityId:String(ticket.id),metadata:{replyId:result.id,articleId:choice.articleId,mode:choice.mode}}});
+        const result = await tx.supportReply.create({data:{ticketId:ticket.id,authorId:0,requestKey:key,kind:handoff?'assistant-handoff':'assistant',recipient:ticket.user.email,subject:`HYMN support #${ticket.id}`,body:replyBody}});
+        await tx.auditLog.create({data:{actorType:'system',action:'support.assistant_reply_queued',entity:'support_ticket',entityId:String(ticket.id),metadata:{replyId:result.id,articleId:choice?.articleId||'handoff',mode:choice?.mode||'handoff'}}});
         return result;
       });
-      if (reply) { await processSupportMail(reply.id); await finish('done','reply_recorded'); }
+      if (reply) { await processSupportMail(reply.id); await finish(handoff?'human':'done',handoff?'needs_team_review':'reply_recorded'); }
       else await finish('skipped','ticket_changed');
     } catch {
       if (job.attempts >= 2) await finish('human','automation_unavailable');

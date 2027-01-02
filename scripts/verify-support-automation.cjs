@@ -20,6 +20,7 @@ async function main(){
  assert.equal(await classifySupportQuestion('Explain release barcodes',response({articleId:'anything',escalate:false})),null);
  assert.equal(await classifySupportQuestion('Explain release barcodes',response({articleId:'identifiers',escalate:true})),null);
  assert.equal(await classifySupportQuestion('Explain release barcodes',response({},429)),null);
+ assert.equal(await classifySupportQuestion('Explain release barcodes',async()=>{throw Error('fixture network timeout');}),null,'Provider outages must hand off without a model retry loop.');
  global.quotaDenied=true;const before=calls;assert.equal(await classifySupportQuestion('Explain release barcodes',response({articleId:'identifiers',escalate:false})),null);assert.equal(calls,before);global.quotaDenied=false;
  let dbCalls=0,created=[],finishes=[],current,ticket,prior,claim=true;
  global.opsPool={execute:async(sql,params)=>{if(sql.includes("state='running'"))return[{affectedRows:claim?1:0}];if(sql.includes('SET state=?'))finishes.push(params[0]);return[{affectedRows:1}];}};
@@ -27,13 +28,14 @@ async function main(){
  function reset(){dbCalls=0;created=[];finishes=[];global.mails=[];global.paused=false;claim=true;prior=null;global.jobs=[{job_key:'fixture:ticket',ticket_id:1,customer_version:stamp,created_at:Date.now(),attempts:0}];ticket={id:1,userId:2,status:'OPEN',updatedAt:new Date(stamp),message:'What is an ISRC?',category:'general',subject:'Question',details:{email:'untrusted@example.invalid'},user:{status:'ACTIVE',email:'owner@example.invalid',role:'CUSTOMER'},replies:[]};current=null;
  global.fixturePrisma={supportReply:{findUnique:async()=>{dbCalls++;return prior;},create:async({data})=>{created.push(data);return{id:'reply-fixture',...data};}},supportTicket:{findUnique:async()=>{dbCalls++;return current||ticket;}},auditLog:{create:async()=>({})},$queryRaw:async()=>[], $transaction:async fn=>fn(global.fixturePrisma)};}
  reset();await processSupportAutomation();assert.equal(created.length,1);assert.equal(created[0].recipient,'owner@example.invalid');assert.equal(created[0].kind,'assistant');assert.match(created[0].body,/https:\/\/hymnmusic.fun\//);assert.deepEqual(global.mails,['reply-fixture']);assert.deepEqual(finishes,['done']);
+ reset();ticket.user.role='ADMIN';await processSupportAutomation();assert.equal(created.length,1,'An administrator using the support form must be able to test replies.');assert.deepEqual(finishes,['done']);
  reset();global.jobs=[];await processSupportAutomation();assert.equal(dbCalls,0,'Empty Hostinger queue must not touch Neon.');
  reset();global.paused=true;await processSupportAutomation();assert.equal(dbCalls,0);
  reset();claim=false;await processSupportAutomation();assert.equal(dbCalls,0,'A losing lease must not read ticket data.');
  reset();ticket.status='CLOSED';await processSupportAutomation();assert.deepEqual(finishes,['skipped']);assert.equal(created.length,0);
  reset();ticket.updatedAt=new Date(0);await processSupportAutomation();assert.deepEqual(finishes,['skipped']);
  reset();ticket.replies=[{id:'human',kind:'staff-chat',body:'Handled'}];await processSupportAutomation();assert.deepEqual(finishes,['skipped']);
- reset();ticket.details.screenshotIds=[7];await processSupportAutomation();assert.deepEqual(finishes,['human']);
+ reset();ticket.details.screenshotIds=[7];await processSupportAutomation();assert.deepEqual(finishes,['human']);assert.equal(created[0].kind,'assistant-handoff');assert.match(created[0].body,/team for review/);
  reset();ticket.replies=[{id:'followup',kind:'customer-reply',body:'What is an ISRC?'}];await processSupportAutomation();assert.deepEqual(finishes,['human']);
  reset();current={...ticket,updatedAt:new Date(0)};let read=0;global.fixturePrisma.supportTicket.findUnique=async()=>++read===1?ticket:current;await processSupportAutomation();assert.equal(created.length,0,'Conversation version must be rechecked inside the write transaction.');
  reset();prior={id:'existing',status:'SENT'};await processSupportAutomation();assert.equal(created.length,0);assert.equal(global.mails.length,0,'A retry after successful delivery must not send again.');

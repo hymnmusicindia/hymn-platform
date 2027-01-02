@@ -191,7 +191,7 @@
   {
     "id": "support-automation",
     "method": "GET",
-    "seconds": 900,
+    "seconds": 60,
     "purpose": "Free-tier support answers from approved guidance; complex requests stay with the team",
     "flag": "SUPPORT_AUTOMATION_ENABLED"
   }

@@ -28,7 +28,7 @@ async function main(){
     const winner=String(claims.findIndex(Boolean));await releaseHostedCron(fixture,winner,60000);assert.equal(await acquireHostedCron(fixture,'new',false),false);assert.equal(await acquireHostedCron(fixture,'manual',true),true);assert.equal(await acquireHostedCron(fixture,'overlap',true),false);
     // Exactly one synthetic public question, no customer data and no email delivery.
     stage='groq-classification';
-    if(process.env.GROQ_API_KEY){const answer=await classifySupportQuestion('Could you explain the difference between a release barcode and a recording identifier?');assert.equal(answer?.articleId,'identifiers','The free model must select the approved identifier article.');}
+    if(process.env.GROQ_API_KEY){const answer=await classifySupportQuestion('Could you explain the difference between a release barcode and a recording identifier?');assert.equal(answer?.articleId,'identifiers','The free model must select the approved identifier article.');const test=await classifySupportQuestion('I am testing the bot. Please email the test reply to my registered email.');assert.equal(test?.articleId,'assistant-test','A test ticket must receive the approved test response.');}
     console.log('PASS real Hostinger MySQL: ordered funnel, duplicate payment exclusion, device filter, concurrent rate limits, cross-process lease/cooldown/manual recovery and synthetic Groq classification.');
   }finally{
     await pool.execute('DELETE FROM hymn_conversion_events WHERE event_key LIKE ?',[`${fixture}:%`]);await pool.execute('DELETE FROM hymn_rate_limits WHERE key_hash=?',[rateKey]);await pool.execute('DELETE FROM hymn_cron_leases WHERE lease_key=?',[fixture]);await pool.end();

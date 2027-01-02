@@ -188,7 +188,7 @@ export async function processSupportMail(id?:string, deliver = sendTransactional
   let processed = 0;
   for (const job of jobs) {
     if (deadline - Date.now() < 30000) break;
-    if (job.kind==='assistant' && (['CLOSED','RESOLVED'].includes(job.ticket.status) || await prisma.supportReply.count({where:{ticketId:job.ticketId,id:{not:job.id},createdAt:{gt:job.createdAt}}}))) {
+    if (job.kind.startsWith('assistant') && (['CLOSED','RESOLVED'].includes(job.ticket.status) || await prisma.supportReply.count({where:{ticketId:job.ticketId,id:{not:job.id},createdAt:{gt:job.createdAt}}}))) {
       await prisma.supportReply.updateMany({where:{id:job.id,status:'QUEUED'},data:{status:'CANCELLED',error:'Conversation changed before the automated email was sent.'}});
       continue;
     }

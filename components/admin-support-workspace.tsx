@@ -7,7 +7,7 @@ import { SupportConversation, SupportPerson, SupportStatus, supportDate } from '
 import styles from './support-center.module.css';
 import { SupportAutomationStatus } from './support-automation-status';
 
-const needsResponse = (ticket: SupportTicket) => ['open', 'in_progress'].includes(ticket.status) && (!ticket.replies?.length || [...ticket.replies].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0]?.kind.startsWith('customer-'));
+const needsResponse = (ticket: SupportTicket) => ['open', 'in_progress'].includes(ticket.status) && (!ticket.replies?.length || [...ticket.replies].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0,1).some(reply=>reply.kind.startsWith('customer-')||reply.kind==='assistant-handoff'));
 export function AdminSupportWorkspace({ tickets, onUpdated, externalSearch = '', users = [], canReadUsers = false }: { tickets: SupportTicket[]; onUpdated: (ticket: SupportTicket) => void; externalSearch?: string; users?: { id: number; name: string; email: string }[]; canReadUsers?: boolean }) {
   const [selected, setSelected] = useState<number | null>(null), [query, setQuery] = useState(''), [serviceFilter, setServiceFilter] = useState('all'), [view, setView] = useState('active'), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   useEffect(() => { const id = Number(new URLSearchParams(location.search).get('ticketId')); if (id > 0) { setSelected(id); setView('all'); } }, []);

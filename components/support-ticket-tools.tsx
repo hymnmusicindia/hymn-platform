@@ -34,7 +34,7 @@ export function SupportTicketTools({ ticket, reviewer=false, fallbackEmail='', o
   useEffect(()=>{const t=supportTemplate({id:ticket.id,subject:ticket.subject},kind);setSubject(t.subject);setBody(t.body);setReviewed(false);setError('');setNotice('');},[ticket.id,ticket.subject,kind]);
   useEffect(()=>{if(kind==='missed-call'&&ticket.details?.callbackStatus!=='NO_ANSWER')setKind('solution');},[kind,ticket.details?.callbackStatus]);
   // Keep callback outcomes and pending email delivery visible while the ticket is open.
-  useEffect(()=>{if(!ticket.replies?.some(r=>['QUEUED','SENDING'].includes(r.status))&&!['REQUESTED','ASSIGNED'].includes(ticket.details?.callbackStatus||''))return;const timer=setInterval(async()=>{try{const res=await fetch('/api/support-tickets',{cache:'no-store'});const data=await res.json();const updated=data.tickets?.find((t:SupportTicket)=>t.id===ticket.id);if(res.ok&&updated)onUpdated(updated);}catch{}},5000);return()=>clearInterval(timer);},[ticket.id,ticket.replies,ticket.details?.callbackStatus,onUpdated]);
+  useEffect(()=>{if(hideConversation)return;if(!ticket.replies?.some(r=>['QUEUED','SENDING'].includes(r.status))&&!['REQUESTED','ASSIGNED'].includes(ticket.details?.callbackStatus||''))return;const timer=setInterval(async()=>{if(document.hidden)return;try{const res=await fetch('/api/support-tickets',{cache:'no-store'});const data=await res.json();const updated=data.tickets?.find((t:SupportTicket)=>t.id===ticket.id);if(res.ok&&updated)onUpdated(updated);}catch{}},5000);return()=>clearInterval(timer);},[ticket.id,ticket.replies,ticket.details?.callbackStatus,onUpdated,hideConversation]);
   async function mutate(data:Record<string,unknown>) {
     if(busy)return false;
     setBusy(true);setError('');setNotice('');
